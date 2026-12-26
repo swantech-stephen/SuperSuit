@@ -88,6 +88,12 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     expect(history).toMatch(/Claude Code: add timeline event/);
     if (process.env.SHOT) await page.locator(".app-dialog").screenshot({ path: process.env.SHOT });
 
+    // A step that wants SuperSuit's own model, with none connected: Claude Code is told it can do the reading itself
+    const check = JSON.parse((await client.ask("tools/call", { name: "check_filings", arguments: {} })).result.content[0].text);
+    expect(check.note).toContain("No AI model is connected");
+    expect(check.you_can).toContain("You can do that part yourself");
+    expect(JSON.parse((await client.ask("tools/call", { name: "get_case_overview", arguments: {} })).result.content[0].text).you_can).toBeUndefined();
+
     // Off again: Claude Code is told how to reconnect
     await page.locator("#claudeCodeOn").uncheck();
     const off = await client.ask("tools/call", { name: "get_case_overview", arguments: {} });

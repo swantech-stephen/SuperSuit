@@ -73,7 +73,7 @@
 
     function status(userId) {
       const u = user(userId);
-      return { connected: !!connected(u), caseTitle: u.caseTitle, allowEdits: u.allowEdits, tools: u.tools.length, waiting: u.queue.length, running: u.pending.size, ...(u.app ? { app: u.app, appSeen: u.appSeen } : {}) };
+      return { connected: !!connected(u), caseTitle: u.caseTitle, allowEdits: u.allowEdits, tools: u.tools.filter(t => !t.internal).length, waiting: u.queue.length, running: u.pending.size, ...(u.app ? { app: u.app, appSeen: u.appSeen } : {}) };
     }
 
     const tools = userId => { const u = user(userId); return connected(u) ? u.tools : []; };

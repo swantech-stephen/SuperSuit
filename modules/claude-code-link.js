@@ -12,6 +12,7 @@ const CLAUDE_SKIP = new Set(["run_subagents", "find_tools"]);
 // Add a file from the assistant's side (#1444). The plugin's script reads the file on this computer and hands it
 // over with this tool, which only the script calls (it is "internal": never listed to the assistant). The tab
 // offers it only with both "change the case" and "add files" on.
+const CLAUDE_NO_MODEL = /no ai model|needs an ai model|connect (one|a model) in ai settings/i;
 const CLAUDE_FILE_TOOL = "receive_file";
 const CLAUDE_FILE_MODES = { evidence: "exhibits", discovery: "discovery", answer: "answer" };
 
@@ -118,6 +119,11 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args, app = ""
       const schema = claudeCodeTools(true).find(t => t.name === name);
       if (typeof result.error === "string") result = { ...result, error: AgentTools.missingArg(result.error, schema && { parameters: schema.inputSchema }) };
       result = AgentTools.noteArgs({ ...result }, args, schema && schema.inputSchema);
+    }
+    // A step that wanted SuperSuit's own model, with none connected: the assistant on the other end is a model, so
+    // it is told it can do the reading itself (the person may never connect one here)
+    if (result && typeof result === "object" && !Array.isArray(result) && CLAUDE_NO_MODEL.test(`${result.error || ""} ${result.note || ""}`)) {
+      result = { ...result, you_can: "SuperSuit has no AI model of its own connected, so it skipped the part of this step that needs one. You can do that part yourself: read the pages (list_documents, read_pages, find_in_documents), compare them, and record what you find with the tools that change the case." };
     }
   } catch (err) {
     result = { error: err && err.message ? err.message : String(err) };
