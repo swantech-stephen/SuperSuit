@@ -46,6 +46,9 @@
       return clean;
     }
 
+    /** Takes a tool away again (a connector that was removed or switched off, #1450) */
+    const unregister = name => tools.delete(String(name || ""));
+
     const get = name => tools.get(String(name || "")) || null;
     const has = name => tools.has(String(name || ""));
     const all = () => [...tools.values()];
@@ -128,9 +131,9 @@
       }
     }
 
-    return { register, get, has, all, schemas, guideLines, call, missingArg, noteArgs };
+    return { register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs };
   }
 
   const shared = create();
-  return { create, register: shared.register, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs };
+  return { create, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs };
 });

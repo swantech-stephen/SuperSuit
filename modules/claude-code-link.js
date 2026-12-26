@@ -25,7 +25,8 @@ window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.al
   for (const [list, edits] of [[read, false], [actions, true]]) {
     for (const t of list) {
       const f = t.function || t;
-      if (!f || !f.name || seen.has(f.name) || CLAUDE_SKIP.has(f.name)) continue;
+      // a connector's tools (#1450) stay with SuperSuit's own assistant: an outside app isn't given a way through to them
+      if (!f || !f.name || seen.has(f.name) || CLAUDE_SKIP.has(f.name) || (window.connectorToolNames && connectorToolNames.has(f.name))) continue;
       seen.add(f.name);
       out.push({ name: f.name, description: f.description || "", inputSchema: f.parameters || { type: "object", properties: {} }, edits, core: ToolRouter.CORE.includes(f.name) });
     }

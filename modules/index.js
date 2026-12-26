@@ -1644,4 +1644,6 @@ import './open-guided-start.js';
 import './guided-tour.js';
 import "./claude-bridge.js";
 import "./mcp-setup.js";
+import "./mcp-connectors.js";
+import "./connectors.js";
 import "./claude-code-link.js";

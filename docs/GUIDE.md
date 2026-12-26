@@ -268,6 +268,10 @@ The AI doesn't read new uploads on its own: each document has its own button for
 
 With a cloud provider, the case text and exhibit page images for each AI action are sent to that company. Use LM Studio if they must stay on this computer.
 
+**Connectors: another service's tools for the assistant.** **Settings → Connectors** adds an MCP server by its address (a calendar, a mail search, a records lookup, a program on your network), with a header for its key if it needs one. Its tools are then offered to SuperSuit's assistant next to SuperSuit's own. A tool the service marks read-only is offered at once; one that may do something there (send, book, change) only after you tick **Let it act** for that connector, and only in Agent mode. You can run any of its tools yourself under **Run a tool yourself**. What the assistant sends to a connector leaves SuperSuit and goes to that address: each request is listed in **Privacy & network**, and offline mode blocks a connector that isn't on this computer or your network. The key is stored encrypted and never shown again.
+
+**The other direction: your AI app working in SuperSuit.** **Settings → Claude Code** links Claude Code, and **Another AI app** there gives the text to paste for Cursor, Claude Desktop, VS Code, LM Studio, Gemini CLI or Codex. See the [plugin's page](../claude-code-plugin/README.md).
+
 ### Chat and Agent mode
 
 While an AI provider is connected, the chat button in the bottom-right corner opens **Chat with SuperSuit**. The switch at the top of the chat picks a mode:
