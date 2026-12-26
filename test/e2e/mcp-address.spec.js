@@ -62,6 +62,10 @@ test("an app with only the address and the token reads the case, and changes it 
   expect(added.body.result.isError).toBeFalsy();
   expect(await page.evaluate(() => caseData.timeline.map(e => e.event))).toEqual(["Harbor sold the unit's contents. #[Exhibit 1, Pg 2]"]);
   await expect(page.locator("#claudeCodeBox .cc-calls")).toContainText("add_timeline_event");
+  // Which app did it (#1445): beside the call, in the state line, and in History's entry
+  await expect(page.locator("#claudeCodeBox .cc-call", { hasText: "add_timeline_event" }).first()).toContainText("cursor ·");
+  await expect(page.locator("#claudeCodeBox .cc-state")).toContainText("Last call from cursor.");
+  expect(await page.evaluate(() => (caseHistory && caseHistory.entries || []).map(e => e.label).join(" | "))).toMatch(/cursor: add timeline event/);
 
   // A real client: the official MCP SDK over streamable HTTP, as Cursor and the others use it
   const { Client } = require("@modelcontextprotocol/sdk/client/index.js");

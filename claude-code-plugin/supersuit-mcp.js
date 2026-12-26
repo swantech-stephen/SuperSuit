@@ -31,14 +31,14 @@ function settings() {
 
 const HOW = "Open SuperSuit in your browser, open Settings → Claude Code in the top bar, press \"Make a link token\" and tick \"Connect Claude Code\".";
 
-async function httpApi(method, route, body) {
+async function httpApi(method, route, body, app) {
   const { url, token } = settings();
   if (!token) return { error: `No SuperSuit link token yet. ${HOW}` };
   let res;
   try {
     res = await fetch(`${url}${route}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}), ...(app ? { "X-SuperSuit-App": String(app).replace(/[^\w .()/-]/g, "").slice(0, 40) } : {}) },
       body: body ? JSON.stringify(body) : undefined
     });
   } catch (err) {
@@ -71,9 +71,11 @@ const SHORT_OVER = 80;
  *   client: the app's name from an earlier initialize, when this one won't see it
  */
 function create(opts = {}) {
-const api = opts.api || httpApi;
-const canReadFiles = opts.files !== false;   // false when the app isn't on this computer (the server says, for /mcp)
 let client = String(opts.client || "");
+// The app's own name goes with each request, so SuperSuit can show which app made a call (#1445)
+const api = opts.api || ((method, route, body) => httpApi(method, route, body, client));
+const canReadFiles = opts.files !== false;   // false when the app isn't on this computer (the server says, for /mcp)
+
 
 function wantShort(count) {
   const mode = String(env("TOOLS")).toLowerCase();
@@ -417,7 +419,7 @@ const RESOURCE_TEMPLATES = [{
 const reply = (id, result) => ({ jsonrpc: "2.0", id, result });
 const fail = (id, code, message) => ({ jsonrpc: "2.0", id, error: { code, message } });
 
-const INSTRUCTIONS = "These tools work on the case open in SuperSuit, a litigation workspace, through the person's browser tab. Start with supersuit_status, then get_case_overview or list_documents. Cite the case's own documents for facts (Exhibit 3, Pg 2). Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
+const INSTRUCTIONS = "These tools work on the matter open in SuperSuit, a private records and case workspace, through the person's browser tab. Start with supersuit_status, then get_case_overview or list_documents. Cite the matter's own documents for facts (Exhibit 3, Pg 2). When the person tells you something that happened, in their own words, keep those words with add_note before you build on them. Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
 
 const main = create();
 const { handle, listTools, callTool, listResources, readResource, findTools, shortList, wantShort, asText } = main;

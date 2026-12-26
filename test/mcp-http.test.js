@@ -150,3 +150,19 @@ test("add_file is offered only when the tab takes files and the app is on this c
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /same computer/);
 });
+
+test("the app's own name goes to the tab with each call, cleaned", async () => {
+  const bridge = ClaudeBridge.create();
+  bridge.hello(1, { tools: [tool("list_documents")] });
+  const mcp = McpHttp.create({ bridge });
+  const sid = (await mcp.post(req(rpc(1, "initialize", { clientInfo: { name: "Cursor <b>v2</b>" } })), 1)).headers["Mcp-Session-Id"];
+  const waiting = mcp.post(req(rpc(2, "tools/call", { name: "list_documents", arguments: {} }), { "mcp-session-id": sid }), 1);
+  const call = await bridge.next(1, { wait: 1000 });
+  assert.equal(call.name, "list_documents");
+  assert.equal(call.app, "Cursor bv2/b");
+  bridge.result(1, call.id, { documents: [] });
+  await waiting;
+  assert.equal(bridge.status(1).app, "Cursor bv2/b");
+  assert.equal(ClaudeBridge.cleanApp("  claude-code  "), "claude-code");
+  assert.equal(ClaudeBridge.cleanApp("x".repeat(90)).length, 40);
+});

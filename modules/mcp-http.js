@@ -11,12 +11,12 @@ const MAX_SESSIONS = 200;
 const SESSION_MS = 24 * 3600 * 1000;
 
 /** The script's api() for one person, answered by the bridge in this process */
-function apiFor(bridge, userId) {
+function apiFor(bridge, userId, appName = () => "") {
   return async (method, route, body) => {
     if (route === "/api/bridge/status") return bridge.status(userId);
     if (route === "/api/bridge/tools") return { ...bridge.status(userId), tools: bridge.tools(userId) };
     if (route === "/api/bridge/prompts") return { prompts: bridge.prompts ? bridge.prompts(userId) : [] };
-    if (route === "/api/bridge/call") return { result: await bridge.call(userId, String(body && body.name || ""), body && body.arguments) };
+    if (route === "/api/bridge/call") return { result: await bridge.call(userId, String(body && body.name || ""), body && body.arguments, { app: appName() }) };
     return { error: `SuperSuit has no ${route}.` };
   };
 }
@@ -60,7 +60,8 @@ function create({ bridge, now = () => Date.now() }) {
     }
     const had = session(req, userId);
     // add_file reads a path on this computer, so only an app on this computer is offered it
-    const server = Mcp.create({ api: apiFor(bridge, userId), client: had ? had.client : "", files: local(req) });
+    let server = null;
+    server = Mcp.create({ api: apiFor(bridge, userId, () => (server ? server.clientName() : "")), client: had ? had.client : "", files: local(req) });
     const headers = {};
     const out = [];
     for (const msg of list) {

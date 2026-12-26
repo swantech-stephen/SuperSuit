@@ -2963,7 +2963,7 @@ app.get('/api/bridge/prompts', bridgeAuth, (req, res) => res.json({ prompts: cla
 app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
   req.setTimeout(ClaudeBridge.CALL_MS + 60000);
   const body = req.body || {};
-  res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments) });
+  res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments, { app: req.headers['x-supersuit-app'] }) });
 });
 // The same tools for an AI app that connects by address instead of running the script (#1442)
 require('./modules/mcp-http').create({ bridge: claudeBridge }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
