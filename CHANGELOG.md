@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Undo beside each change an AI app makes.** Settings → Claude Code → Recent calls now has **Undo** next to every call that changed the case. It puts the case back as it was before that change (later changes go back with it), and the version you leave stays in History.
+
 - **A link of its own for each AI app.** Settings → Claude Code → Another AI app → **A link of its own for one app** gives one app its own token and name. Tick **Read only** and it can never change the case; remove it and your other apps stay connected.
 
 - **Save a file from your AI app.** With the files switch on (Settings → Claude Code), you can tell the connected app "save the motion draft to my Documents folder": a draft, the calendar or the chronology is written to the folder you name. It never replaces a file.

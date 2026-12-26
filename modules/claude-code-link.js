@@ -213,7 +213,11 @@ async function claudeAnswer(call) {
   claudeCodeLink.calls.unshift(entry);
   claudeCodeLink.calls.length = Math.min(claudeCodeLink.calls.length, 30);
   renderClaudeCodeLink();
+  // The History entry this call leaves, if it changes the case: Undo beside the call puts that version back (#1445)
+  const newest = () => { const e = (window.caseHistory && caseHistory.entries || []).filter(x => x.kind !== "undo"); return e.length ? e[e.length - 1].at : 0; };
+  const before = newest();
   const result = await runClaudeCodeCall(call.name, call.arguments, call.app);
+  if (newest() > before) entry.undoAt = newest();
   entry.state = result && result.error ? "error" : "done";
   entry.note = result && result.error ? String(result.error).slice(0, 160) : (result && result.step) || "";
   renderClaudeCodeLink();
@@ -329,7 +333,7 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
         <button type="button" class="btn btn-small" onclick="removeClaudeLink('${esc(l.id)}')" aria-label="Remove the link ${esc(l.name)}">Remove</button></li>`).join("") : `<li class="muted">None yet: every app uses the one token above.</li>`;
   }
   const list = box.querySelector(".cc-calls");
-  list.innerHTML = claudeCodeLink.calls.length ? claudeCodeLink.calls.map(c => `<li class="cc-call is-${c.state}"><span class="cc-call-name">${esc(c.name)}</span> <span class="muted">${c.app ? `${esc(claudeAppLabel(c.app))} · ` : ""}${esc(new Date(c.at).toLocaleTimeString())}${c.state === "running" ? " · running" : ""}</span>${c.note ? `<div class="cc-call-note">${esc(c.note)}</div>` : ""}</li>`).join("")
+  list.innerHTML = claudeCodeLink.calls.length ? claudeCodeLink.calls.map(c => `<li class="cc-call is-${c.state}"><span class="cc-call-name">${esc(c.name)}</span> <span class="muted">${c.app ? `${esc(claudeAppLabel(c.app))} · ` : ""}${esc(new Date(c.at).toLocaleTimeString())}${c.state === "running" ? " · running" : ""}${c.undone ? " · undone" : ""}</span>${c.undoAt && !c.undone ? ` <button type="button" class="btn btn-small cc-call-undo" onclick="undoClaudeCall(${Number(c.undoAt)})" title="Puts the case back as it was before this change. Anything changed after it goes back too; the version you leave is kept in History.">Undo</button>` : ""}${c.note ? `<div class="cc-call-note">${esc(c.note)}</div>` : ""}</li>`).join("")
     : `<li class="muted">No calls yet.</li>`;
 };
 
@@ -379,6 +383,15 @@ window.openClaudeCodeLink = function openClaudeCodeLink() {
   claudeCodeLink.newLink = null;
   renderClaudeCodeLink();
   if (!document.body.classList.contains("is-demo")) loadClaudeLinks();
+};
+
+/** Undo beside a call (#1445): the case as it was before that change, by the same restore History uses. Changes
+ *  made after it go back with it, so those calls are marked undone too. */
+window.undoClaudeCall = async function undoClaudeCall(at) {
+  const done = await undoAgentRun(at);
+  if (!done) return;
+  for (const c of claudeCodeLink.calls) if (c.undoAt && c.undoAt >= at) c.undone = true;
+  renderClaudeCodeLink();
 };
 
 /** The links made for single apps (#1445) */

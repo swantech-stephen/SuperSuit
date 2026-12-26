@@ -78,6 +78,14 @@ test("one app gets a read-only link of its own; removing it leaves the other app
     expect((await desk.call("add_timeline_event", { date: "Mar 4, 2026", event: "From the desk app" })).isError).toBe(false);
     expect(await page.evaluate(() => (caseData.timeline || []).some(t => t.event === "From the desk app"))).toBe(true);
     await expect(box.locator(".cc-calls")).toContainText("Desk app");
+    // Undo beside that call puts the case back, and says so; a read has no Undo
+    expect((await desk.call("add_timeline_event", { date: "Mar 5, 2026", event: "A second one" })).isError).toBe(false);
+    await expect(box.locator(".cc-call-undo")).toHaveCount(2);
+    await box.locator(".cc-call", { hasText: "From the desk app" }).locator(".cc-call-undo").click();
+    await expect.poll(() => page.evaluate(() => (caseData.timeline || []).map(t => t.event))).toEqual([]);
+    await expect(box.locator(".cc-call-undo")).toHaveCount(0);
+    await expect(box.locator(".cc-call", { hasText: "A second one" })).toContainText("undone");
+    await expect(box.locator(".cc-call", { hasText: "From the desk app" })).toContainText("undone");
     // By address too: the read-only token is read only there
     const viaAddress = await page.evaluate(async token => {
       const r = await fetch("/mcp", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "add_timeline_event", arguments: { date: "x", event: "By address" } } }) });

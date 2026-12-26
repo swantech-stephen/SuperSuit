@@ -29,3 +29,4 @@
 .claude-code-box .cc-link-error { color: var(--danger); margin: 4px 0 0; }
 .claude-code-box .cc-link-error:empty { display: none; }
 .claude-code-box .cc-own-note { border-left: 3px solid var(--warning, var(--border-strong)); padding-left: 8px; }
+#claudeCodeBox .cc-call-undo { padding: 0 8px; margin-left: 6px; }
