@@ -2933,13 +2933,14 @@ app.post('/api/bridge/token', requireAuth, async (req, res) => {
   if (req.body && req.body.save && fromThisComputer(req)) {
     try {
       const home = require('os').homedir();
-      const dir = path.join(home, '.supersuit');
+      // SUPERSUIT_LINK_DIR: somewhere else to keep it (the browser tests, so they leave the real file alone)
+      const dir = process.env.SUPERSUIT_LINK_DIR || path.join(home, '.supersuit');
       fs.mkdirSync(dir, { recursive: true });
       savedTo = path.join(dir, 'claude-code.json');
       fs.writeFileSync(savedTo, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
       // A plugin installed under the project's earlier name reads ~/.opencase: keep its copy current while it exists
       const old = path.join(home, '.opencase', 'claude-code.json');
-      if (fs.existsSync(old)) fs.writeFileSync(old, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
+      if (!process.env.SUPERSUIT_LINK_DIR && fs.existsSync(old)) fs.writeFileSync(old, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
     } catch (err) { savedTo = null; }
   }
   res.json({ token, url, savedTo, script: path.join(__dirname, 'claude-code-plugin', 'supersuit-mcp.js') });
