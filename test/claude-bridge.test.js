@@ -285,3 +285,11 @@ test("a read-only link (#1445) is never offered, and can't call, a tool that cha
   b.result(1, got.id, { ok: 1 });
   assert.deepEqual(await asked, { ok: 1 });
 });
+
+test("a read-only link is offered only the skills whose tools it has", () => {
+  const b = ClaudeBridge.create();
+  b.hello(1, { allowEdits: true, tools: [{ name: "read_it" }, { name: "change_it", edits: true }],
+    prompts: [{ name: "look", text: "Look.", tools: ["read_it"] }, { name: "fix", text: "Fix.", tools: ["read_it", "change_it"] }, { name: "old", text: "From a tab that sent no tools." }] });
+  assert.deepEqual(b.prompts(1).map(p => p.name), ["look", "fix", "old"]);
+  assert.deepEqual(b.prompts(1, { readOnly: true }).map(p => p.name), ["look"]);
+});

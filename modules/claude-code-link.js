@@ -51,7 +51,7 @@ window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.al
 window.claudeCodePrompts = function claudeCodePrompts(tools = claudeCodeTools()) {
   const have = new Set(tools.map(t => t.name));
   return AgentSkills.list().filter(s => s.prompt && (s.tools || []).length && s.tools.every(t => have.has(t)))
-    .map(s => ({ name: s.id, title: s.label, description: s.description || "", text: s.prompt }));
+    .map(s => ({ name: s.id, title: s.label, description: s.description || "", text: s.prompt, tools: s.tools }));
 };
 
 /** Nothing a person entered: "", 0, false, and lists or objects of only those */

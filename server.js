@@ -2999,7 +2999,7 @@ app.get('/api/bridge/status', bridgeAuth, (req, res) => res.json(claudeBridge.st
 // Tools marked internal are for the plugin's script (receive_file, behind its add_file): a script from before
 // they existed doesn't ask for them, so it never lists one as if it were the assistant's to call
 app.get('/api/bridge/tools', bridgeAuth, (req, res) => res.json({ ...claudeBridge.status(req.bridgeUser, bridgeRead(req)), tools: claudeBridge.tools(req.bridgeUser, bridgeRead(req)).filter(t => !t.internal || req.headers['x-supersuit-internal'] === '1') }));
-app.get('/api/bridge/prompts', bridgeAuth, (req, res) => res.json({ prompts: claudeBridge.prompts(req.bridgeUser) }));
+app.get('/api/bridge/prompts', bridgeAuth, (req, res) => res.json({ prompts: claudeBridge.prompts(req.bridgeUser, bridgeRead(req)) }));
 app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
   req.setTimeout(ClaudeBridge.CALL_MS + 60000);
   const body = req.body || {};

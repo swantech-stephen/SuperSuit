@@ -35,7 +35,9 @@
   function cleanPrompts(list) {
     const seen = new Set();
     return (Array.isArray(list) ? list : []).filter(p => p && /^[a-z0-9][a-z0-9_-]{1,63}$/.test(str(p.name)) && str(p.text).trim() && !seen.has(p.name) && seen.add(p.name))
-      .slice(0, MAX_PROMPTS).map(p => ({ name: p.name, title: str(p.title).slice(0, 120), description: str(p.description).slice(0, 600), text: str(p.text).slice(0, 4000) }));
+      .slice(0, MAX_PROMPTS).map(p => ({ name: p.name, title: str(p.title).slice(0, 120), description: str(p.description).slice(0, 600), text: str(p.text).slice(0, 4000),
+        // the tools the skill uses, so a read-only link (#1445) isn't offered a skill it couldn't finish
+        ...(Array.isArray(p.tools) ? { tools: p.tools.map(str).filter(t => /^[a-z][a-z0-9_]{1,63}$/.test(t)).slice(0, 40) } : {}) }));
   }
 
   function create({ now = () => Date.now(), timers = { setTimeout, clearTimeout } } = {}) {
@@ -81,7 +83,13 @@
     }
 
     const tools = (userId, { readOnly = false } = {}) => { const u = user(userId); return connected(u) ? offered(u, readOnly) : []; };
-    const prompts = userId => { const u = user(userId); return connected(u) ? u.prompts : []; };
+    const prompts = (userId, { readOnly = false } = {}) => {
+      const u = user(userId);
+      if (!connected(u)) return [];
+      if (!readOnly) return u.prompts;
+      const have = new Set(offered(u, true).map(t => t.name));
+      return u.prompts.filter(p => Array.isArray(p.tools) && p.tools.every(t => have.has(t)));
+    };
 
     /** The tab waits for the next call (resolves with { id, name, arguments } or null after POLL_MS) */
     function next(userId, { wait = POLL_MS } = {}) {
