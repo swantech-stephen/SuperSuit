@@ -1102,6 +1102,8 @@ import "./agent-tool-farm-logs.js";
 import "./agent-tool-journal.js";
 import "./agent-tool-testimony.js";
 import "./agent-tool-matter-type.js";
+import "./agent-tool-describe-document.js";
+import "./agent-tool-case-details.js";
 import "./agent-tool-testify.js";
 import "./agent-tool-search-all-matters.js";
 import "./agent-tool-paper-sort.js";

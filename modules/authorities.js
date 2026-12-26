@@ -181,7 +181,7 @@
       const label = `Exhibit ${id}`;
       const d = B ? B.find(caseData, label) : null;
       const doc = d && d.doc;
-      const title = doc ? squash(doc.userDesc || doc.description || (B.titleOf ? B.titleOf(doc) : "") || doc.sourceFile || doc.fileName || "") : "";
+      const title = doc ? squash(doc.userDescription || doc.userDesc || doc.description || (B.titleOf ? B.titleOf(doc) : "") || doc.sourceFile || doc.fileName || "") : "";
       return { label, id, title, pages: [...ps].sort((a, b) => a - b), missing: !!caseData && !d };
     });
     const num = id => /^\d/.test(id) ? [0, parseInt(id, 10), id] : [1, 0, id];

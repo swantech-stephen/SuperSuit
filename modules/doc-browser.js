@@ -51,15 +51,21 @@
   const CAPTION = /^(?:in the\b|state of\b|county of\b|commonwealth\b|united states\b|civil action|case no|case number|file no|index no|docket|(?:plaintiffs?|defendants?|petitioners?|respondents?)[,.:;]?$|vs?\.?$|v\.$|[)(:§]+$|comes now|now comes)/i;
   const TITLE_WORDS = /\b(?:responses?|answers?|interrogator|requests?|complaint|petition|motion|affidavit|notice|order|objections?|admissions?|production|deposition|subpoena|letter|declaration|brief|memorandum|summons|judgment|transcript|invoice|contract|agreement|report)\b/i;
 
+  // What the person typed in the document's Description box (userDescription; userDesc in older cases)
+  const userDesc = doc => str(doc && (doc.userDescription || doc.userDesc)).trim();
+
   /** A document's title as its first page states it ("DEFENDANT'S RESPONSES TO PLAINTIFF'S FIRST INTERROGATORIES"). */
   function titleOf(doc) {
     const top = lines(pageText(doc && doc.pages && doc.pages[0])).slice(0, 45);
     const caps = l => /[A-Z]/.test(l) && l === l.toUpperCase() && /[A-Z]{3}/.test(l);
     const ok = l => l.length >= 8 && l.length <= 160 && !CAPTION.test(l);
+    // The person's own description comes before a bare capitals line: on a photo the page text is OCR noise
+    // ("WENN SE 4"), and the description they typed is the only real title it has
     const title = top.find(l => ok(l) && caps(l) && TITLE_WORDS.test(l))
       || top.find(l => ok(l) && TITLE_WORDS.test(l) && l.length <= 100)
+      || userDesc(doc)
       || top.find(l => ok(l) && caps(l));
-    return clip(title || doc.userDesc || doc.description || "", 140);
+    return clip(title || doc.description || "", 140);
   }
 
   // What kind of paper it looks like (#1199) and the tool that reads it, unless it was read or marked "not this"
@@ -97,7 +103,7 @@
         kind: d.kind,
         title: titleOf(d.doc),
         file: str(d.doc.sourceFile || d.doc.fileName || d.doc.name),
-        ...(d.doc.userDesc || d.doc.description ? { description: clip(d.doc.userDesc || d.doc.description, 160) } : {}),
+        ...(userDesc(d.doc) || d.doc.description ? { description: clip(userDesc(d.doc) || d.doc.description, 160) } : {}),
         ...(from.side ? { from: `${side().possessive(from.side)} ${from.kind === "requests" ? "requests" : "responses"}` } : {}),
         pages: d.doc.pages.length,
         ...looksLike(d.doc),
