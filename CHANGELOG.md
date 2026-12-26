@@ -27,6 +27,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Changed
 
+- **Apps connected by address hear about changes.** When you turn a switch in Settings → Claude Code (or connect the tab, or turn a pack on), an AI app connected by SuperSuit's address now updates its tool list without a restart.
+
 - **No model in SuperSuit, but one on the link.** When a step run by a connected AI app wants SuperSuit's own model and none is connected, the app is now told it can do the reading and comparing itself with SuperSuit's read tools, so the link is useful without setting up a model here.
 
 - **Which AI app did what.** The Claude Code window names the app beside each call, and each change's History entry is named for the app that made it ("Cursor: add timeline event"). The plugin now tells the assistant to keep what you say happened as a Testify note in your own words.

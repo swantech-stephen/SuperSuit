@@ -34,8 +34,29 @@ function originOk(req) {
 
 const local = req => /^(::1|(::ffff:)?127\.\d+\.\d+\.\d+)$/.test(String(req.socket && req.socket.remoteAddress || ""));
 
-function create({ bridge, now = () => Date.now() }) {
+const WATCH_MS = 5000;
+const MAX_STREAMS = 8;   // open event streams for one person
+
+function create({ bridge, now = () => Date.now(), watchMs = WATCH_MS }) {
   const sessions = new Map();   // id → { user, client, seen }
+  const streams = new Map();    // user → how many event streams are open
+
+  /** Tells an app when what it is offered changes (#1457): the person turned a switch, connected the tab, turned a
+   *  pack on. send gets each notification; returns the function that stops it. */
+  function listen(userId, link, send, { every = watchMs } = {}) {
+    const readOnly = !!(link && link.readOnly);
+    const names = () => [bridge.tools(userId, { readOnly }).map(t => t.name).join(","), (bridge.prompts ? bridge.prompts(userId, { readOnly }) : []).map(p => p.name).join(",")];
+    let last = names();
+    const timer = setInterval(() => {
+      let next;
+      try { next = names(); } catch { return; }
+      if (next[0] !== last[0]) { send({ jsonrpc: "2.0", method: "notifications/tools/list_changed" }); send({ jsonrpc: "2.0", method: "notifications/resources/list_changed" }); }
+      if (next[1] !== last[1]) send({ jsonrpc: "2.0", method: "notifications/prompts/list_changed" });
+      last = next;
+    }, every);
+    if (timer.unref) timer.unref();
+    return () => clearInterval(timer);
+  }
 
   function session(req, userId) {
     const id = String(req.headers["mcp-session-id"] || "");
@@ -88,12 +109,26 @@ function create({ bridge, now = () => Date.now() }) {
       if (callMs) req.setTimeout(callMs + 60000);
       send(res, await post(req, req.bridgeUser));
     });
-    // No stream from the server to the app: an app that asks for one is told so, as the protocol allows
-    app.get("/mcp", auth, (req, res) => res.status(405).set("Allow", "POST, DELETE").json({ error: "SuperSuit answers each request directly; it has no event stream." }));
+    // An app that asks for an event stream gets one, for "the list changed" notices only: each request is still
+    // answered directly. Anything else that GETs the address is told there is nothing to read.
+    app.get("/mcp", auth, (req, res) => {
+      const open = streams.get(req.bridgeUser) || 0;
+      if (!/text\/event-stream/.test(String(req.headers.accept || "")) || !originOk(req) || open >= MAX_STREAMS) {
+        return res.status(405).set("Allow", "POST, DELETE").json({ error: "SuperSuit answers each request directly. Ask for text/event-stream to hear when the tools change." });
+      }
+      streams.set(req.bridgeUser, open + 1);
+      res.status(200).set({ "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+      res.flushHeaders();
+      res.write(": connected\n\n");
+      const stop = listen(req.bridgeUser, req.bridgeLink, msg => res.write(`event: message\ndata: ${JSON.stringify(msg)}\n\n`));
+      const ping = setInterval(() => res.write(": ping\n\n"), 25000);
+      if (ping.unref) ping.unref();
+      req.on("close", () => { stop(); clearInterval(ping); const left = (streams.get(req.bridgeUser) || 1) - 1; if (left > 0) streams.set(req.bridgeUser, left); else streams.delete(req.bridgeUser); });
+    });
     app.delete("/mcp", auth, (req, res) => send(res, close(req, req.bridgeUser)));
   }
 
-  return { post, close, mount, sessions };
+  return { post, close, mount, listen, sessions, streams };
 }
 
 module.exports = { create, apiFor, originOk };
