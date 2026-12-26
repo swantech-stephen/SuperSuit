@@ -2975,6 +2975,11 @@ require('./modules/mcp-connectors-server').create({
     set: (userId, list) => dbRun(`INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [`connectors:${userId}`, encryptAiKeys(userId, { list })])
   }
 }).mount(app, { requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
+// Claude Desktop installs the link from an extension file with a double-click (#1453): the manifest and the plugin's script
+app.get('/api/bridge/claude-desktop.mcpb', requireAuth, (req, res) => {
+  const file = require('./modules/desktop-extension').build({ version: require('./package.json').version, url: `http://localhost:${PORT}` });
+  res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="supersuit.mcpb"', 'Cache-Control': 'no-store' }).send(file);
+});
 // The same tools for an AI app that connects by address instead of running the script (#1442)
 require('./modules/mcp-http').create({ bridge: claudeBridge }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
 

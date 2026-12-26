@@ -13,7 +13,9 @@ const path = require("path");
 const VERSION = "1.0.0";
 // Settings are read under SuperSuit's name first, then under the project's earlier name (OPENCASE_…, ~/.opencase),
 // so a setup made before the rename keeps working
-const env = name => process.env[`SUPERSUIT_${name}`] || process.env[`OPENCASE_${name}`] || "";
+// A value an app left as an unfilled placeholder ("${user_config.token}") counts as not set
+const envValue = v => (v && !/^\$\{.*\}$/.test(v) ? v : "");
+const env = name => envValue(process.env[`SUPERSUIT_${name}`]) || envValue(process.env[`OPENCASE_${name}`]) || "";
 const MAX_TEXT = Number(env("MAX_RESULT_CHARS")) || 60000;
 const STATUS_TOOL = "supersuit_status";
 const OLD_STATUS_TOOL = "opencase_status";   // what the commands called it before the rename

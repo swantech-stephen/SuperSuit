@@ -35,6 +35,13 @@ test("an app with only the address and the token reads the case, and changes it 
   token = setup.mcpServers.supersuit.headers.Authorization.replace("Bearer ", "");
   await page.locator("#claudeCodeApp").selectOption("claude-desktop");
   expect(JSON.parse(await page.locator("#claudeCodeBox .cc-app-text").innerText()).mcpServers.supersuit.args[0]).toMatch(/supersuit-mcp\.js$/);
+  // Claude Desktop's one-click install (#1453): the extension file downloads, and is a zip with the manifest first
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#claudeCodeBox .cc-app-download").click()]);
+  expect(download.suggestedFilename()).toBe("supersuit.mcpb");
+  const bytes = require("fs").readFileSync(await download.path());
+  expect(bytes.slice(0, 2).toString()).toBe("PK");
+  expect(bytes.includes(Buffer.from("manifest.json"))).toBe(true);
+  expect(bytes.includes(Buffer.from("server/supersuit-mcp.js"))).toBe(true);
 
   // Link off: the app connects but gets only the status tool
   const init = await mcp("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "cursor", version: "1" } });

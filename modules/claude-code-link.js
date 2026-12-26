@@ -264,7 +264,7 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
   if (pick) {
     const list = McpSetup.apps({ url: claudeCodeLink.url || location.origin, token: claudeCodeLink.token, script: claudeCodeLink.script });
     const app = list.find(a => a.id === pick.value) || list[0];
-    box.querySelector(".cc-app-setup").innerHTML = `<p>${esc(app.where)}</p><pre><code class="cc-app-text">${esc(app.text)}</code></pre>
+    box.querySelector(".cc-app-setup").innerHTML = `${app.download ? `<p><a class="btn btn-primary cc-app-download" href="${esc(app.download)}" download>Download the extension</a></p>` : ""}<p>${esc(app.where)}</p><pre><code class="cc-app-text">${esc(app.text)}</code></pre>
       <button type="button" class="btn btn-small" onclick="copyClaudeCodeSetup(this, 'text')">Copy</button>
       ${app.note ? `<p class="muted">${esc(app.note)}</p>` : ""}
       ${app.more ? `<pre><code class="cc-app-more">${esc(app.more)}</code></pre><button type="button" class="btn btn-small" onclick="copyClaudeCodeSetup(this, 'more')">Copy</button>` : ""}

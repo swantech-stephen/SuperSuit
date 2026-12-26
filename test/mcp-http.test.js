@@ -93,6 +93,7 @@ test("setup text for each app carries the address and the token", () => {
   assert.deepEqual(JSON.parse(by("cursor").text), { mcpServers: { supersuit: { url: "http://localhost:13641/mcp", headers: { Authorization: "Bearer tok123" } } } });
   assert.equal(JSON.parse(by("vscode").text).servers.supersuit.type, "http");
   assert.equal(JSON.parse(by("gemini").text).mcpServers.supersuit.httpUrl, "http://localhost:13641/mcp");
+  assert.equal(by("claude-desktop").download, "/api/bridge/claude-desktop.mcpb");
   const desktop = JSON.parse(by("claude-desktop").text).mcpServers.supersuit;
   assert.deepEqual(desktop.args, ["/opt/supersuit/claude-code-plugin/supersuit-mcp.js"]);
   assert.deepEqual(desktop.env, { SUPERSUIT_URL: "http://localhost:13641", SUPERSUIT_TOKEN: "tok123" });
