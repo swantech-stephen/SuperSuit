@@ -132,3 +132,21 @@ test("the bridge keeps a tab's prompts, cleaned, and forgets them when the tab s
   bridge.bye(1);
   assert.deepEqual(bridge.prompts(1), []);
 });
+
+test("add_file is offered only when the tab takes files and the app is on this computer", async () => {
+  const tools = [tool("list_documents"), { ...tool("receive_file", true), internal: true }];
+  const names = async remoteAddress => {
+    const mcp = McpHttp.create({ bridge: fakeBridge(tools) });
+    return (await mcp.post({ body: rpc(1, "tools/list"), headers: {}, socket: { remoteAddress } }, 1)).body.result.tools.map(t => t.name);
+  };
+  assert.deepEqual(await names("127.0.0.1"), ["supersuit_status", "list_documents", "add_file"]);
+  assert.deepEqual(await names("::ffff:127.0.0.1"), ["supersuit_status", "list_documents", "add_file"]);
+  assert.deepEqual(await names("192.168.1.20"), ["supersuit_status", "list_documents"]);
+  const mcp = McpHttp.create({ bridge: fakeBridge([tool("list_documents")]) });
+  assert.deepEqual((await mcp.post({ body: rpc(1, "tools/list"), headers: {}, socket: { remoteAddress: "127.0.0.1" } }, 1)).body.result.tools.map(t => t.name), ["supersuit_status", "list_documents"]);
+  // from elsewhere, asking for it anyway is refused before any path is looked at
+  const far = McpHttp.create({ bridge: fakeBridge(tools) });
+  const r = (await far.post({ body: rpc(2, "tools/call", { name: "add_file", arguments: { path: "/etc/hostname" } }), headers: {}, socket: { remoteAddress: "10.0.0.9" } }, 1)).body.result;
+  assert.equal(r.isError, true);
+  assert.match(r.content[0].text, /same computer/);
+});

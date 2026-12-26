@@ -72,6 +72,7 @@ const SHORT_OVER = 80;
  */
 function create(opts = {}) {
 const api = opts.api || httpApi;
+const canReadFiles = opts.files !== false;   // false when the app isn't on this computer (the server says, for /mcp)
 let client = String(opts.client || "");
 
 function wantShort(count) {
@@ -125,9 +126,13 @@ function shortList(tools) {
 
 let lastNames = "";
 let lastTools = [];
+let takesFiles = false;
 async function allTools() {
   const data = await api("GET", "/api/bridge/tools");
-  lastTools = Array.isArray(data.tools) ? data.tools : [];
+  const every = Array.isArray(data.tools) ? data.tools : [];
+  // Tools marked internal are for this script, not the assistant: receive_file is how add_file hands a file over
+  takesFiles = canReadFiles && every.some(t => t.internal && t.name === RECEIVE_TOOL);
+  lastTools = [...every.filter(t => !t.internal), ...(takesFiles ? [ADD_FILE] : [])];
   lastNames = lastTools.map(t => t.name).join(",");
   return lastTools;
 }
@@ -166,10 +171,32 @@ async function callTool(name, args) {
     if (typeof innerArgs === "string") { try { innerArgs = JSON.parse(innerArgs); } catch { return { content: [{ type: "text", text: "\"arguments\" wasn't valid JSON. Send it as an object." }], isError: true }; } }
     return callTool(inner, innerArgs && typeof innerArgs === "object" ? innerArgs : {});
   }
+  if (name === ADD_FILE.name) return addFiles(args || {});
+  if (name === RECEIVE_TOOL) return { content: [{ type: "text", text: `Use ${ADD_FILE.name} with the file's path.` }], isError: true };
   const data = await api("POST", "/api/bridge/call", { name, arguments: args || {} });
   const result = data.error ? { error: data.error } : data.result;
   const failed = !!(result && typeof result === "object" && result.error);
   return { content: [{ type: "text", text: asText(result) }], ...(failed ? { isError: true } : {}) };
+}
+
+// --- Add a file from this computer (#1444) ----------------------------------------------------------------------
+
+async function addFiles(args) {
+  if (!lastTools.length) await allTools();
+  if (!takesFiles) return { content: [{ type: "text", text: canReadFiles ? "SuperSuit doesn't let this app add files. In SuperSuit, open Settings → Claude Code and turn on \"Let Claude Code change the case\" and \"Let it add files from this computer\"." : "Files can be added only by an app on the same computer as SuperSuit." }], isError: true };
+  const asked = [...(Array.isArray(args.paths) ? args.paths : []), ...(typeof args.path === "string" ? [args.path] : [])].map(String).filter(Boolean);
+  if (!asked.length) return { content: [{ type: "text", text: "Give the file's path in \"path\" (or several in \"paths\"). A folder's path adds the documents in it." }], isError: true };
+  const { files, skipped } = pickFiles(asked);
+  const out = [];
+  for (const f of files) {
+    let data;
+    try { data = fs.readFileSync(f.path).toString("base64"); } catch (err) { out.push({ file: f.path, added: false, error: `Couldn't read it (${err.code || err.message}).` }); continue; }
+    const r = await bridgeCall(RECEIVE_TOOL, { name: path.basename(f.path), type: FILE_TYPES[f.ext] || "", data, as: FILE_AS.includes(args.as) ? args.as : "evidence" });
+    out.push({ file: f.path, ...(r.error ? { added: false, error: r.error } : r.result) });
+  }
+  for (const s of skipped) out.push({ file: s.path, added: false, error: s.why });
+  const failed = !out.some(o => o.added || o.already);
+  return { content: [{ type: "text", text: asText({ files: out }) }], ...(failed ? { isError: true } : {}) };
 }
 
 // --- Documents as resources (#618): @-mention a document or one page of it -------------------------------------
@@ -286,6 +313,64 @@ function watch(send) {
 return { handle, watch, listTools, callTool, listResources, readResource, listPrompts, getPrompt, findTools, shortList, wantShort, asText, clientName: () => client };
 }
 
+// --- Files (#1444) ----------------------------------------------------------------------------------------------
+const RECEIVE_TOOL = "receive_file";
+const FILE_AS = ["evidence", "discovery", "answer"];
+const MAX_FILE_BYTES = 14 * 1024 * 1024;   // base64 of this fits the server's 20 MB body
+const MAX_FILES = 20;
+// What SuperSuit's upload reads. Anything else is refused here, so a path that isn't a document is never opened.
+const FILE_TYPES = {
+  pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain", md: "text/markdown", csv: "text/csv",
+  eml: "message/rfc822", msg: "application/vnd.ms-outlook", html: "text/html", htm: "text/html",
+  mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm"
+};
+const ADD_FILE = {
+  name: "add_file",
+  description: "Adds a file from this computer to the case as a document: a PDF, a photo or scan, a Word or text file, an email (.eml, .msg), a recording. It goes through SuperSuit's own upload, so its pages are read and it gets a label (Exhibit 4) you can cite. Give a file's path, several, or a folder (the documents directly in it, up to 20). Only for files the person names or asks for. A file already in the case isn't added twice.",
+  inputSchema: { type: "object", properties: {
+    path: { type: "string", description: "The file's or folder's path on this computer, e.g. ~/Documents/lease.pdf" },
+    paths: { type: "array", items: { type: "string" }, description: "Several paths." },
+    as: { type: "string", enum: FILE_AS, description: "evidence (default): an exhibit. discovery: a discovery document from the other side or to them. answer: pages of the answer." }
+  } },
+  edits: true,
+  core: true
+};
+const hidden = p => p.split(/[\\/]/).some(part => part.startsWith(".") && part !== "." && part !== "..");
+const expand = p => path.resolve(p.startsWith("~") ? path.join(os.homedir(), p.slice(1)) : p);
+
+/** Paths asked for → the files to send and the ones left out, each with why. Reads names and sizes only. */
+function pickFiles(asked) {
+  const files = [];
+  const skipped = [];
+  const take = (full, quiet) => {
+    const ext = path.extname(full).slice(1).toLowerCase();
+    let st;
+    try { st = fs.statSync(full); } catch { if (!quiet) skipped.push({ path: full, why: "There is no file at that path." }); return; }
+    if (!st.isFile()) return;
+    if (hidden(full)) { if (!quiet) skipped.push({ path: full, why: "Hidden files and folders (names that start with a dot) aren't added." }); return; }
+    if (!FILE_TYPES[ext]) { if (!quiet) skipped.push({ path: full, why: `SuperSuit's upload doesn't read .${ext || "(no extension)"} files.` }); return; }
+    if (st.size > MAX_FILE_BYTES) { skipped.push({ path: full, why: `Larger than ${MAX_FILE_BYTES / 1024 / 1024} MB: drop it on the SuperSuit page instead.` }); return; }
+    if (!st.size) { skipped.push({ path: full, why: "The file is empty." }); return; }
+    if (files.length >= MAX_FILES) { skipped.push({ path: full, why: `Only ${MAX_FILES} files at a time: ask again for this one.` }); return; }
+    if (!files.some(f => f.path === full)) files.push({ path: full, ext });
+  };
+  for (const raw of asked) {
+    const full = expand(raw);
+    let st = null;
+    try { st = fs.statSync(full); } catch {}
+    if (st && st.isDirectory()) {
+      if (hidden(full)) { skipped.push({ path: full, why: "Hidden files and folders (names that start with a dot) aren't added." }); continue; }
+      let names = [];
+      try { names = fs.readdirSync(full).sort(); } catch { skipped.push({ path: full, why: "Couldn't open that folder." }); continue; }
+      const before = files.length + skipped.length;
+      for (const n of names) take(path.join(full, n), true);
+      if (files.length + skipped.length === before) skipped.push({ path: full, why: "No documents SuperSuit reads are directly in that folder." });
+    } else take(full, false);
+  }
+  return { files, skipped };
+}
+
 // A skill's words can have blanks, written [the draft's name]: each is an argument the person may fill in
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "value";
 function promptArgs(text) {
@@ -357,4 +442,4 @@ if (require.main === module) {
   process.stdin.on("end", () => process.exit(0));
 }
 
-module.exports = { promptArgs, fillPrompt, create, handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };
+module.exports = { pickFiles, FILE_TYPES, promptArgs, fillPrompt, create, handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };
