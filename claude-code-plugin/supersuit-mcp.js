@@ -38,7 +38,7 @@ async function httpApi(method, route, body) {
   try {
     res = await fetch(`${url}${route}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      headers: { Authorization: `Bearer ${token}`, "X-SuperSuit-Internal": "1", ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined
     });
   } catch (err) {
