@@ -312,13 +312,21 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
   // Other AI apps (#1442): what to paste for the one picked, with the token in it once one is made
   const pick = box.querySelector("#claudeCodeApp");
   if (pick) {
-    const list = McpSetup.apps({ url: claudeCodeLink.url || location.origin, token: claudeCodeLink.token, script: claudeCodeLink.script });
+    // a link just made for one app: its token goes in the text, so that app gets its own
+    const own = claudeCodeLink.newLink;
+    const list = McpSetup.apps({ url: (own && own.url) || claudeCodeLink.url || location.origin, token: own ? own.token : claudeCodeLink.token, script: claudeCodeLink.script });
     const app = list.find(a => a.id === pick.value) || list[0];
     box.querySelector(".cc-app-setup").innerHTML = `${app.download ? `<p><a class="btn btn-primary cc-app-download" href="${esc(app.download)}" download>Download the extension</a></p>` : ""}<p>${esc(app.where)}</p><pre><code class="cc-app-text">${esc(app.text)}</code></pre>
       <button type="button" class="btn btn-small" onclick="copyClaudeCodeSetup(this, 'text')">Copy</button>
       ${app.note ? `<p class="muted">${esc(app.note)}</p>` : ""}
       ${app.more ? `<pre><code class="cc-app-more">${esc(app.more)}</code></pre><button type="button" class="btn btn-small" onclick="copyClaudeCodeSetup(this, 'more')">Copy</button>` : ""}
-      ${claudeCodeLink.token ? "" : `<p class="muted">Press <strong>Make a link token</strong> above and the token is filled in here.</p>`}`;
+      ${own ? `<p class="cc-own-note">This text holds the token of the link <strong>${esc(own.name)}</strong>. It is shown only now: copy it before closing.</p>` : claudeCodeLink.token ? "" : `<p class="muted">Press <strong>Make a link token</strong> above and the token is filled in here, or make this app a link of its own below.</p>`}`;
+  }
+  const links = box.querySelector(".cc-links");
+  if (links) {
+    const rows = claudeCodeLink.links || [];
+    links.innerHTML = rows.length ? rows.map(l => `<li class="cc-link"><span><strong>${esc(l.name)}</strong> <span class="muted">${l.readOnly ? "read only" : "follows the switches above"} · ${l.lastUsed ? `last used ${esc(new Date(l.lastUsed).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}` : "not used yet"}</span></span>
+        <button type="button" class="btn btn-small" onclick="removeClaudeLink('${esc(l.id)}')" aria-label="Remove the link ${esc(l.name)}">Remove</button></li>`).join("") : `<li class="muted">None yet: every app uses the one token above.</li>`;
   }
   const list = box.querySelector(".cc-calls");
   list.innerHTML = claudeCodeLink.calls.length ? claudeCodeLink.calls.map(c => `<li class="cc-call is-${c.state}"><span class="cc-call-name">${esc(c.name)}</span> <span class="muted">${c.app ? `${esc(claudeAppLabel(c.app))} · ` : ""}${esc(new Date(c.at).toLocaleTimeString())}${c.state === "running" ? " · running" : ""}</span>${c.note ? `<div class="cc-call-note">${esc(c.note)}</div>` : ""}</li>`).join("")
@@ -347,19 +355,65 @@ window.openClaudeCodeLink = function openClaudeCodeLink() {
     </ol>
     <label class="cc-check"><input type="checkbox" id="claudeCodeOn" ${claudeCodeLink.on ? "checked" : ""} onchange="setClaudeCodeLink(this.checked)"> <span><strong>Connect Claude Code</strong> to this tab</span></label>
     <label class="cc-check"><input type="checkbox" id="claudeCodeEdits" ${claudeCodeLink.allowEdits ? "checked" : ""} onchange="setClaudeCodeEdits(this.checked)"> <span><strong>Let Claude Code change the case</strong>: each change is saved in History, so Undo takes it back. Off, it can only read.</span></label>
-    <label class="cc-check"><input type="checkbox" id="claudeCodeFiles" ${claudeCodeLink.allowFiles ? "checked" : ""} onchange="setClaudeCodeFiles(this.checked)"> <span><strong>Let it add and save files on this computer</strong>: when you name a file or a folder, it goes through the same upload as a file you drop here. Needs the switch above.</span></label>
+    <label class="cc-check"><input type="checkbox" id="claudeCodeFiles" ${claudeCodeLink.allowFiles ? "checked" : ""} onchange="setClaudeCodeFiles(this.checked)"> <span><strong>Let it add and save files on this computer</strong>: a file or folder you name goes through the same upload as a file you drop here, and a draft, the calendar or the chronology can be saved to a folder you name. Needs the switch above.</span></label>
     <p class="cc-state"></p>
     <details class="cc-apps">
       <summary>Another AI app: Cursor, Claude Desktop, VS Code, LM Studio…</summary>
       <p class="muted">Any app that speaks MCP can use the same link, with the same two switches above. It reaches SuperSuit on this computer; nothing goes through another service.</p>
       <label>App <select id="claudeCodeApp" onchange="renderClaudeCodeLink()">${McpSetup.apps().filter(a => a.id !== "claude-code").map(a => `<option value="${esc(a.id)}">${esc(a.app)}</option>`).join("")}</select></label>
       <div class="cc-app-setup"></div>
+      <h3 class="cc-heading">A link of its own for one app</h3>
+      <p class="muted">Its own token, so you can remove one app without cutting the others, and its name beside what it does. Tick read only and that app can never change the case, whatever the switches above say.</p>
+      <ul class="cc-links"></ul>
+      <div class="cc-link-add">
+        <label>Name <input type="text" id="claudeLinkName" maxlength="40" placeholder="Cursor"></label>
+        <label class="cc-check"><input type="checkbox" id="claudeLinkReadOnly"> <span>Read only</span></label>
+        <button type="button" class="btn" onclick="addClaudeLink()">Make a link</button>
+      </div>
+      <p class="cc-link-error" role="alert"></p>
     </details>
     <h3 class="cc-heading">Recent calls</h3>
     <p class="muted cc-history">Each change is its own entry in History, named for the app that made it. <button type="button" class="btn btn-small" onclick="openCaseHistory()">Open History</button></p>
     <ul class="cc-calls"></ul>`;
   openDialog({ title: "Claude Code", content: box, actions: [{ label: "Close", value: "close" }] });
+  claudeCodeLink.newLink = null;
   renderClaudeCodeLink();
+  if (!document.body.classList.contains("is-demo")) loadClaudeLinks();
+};
+
+/** The links made for single apps (#1445) */
+window.loadClaudeLinks = async function loadClaudeLinks() {
+  try {
+    const r = await fetch("/api/bridge/links");
+    if (r.ok) claudeCodeLink.links = (await r.json()).links || [];
+  } catch {}
+  renderClaudeCodeLink();
+};
+
+/** A link of its own for the app named: the setup text above then carries its token, shown once */
+window.addClaudeLink = async function addClaudeLink() {
+  const box = document.getElementById("claudeCodeBox");
+  const error = box.querySelector(".cc-link-error");
+  const picked = box.querySelector("#claudeCodeApp");
+  const name = box.querySelector("#claudeLinkName").value.trim() || (picked ? picked.selectedOptions[0].textContent : "");
+  error.textContent = "";
+  let data = null;
+  try {
+    const r = await fetch("/api/bridge/links", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, readOnly: box.querySelector("#claudeLinkReadOnly").checked }) });
+    data = await r.json();
+  } catch { data = { error: "Couldn't reach SuperSuit." }; }
+  if (!data || data.error || !data.token) { error.textContent = (data && data.error) || "Couldn't make the link."; return; }
+  claudeCodeLink.newLink = { name: data.link.name, token: data.token, url: data.url };
+  box.querySelector("#claudeLinkName").value = "";
+  await loadClaudeLinks();
+};
+
+/** That app's token stops working; the others carry on */
+window.removeClaudeLink = async function removeClaudeLink(id) {
+  const link = (claudeCodeLink.links || []).find(l => l.id === id);
+  try { await fetch(`/api/bridge/links/${encodeURIComponent(id)}`, { method: "DELETE" }); } catch {}
+  if (link && claudeCodeLink.newLink && claudeCodeLink.newLink.name === link.name) claudeCodeLink.newLink = null;
+  await loadClaudeLinks();
 };
 
 /** On start: reconnect if the link was on last time */

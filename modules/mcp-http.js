@@ -11,12 +11,14 @@ const MAX_SESSIONS = 200;
 const SESSION_MS = 24 * 3600 * 1000;
 
 /** The script's api() for one person, answered by the bridge in this process */
-function apiFor(bridge, userId, appName = () => "") {
+function apiFor(bridge, userId, appName = () => "", link = null) {
+  // link: a link of its own for one app (#1445): its name is what the tab shows, and read only is kept here
+  const readOnly = !!(link && link.readOnly);
   return async (method, route, body) => {
-    if (route === "/api/bridge/status") return bridge.status(userId);
-    if (route === "/api/bridge/tools") return { ...bridge.status(userId), tools: bridge.tools(userId) };
+    if (route === "/api/bridge/status") return bridge.status(userId, { readOnly });
+    if (route === "/api/bridge/tools") return { ...bridge.status(userId, { readOnly }), tools: bridge.tools(userId, { readOnly }) };
     if (route === "/api/bridge/prompts") return { prompts: bridge.prompts ? bridge.prompts(userId) : [] };
-    if (route === "/api/bridge/call") return { result: await bridge.call(userId, String(body && body.name || ""), body && body.arguments, { app: appName() }) };
+    if (route === "/api/bridge/call") return { result: await bridge.call(userId, String(body && body.name || ""), body && body.arguments, { app: link && link.name || appName(), readOnly }) };
     return { error: `SuperSuit has no ${route}.` };
   };
 }
@@ -61,7 +63,7 @@ function create({ bridge, now = () => Date.now() }) {
     const had = session(req, userId);
     // add_file reads a path on this computer, so only an app on this computer is offered it
     let server = null;
-    server = Mcp.create({ api: apiFor(bridge, userId, () => (server ? server.clientName() : "")), client: had ? had.client : "", files: local(req) });
+    server = Mcp.create({ api: apiFor(bridge, userId, () => (server ? server.clientName() : ""), req.bridgeLink), client: had ? had.client : "", files: local(req) && !(req.bridgeLink && req.bridgeLink.readOnly) });
     const headers = {};
     const out = [];
     for (const msg of list) {

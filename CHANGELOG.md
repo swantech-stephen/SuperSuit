@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **A link of its own for each AI app.** Settings → Claude Code → Another AI app → **A link of its own for one app** gives one app its own token and name. Tick **Read only** and it can never change the case; remove it and your other apps stay connected.
+
 - **Save a file from your AI app.** With the files switch on (Settings → Claude Code), you can tell the connected app "save the motion draft to my Documents folder": a draft, the calendar or the chronology is written to the folder you name. It never replaces a file.
 
 - **Claude Desktop with a double-click.** **Settings → Claude Code → Another AI app → Claude Desktop → Download the extension** gives a `supersuit.mcpb` file. Double-click it and Claude Desktop installs SuperSuit's link, with no settings file to edit.

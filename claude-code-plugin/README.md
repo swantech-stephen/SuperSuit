@@ -26,6 +26,7 @@ If SuperSuit runs on another computer, or on a port other than 13641, set `SUPER
 Any app that speaks MCP can use the same link. **Settings → Claude Code → Another AI app** in SuperSuit shows the exact text to paste for each app, with your address and token filled in.
 
 - **Claude Desktop, with a double-click.** In that window pick Claude Desktop and press **Download the extension**, then double-click `supersuit.mcpb` (or drag it into Claude Desktop's Settings → Extensions). On the computer SuperSuit runs on, the token is found by itself.
+- **A link of its own for one app.** In the same window, **A link of its own for one app** makes a token for just that app, with its name shown beside what it does. Tick **Read only** and that app can never change the case, whatever the switches say. Removing it leaves your other apps connected.
 - **By address.** SuperSuit itself answers MCP at `http://localhost:13641/mcp` (streamable HTTP). Give the app that address and the header `Authorization: Bearer <your link token>`. Nothing to install.
 - **As a program the app starts.** `node /path/to/claude-code-plugin/supersuit-mcp.js`, with `SUPERSUIT_URL` and `SUPERSUIT_TOKEN` set (or the token file SuperSuit saved on this computer).
 

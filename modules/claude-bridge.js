@@ -71,12 +71,16 @@
       return { ok: true };
     }
 
-    function status(userId) {
+    /** A link of its own for one app can be read only (#1445): it never gets a tool that changes the case, or the
+     *  script's file tools, whatever the tab's switches say */
+    const offered = (u, readOnly) => (readOnly ? u.tools.filter(t => !t.edits && !t.internal) : u.tools);
+
+    function status(userId, { readOnly = false } = {}) {
       const u = user(userId);
-      return { connected: !!connected(u), caseTitle: u.caseTitle, allowEdits: u.allowEdits, tools: u.tools.filter(t => !t.internal).length, waiting: u.queue.length, running: u.pending.size, ...(u.app ? { app: u.app, appSeen: u.appSeen } : {}) };
+      return { connected: !!connected(u), caseTitle: u.caseTitle, allowEdits: u.allowEdits && !readOnly, ...(readOnly ? { readOnly: true } : {}), tools: offered(u, readOnly).filter(t => !t.internal).length, waiting: u.queue.length, running: u.pending.size, ...(u.app ? { app: u.app, appSeen: u.appSeen } : {}) };
     }
 
-    const tools = userId => { const u = user(userId); return connected(u) ? u.tools : []; };
+    const tools = (userId, { readOnly = false } = {}) => { const u = user(userId); return connected(u) ? offered(u, readOnly) : []; };
     const prompts = userId => { const u = user(userId); return connected(u) ? u.prompts : []; };
 
     /** The tab waits for the next call (resolves with { id, name, arguments } or null after POLL_MS) */
@@ -128,10 +132,11 @@
     }
 
     /** Claude Code calls a tool: resolves with the tool's result, or { error } */
-    function call(userId, name, args, { wait = CALL_MS, app = "" } = {}) {
+    function call(userId, name, args, { wait = CALL_MS, app = "", readOnly = false } = {}) {
       const u = user(userId);
       if (!connected(u)) return Promise.resolve({ error: "SuperSuit isn't connected. Open SuperSuit in your browser and turn on AI settings → Connect Claude Code." });
       const tool = u.tools.find(t => t.name === name);
+      if (tool && readOnly && (tool.edits || tool.internal)) return Promise.resolve({ error: `This app's link to SuperSuit is read only, and ${str(name)} changes the case or its files. The person can make it a link that may change the case in SuperSuit (Settings → Claude Code → Another AI app).` });
       if (!tool) return Promise.resolve({ error: `SuperSuit has no tool called ${str(name)}${u.allowEdits ? "" : " (or it changes the case, and SuperSuit allows Claude Code to read only: turn on \"Let Claude Code change the case\")"}.` });
       return new Promise(resolve => {
         // app: the name the AI app gave itself ("claude-code", "cursor"), shown beside the call in the tab (#1445)

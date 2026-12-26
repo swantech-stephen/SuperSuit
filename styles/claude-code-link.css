@@ -20,3 +20,12 @@
 .claude-code-box .cc-apps summary { cursor: pointer; font-weight: 600; }
 .claude-code-box .cc-apps select { margin-left: 6px; }
 .claude-code-box .cc-app-setup pre { max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+
+/* A link of its own for one app (#1445) */
+.claude-code-box .cc-links { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; }
+.claude-code-box .cc-link { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 8px; }
+.claude-code-box .cc-link-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.claude-code-box .cc-link-add .cc-check { margin: 0; }
+.claude-code-box .cc-link-error { color: var(--danger); margin: 4px 0 0; }
+.claude-code-box .cc-link-error:empty { display: none; }
+.claude-code-box .cc-own-note { border-left: 3px solid var(--warning, var(--border-strong)); padding-left: 8px; }

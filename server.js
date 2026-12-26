@@ -2916,12 +2916,48 @@ const bridgeHash = t => crypto.createHash('sha256').update(String(t)).digest('he
 const bridgeAuth = (req, res, next) => {
   const m = /^Bearer\s+(\S+)$/.exec(String(req.headers.authorization || ''));
   if (!m) return res.status(401).json({ error: 'No SuperSuit link token. In SuperSuit, open AI settings → Connect Claude Code and copy the token.' });
-  db.get(`SELECT b.user_id AS id, u.status FROM bridge_tokens b JOIN users u ON u.id = b.user_id WHERE b.token_hash = ?`, [bridgeHash(m[1])], (err, row) => {
-    if (err || !row || (row.status && row.status !== 'approved')) return res.status(401).json({ error: 'That SuperSuit link token is not valid any more. Make a new one in AI settings → Connect Claude Code.' });
-    req.bridgeUser = row.id;
-    next();
+  const hash = bridgeHash(m[1]);
+  const gone = () => res.status(401).json({ error: 'That SuperSuit link token is not valid any more. Make a new one in AI settings → Connect Claude Code.' });
+  db.get(`SELECT b.user_id AS id, u.status FROM bridge_tokens b JOIN users u ON u.id = b.user_id WHERE b.token_hash = ?`, [hash], (err, row) => {
+    if (err || (row && row.status && row.status !== 'approved')) return gone();
+    if (row) { req.bridgeUser = row.id; return next(); }
+    // A link of its own for one app (#1445): its own token, its own name, and read only if the person made it so
+    db.get(`SELECT l.id AS link, l.user_id AS id, l.name, l.read_only, u.status FROM bridge_links l JOIN users u ON u.id = l.user_id WHERE l.token_hash = ?`, [hash], (err2, link) => {
+      if (err2 || !link || (link.status && link.status !== 'approved')) return gone();
+      req.bridgeUser = link.id;
+      req.bridgeLink = { id: link.link, name: link.name, readOnly: !!link.read_only };
+      const at = Date.now();
+      if (at - (bridgeLinkSeen.get(link.link) || 0) > 60000) { bridgeLinkSeen.set(link.link, at); db.run(`UPDATE bridge_links SET last_used = ? WHERE id = ?`, [new Date(at).toISOString(), link.link]); }
+      next();
+    });
   });
 };
+db.run(`CREATE TABLE IF NOT EXISTS bridge_links (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, read_only INTEGER DEFAULT 0, created_at TEXT, last_used TEXT)`);
+const bridgeLinkSeen = new Map();
+const MAX_BRIDGE_LINKS = 12;
+const bridgeLinkRow = r => ({ id: r.id, name: r.name, readOnly: !!r.read_only, createdAt: r.created_at, lastUsed: r.last_used || null });
+app.get('/api/bridge/links', requireAuth, async (req, res) => {
+  try { res.json({ links: (await dbAllP(`SELECT * FROM bridge_links WHERE user_id = ? ORDER BY created_at`, [req.user.id])).map(bridgeLinkRow) }); }
+  catch (err) { res.status(500).json({ error: err.message }); }
+});
+// The token is shown once, here; only its hash is kept
+app.post('/api/bridge/links', requireAuth, bridgeJson, async (req, res) => {
+  const name = String(req.body && req.body.name || '').replace(/[^\w .()/-]/g, '').trim().slice(0, 40);
+  if (!name) return res.status(400).json({ error: 'Give the link a name: the app it is for.' });
+  try {
+    const have = await dbAllP(`SELECT name FROM bridge_links WHERE user_id = ?`, [req.user.id]);
+    if (have.length >= MAX_BRIDGE_LINKS) return res.status(400).json({ error: `That is ${MAX_BRIDGE_LINKS} links already: remove one you no longer use.` });
+    if (have.some(l => l.name.toLowerCase() === name.toLowerCase())) return res.status(400).json({ error: `There is already a link called ${name}.` });
+    const token = crypto.randomBytes(24).toString('base64url');
+    const row = { id: crypto.randomBytes(8).toString('hex'), name, read_only: req.body.readOnly ? 1 : 0, created_at: new Date().toISOString() };
+    await dbRun(`INSERT INTO bridge_links (id, user_id, name, token_hash, read_only, created_at) VALUES (?, ?, ?, ?, ?, ?)`, [row.id, req.user.id, row.name, bridgeHash(token), row.read_only, row.created_at]);
+    res.json({ link: bridgeLinkRow(row), token, url: `http://localhost:${PORT}` });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+app.delete('/api/bridge/links/:id', requireAuth, async (req, res) => {
+  try { await dbRun(`DELETE FROM bridge_links WHERE id = ? AND user_id = ?`, [String(req.params.id), req.user.id]); res.json({ ok: true }); }
+  catch (err) { res.status(500).json({ error: err.message }); }
+});
 // The tab: a new token (the old one stops working), shown once; saved for Claude Code on this computer when asked
 app.post('/api/bridge/token', requireAuth, async (req, res) => {
   const token = crypto.randomBytes(24).toString('base64url');
@@ -2958,15 +2994,16 @@ app.get('/api/bridge/next', requireAuth, async (req, res) => {
 });
 app.post('/api/bridge/result', requireAuth, bridgeJson, (req, res) => res.json(claudeBridge.result(req.user.id, req.body && req.body.id, req.body && req.body.result)));
 // Claude Code's side
-app.get('/api/bridge/status', bridgeAuth, (req, res) => res.json(claudeBridge.status(req.bridgeUser)));
+const bridgeRead = req => ({ readOnly: !!(req.bridgeLink && req.bridgeLink.readOnly) });
+app.get('/api/bridge/status', bridgeAuth, (req, res) => res.json(claudeBridge.status(req.bridgeUser, bridgeRead(req))));
 // Tools marked internal are for the plugin's script (receive_file, behind its add_file): a script from before
 // they existed doesn't ask for them, so it never lists one as if it were the assistant's to call
-app.get('/api/bridge/tools', bridgeAuth, (req, res) => res.json({ ...claudeBridge.status(req.bridgeUser), tools: claudeBridge.tools(req.bridgeUser).filter(t => !t.internal || req.headers['x-supersuit-internal'] === '1') }));
+app.get('/api/bridge/tools', bridgeAuth, (req, res) => res.json({ ...claudeBridge.status(req.bridgeUser, bridgeRead(req)), tools: claudeBridge.tools(req.bridgeUser, bridgeRead(req)).filter(t => !t.internal || req.headers['x-supersuit-internal'] === '1') }));
 app.get('/api/bridge/prompts', bridgeAuth, (req, res) => res.json({ prompts: claudeBridge.prompts(req.bridgeUser) }));
 app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
   req.setTimeout(ClaudeBridge.CALL_MS + 60000);
   const body = req.body || {};
-  res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments, { app: req.headers['x-supersuit-app'] }) });
+  res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments, { app: req.bridgeLink ? req.bridgeLink.name : req.headers['x-supersuit-app'], ...bridgeRead(req) }) });
 });
 // Connectors (#1450): outside MCP servers SuperSuit's own assistant may use. Kept per person, encrypted like AI keys.
 require('./modules/mcp-connectors-server').create({
