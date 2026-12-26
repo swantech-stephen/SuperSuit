@@ -11,6 +11,7 @@
   const POLL_MS = 25000;          // how long a tab's poll waits for a call
   const CALL_MS = 15 * 60000;     // how long a call waits for its result (subagents can take a while)
   const MAX_TOOLS = 600;
+  const MAX_PROMPTS = 600;
   const str = v => (v == null ? "" : String(v));
 
   /** Tool list from a tab, cleaned: [{ name, description, inputSchema, edits }] */
@@ -26,20 +27,28 @@
       }));
   }
 
+  /** Prompts from a tab (its skills, #1443), cleaned: [{ name, title, description, text }] */
+  function cleanPrompts(list) {
+    const seen = new Set();
+    return (Array.isArray(list) ? list : []).filter(p => p && /^[a-z0-9][a-z0-9_-]{1,63}$/.test(str(p.name)) && str(p.text).trim() && !seen.has(p.name) && seen.add(p.name))
+      .slice(0, MAX_PROMPTS).map(p => ({ name: p.name, title: str(p.title).slice(0, 120), description: str(p.description).slice(0, 600), text: str(p.text).slice(0, 4000) }));
+  }
+
   function create({ now = () => Date.now(), timers = { setTimeout, clearTimeout } } = {}) {
     const users = new Map();
     let seq = 0;
     const user = id => {
       const k = str(id);
-      if (!users.has(k)) users.set(k, { tools: [], caseTitle: "", allowEdits: false, seen: 0, queue: [], pollers: [], pending: new Map() });
+      if (!users.has(k)) users.set(k, { tools: [], prompts: [], caseTitle: "", allowEdits: false, seen: 0, queue: [], pollers: [], pending: new Map() });
       return users.get(k);
     };
     const connected = u => u.seen && now() - u.seen < TAB_GONE_MS;
 
     /** The tab says it's open and what it offers */
-    function hello(userId, { tools, caseTitle, allowEdits } = {}) {
+    function hello(userId, { tools, caseTitle, allowEdits, prompts } = {}) {
       const u = user(userId);
       u.tools = cleanTools(tools);
+      u.prompts = cleanPrompts(prompts);
       u.caseTitle = str(caseTitle).slice(0, 200);
       u.allowEdits = !!allowEdits;
       u.seen = now();
@@ -51,6 +60,7 @@
       const u = user(userId);
       u.seen = 0;
       u.tools = [];
+      u.prompts = [];
       for (const p of u.pollers.splice(0)) p.resolve(null);
       for (const c of u.queue.splice(0)) c.resolve({ error: "SuperSuit stopped the Claude Code link." });
       return { ok: true };
@@ -62,6 +72,7 @@
     }
 
     const tools = userId => { const u = user(userId); return connected(u) ? u.tools : []; };
+    const prompts = userId => { const u = user(userId); return connected(u) ? u.prompts : []; };
 
     /** The tab waits for the next call (resolves with { id, name, arguments } or null after POLL_MS) */
     function next(userId, { wait = POLL_MS } = {}) {
@@ -131,8 +142,8 @@
       });
     }
 
-    return { hello, bye, status, tools, next, result, call, drop, giveBack };
+    return { hello, bye, status, tools, prompts, next, result, call, drop, giveBack };
   }
 
-  return { create, cleanTools, TAB_GONE_MS, POLL_MS, CALL_MS };
+  return { create, cleanTools, cleanPrompts, TAB_GONE_MS, POLL_MS, CALL_MS };
 });

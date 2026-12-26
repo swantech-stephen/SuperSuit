@@ -101,3 +101,34 @@ test("setup text for each app carries the address and the token", () => {
   // before a token is made, a placeholder says where it goes
   assert.match(McpSetup.apps({}).find(a => a.id === "other").text, /Bearer YOUR-LINK-TOKEN/);
 });
+
+test("skills come as prompts: listed with their blanks as arguments, and filled in when asked for", async () => {
+  const bridge = fakeBridge([tool("compare_documents")]);
+  bridge.prompts = () => [
+    { name: "compare", title: "Compare two documents", description: "What changed between two versions.", text: "Compare [older document] with [newer document] and cite #[Exhibit 1, Pg 2]." },
+    { name: "next-steps", title: "What next", description: "", text: "What should I do next?" }
+  ];
+  const mcp = McpHttp.create({ bridge });
+  const init = await mcp.post(req(rpc(1, "initialize", { clientInfo: { name: "x" } })), 1);
+  assert.deepEqual(init.body.result.capabilities.prompts, { listChanged: true });
+  const list = (await mcp.post(req(rpc(2, "prompts/list")), 1)).body.result.prompts;
+  assert.deepEqual(list, [
+    { name: "compare", title: "Compare two documents", description: "What changed between two versions.", arguments: [{ name: "older_document", description: "older document", required: false }, { name: "newer_document", description: "newer document", required: false }] },
+    { name: "next-steps", title: "What next", description: "What next", arguments: [] }
+  ]);
+  const got = (await mcp.post(req(rpc(3, "prompts/get", { name: "compare", arguments: { older_document: "Exhibit 1" } })), 1)).body.result;
+  assert.equal(got.messages[0].role, "user");
+  assert.equal(got.messages[0].content.text, "Compare Exhibit 1 with [newer document] and cite #[Exhibit 1, Pg 2].");
+  const none = (await mcp.post(req(rpc(4, "prompts/get", { name: "nope" })), 1)).body;
+  assert.equal(none.error.code, -32602);
+  assert.match(none.error.message, /pack of tools that is off/);
+});
+
+test("the bridge keeps a tab's prompts, cleaned, and forgets them when the tab says bye", () => {
+  const bridge = ClaudeBridge.create();
+  bridge.hello(1, { tools: [tool("list_documents")], prompts: [{ name: "next-steps", title: "Next", text: "What next?" }, { name: "Bad Name", text: "x" }, { name: "empty", text: " " }, { name: "next-steps", text: "again" }] });
+  assert.deepEqual(bridge.prompts(1), [{ name: "next-steps", title: "Next", description: "", text: "What next?" }]);
+  assert.deepEqual(bridge.prompts(2), []);
+  bridge.bye(1);
+  assert.deepEqual(bridge.prompts(1), []);
+});

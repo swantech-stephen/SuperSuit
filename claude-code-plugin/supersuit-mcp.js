@@ -210,6 +210,31 @@ async function readResource(uri) {
   return { contents: [{ uri, mimeType: "text/plain", text: asText(text) }] };
 }
 
+// --- Skills as prompts (#1443): SuperSuit's own skills (the chat's buttons), offered as slash commands ----------
+
+let lastPrompts = "";
+async function allPrompts() {
+  const data = await api("GET", "/api/bridge/prompts");
+  const list = Array.isArray(data.prompts) ? data.prompts : [];
+  lastPrompts = list.map(p => p.name).join(",");
+  return list;
+}
+
+async function listPrompts() {
+  return (await allPrompts()).map(p => ({
+    name: p.name,
+    ...(p.title ? { title: p.title } : {}),
+    description: p.description || p.title || p.name,
+    arguments: promptArgs(p.text).map(({ name, description }) => ({ name, description, required: false }))
+  }));
+}
+
+async function getPrompt(name, args) {
+  const p = (await allPrompts()).find(x => x.name === name);
+  if (!p) { const err = new Error(`SuperSuit has no prompt called ${String(name)}. It may belong to a pack of tools that is off for this matter, or need "Let Claude Code change the case".`); err.code = -32602; throw err; }
+  return { description: p.description || p.title || p.name, messages: [{ role: "user", content: { type: "text", text: fillPrompt(p.text, args) } }] };
+}
+
 /** One JSON-RPC message in, the reply out (null for a notification) */
 async function handle(msg) {
   const { id, method, params } = msg || {};
@@ -219,7 +244,7 @@ async function handle(msg) {
       client = String(params && params.clientInfo && params.clientInfo.name || "");
       return reply(id, {
         protocolVersion: (params && params.protocolVersion) || "2025-06-18",
-        capabilities: { tools: { listChanged: true }, resources: { listChanged: true } },
+        capabilities: { tools: { listChanged: true }, resources: { listChanged: true }, prompts: { listChanged: true } },
         serverInfo: { name: "supersuit", version: VERSION },
         instructions: wantShort(SHORT_OVER + 1) ? `${INSTRUCTIONS} Only the main tools are listed: use ${FIND_TOOL} to find the others (drafting, discovery, deadlines, trial) and ${CALL_TOOL} to run one.` : INSTRUCTIONS
       });
@@ -230,10 +255,11 @@ async function handle(msg) {
     if (method === "resources/list") return reply(id, { resources: await listResources() });
     if (method === "resources/templates/list") return reply(id, { resourceTemplates: RESOURCE_TEMPLATES });
     if (method === "resources/read") return reply(id, await readResource(params && params.uri));
-    if (method === "prompts/list") return reply(id, { prompts: [] });
+    if (method === "prompts/list") return reply(id, { prompts: await listPrompts() });
+    if (method === "prompts/get") return reply(id, await getPrompt(params && params.name, params && params.arguments));
     if (isRequest) return fail(id, -32601, `Method not found: ${method}`);
   } catch (err) {
-    if (isRequest) return fail(id, -32603, err && err.message ? err.message : String(err));
+    if (isRequest) return fail(id, (err && err.code) || -32603, err && err.message ? err.message : String(err));
   }
   return null;
 }
@@ -250,11 +276,34 @@ function watch(send) {
       send({ jsonrpc: "2.0", method: "notifications/tools/list_changed" });
       send({ jsonrpc: "2.0", method: "notifications/resources/list_changed" });
     }
+    const before = lastPrompts;
+    await allPrompts().catch(() => {});
+    if (lastPrompts !== before) send({ jsonrpc: "2.0", method: "notifications/prompts/list_changed" });
   }, 15000);
   watching.unref();
 }
 
-return { handle, watch, listTools, callTool, listResources, readResource, findTools, shortList, wantShort, asText, clientName: () => client };
+return { handle, watch, listTools, callTool, listResources, readResource, listPrompts, getPrompt, findTools, shortList, wantShort, asText, clientName: () => client };
+}
+
+// A skill's words can have blanks, written [the draft's name]: each is an argument the person may fill in
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "value";
+function promptArgs(text) {
+  const out = [];
+  for (const m of String(text || "").matchAll(/(?<!#)\[([^\[\]\n]{2,80})\]/g)) {
+    const name = slug(m[1]);
+    if (!out.some(a => a.name === name)) out.push({ name, description: m[1], blank: m[0] });
+  }
+  return out;
+}
+/** The skill's words with the blanks filled in; a blank left empty stays as written, for the assistant to ask about */
+function fillPrompt(text, args) {
+  let out = String(text || "");
+  for (const a of promptArgs(text)) {
+    const v = args && args[a.name] != null ? String(args[a.name]).trim() : "";
+    if (v) out = out.split(a.blank).join(v);
+  }
+  return out;
 }
 
 const DOC_URI = "supersuit://document/";
@@ -308,4 +357,4 @@ if (require.main === module) {
   process.stdin.on("end", () => process.exit(0));
 }
 
-module.exports = { create, handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };
+module.exports = { promptArgs, fillPrompt, create, handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };

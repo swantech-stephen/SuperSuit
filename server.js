@@ -2959,6 +2959,7 @@ app.post('/api/bridge/result', requireAuth, bridgeJson, (req, res) => res.json(c
 // Claude Code's side
 app.get('/api/bridge/status', bridgeAuth, (req, res) => res.json(claudeBridge.status(req.bridgeUser)));
 app.get('/api/bridge/tools', bridgeAuth, (req, res) => res.json({ ...claudeBridge.status(req.bridgeUser), tools: claudeBridge.tools(req.bridgeUser) }));
+app.get('/api/bridge/prompts', bridgeAuth, (req, res) => res.json({ prompts: claudeBridge.prompts(req.bridgeUser) }));
 app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
   req.setTimeout(ClaudeBridge.CALL_MS + 60000);
   const body = req.body || {};

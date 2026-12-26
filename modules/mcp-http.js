@@ -15,6 +15,7 @@ function apiFor(bridge, userId) {
   return async (method, route, body) => {
     if (route === "/api/bridge/status") return bridge.status(userId);
     if (route === "/api/bridge/tools") return { ...bridge.status(userId), tools: bridge.tools(userId) };
+    if (route === "/api/bridge/prompts") return { prompts: bridge.prompts ? bridge.prompts(userId) : [] };
     if (route === "/api/bridge/call") return { result: await bridge.call(userId, String(body && body.name || ""), body && body.arguments) };
     return { error: `SuperSuit has no ${route}.` };
   };
