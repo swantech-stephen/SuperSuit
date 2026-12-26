@@ -162,6 +162,7 @@ window.makeClaudeCodeToken = async function makeClaudeCodeToken() {
   claudeCodeLink.token = data.token;
   claudeCodeLink.savedTo = data.savedTo;
   claudeCodeLink.url = data.url;
+  claudeCodeLink.script = data.script || "";
   renderClaudeCodeLink();
   return data;
 };
@@ -187,11 +188,29 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
     tok.querySelector(".cc-token-saved").textContent = claudeCodeLink.savedTo
       ? `Saved for Claude Code on this computer (${claudeCodeLink.savedTo}). The plugin finds it there.`
       : "Not saved on this computer: set these before starting Claude Code.";
-    tok.querySelector("code.cc-env").textContent = `OPENCASE_URL=${claudeCodeLink.url}\nOPENCASE_TOKEN=${claudeCodeLink.token}`;
+    tok.querySelector("code.cc-env").textContent = `SUPERSUIT_URL=${claudeCodeLink.url}\nSUPERSUIT_TOKEN=${claudeCodeLink.token}`;
   } else tok.hidden = true;
+  // Other AI apps (#1442): what to paste for the one picked, with the token in it once one is made
+  const pick = box.querySelector("#claudeCodeApp");
+  if (pick) {
+    const list = McpSetup.apps({ url: claudeCodeLink.url || location.origin, token: claudeCodeLink.token, script: claudeCodeLink.script });
+    const app = list.find(a => a.id === pick.value) || list[0];
+    box.querySelector(".cc-app-setup").innerHTML = `<p>${esc(app.where)}</p><pre><code class="cc-app-text">${esc(app.text)}</code></pre>
+      <button type="button" class="btn btn-small" onclick="copyClaudeCodeSetup(this, 'text')">Copy</button>
+      ${app.note ? `<p class="muted">${esc(app.note)}</p>` : ""}
+      ${app.more ? `<pre><code class="cc-app-more">${esc(app.more)}</code></pre><button type="button" class="btn btn-small" onclick="copyClaudeCodeSetup(this, 'more')">Copy</button>` : ""}
+      ${claudeCodeLink.token ? "" : `<p class="muted">Press <strong>Make a link token</strong> above and the token is filled in here.</p>`}`;
+  }
   const list = box.querySelector(".cc-calls");
   list.innerHTML = claudeCodeLink.calls.length ? claudeCodeLink.calls.map(c => `<li class="cc-call is-${c.state}"><span class="cc-call-name">${esc(c.name)}</span> <span class="muted">${esc(new Date(c.at).toLocaleTimeString())}${c.state === "running" ? " · running" : ""}</span>${c.note ? `<div class="cc-call-note">${esc(c.note)}</div>` : ""}</li>`).join("")
     : `<li class="muted">No calls yet.</li>`;
+};
+
+/** Copies the setup text shown for the picked app */
+window.copyClaudeCodeSetup = async function copyClaudeCodeSetup(button, which) {
+  const code = button.closest(".cc-app-setup").querySelector(which === "more" ? ".cc-app-more" : ".cc-app-text");
+  try { await navigator.clipboard.writeText(code.textContent); button.textContent = "Copied"; }
+  catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); button.textContent = "Selected: press Ctrl+C"; }
 };
 
 window.openClaudeCodeLink = function openClaudeCodeLink() {
@@ -210,6 +229,12 @@ window.openClaudeCodeLink = function openClaudeCodeLink() {
     <label class="cc-check"><input type="checkbox" id="claudeCodeOn" ${claudeCodeLink.on ? "checked" : ""} onchange="setClaudeCodeLink(this.checked)"> <span><strong>Connect Claude Code</strong> to this tab</span></label>
     <label class="cc-check"><input type="checkbox" id="claudeCodeEdits" ${claudeCodeLink.allowEdits ? "checked" : ""} onchange="setClaudeCodeEdits(this.checked)"> <span><strong>Let Claude Code change the case</strong>: each change is saved in History, so Undo takes it back. Off, it can only read.</span></label>
     <p class="cc-state"></p>
+    <details class="cc-apps">
+      <summary>Another AI app: Cursor, Claude Desktop, VS Code, LM Studio…</summary>
+      <p class="muted">Any app that speaks MCP can use the same link, with the same two switches above. It reaches SuperSuit on this computer; nothing goes through another service.</p>
+      <label>App <select id="claudeCodeApp" onchange="renderClaudeCodeLink()">${McpSetup.apps().filter(a => a.id !== "claude-code").map(a => `<option value="${esc(a.id)}">${esc(a.app)}</option>`).join("")}</select></label>
+      <div class="cc-app-setup"></div>
+    </details>
     <h3 class="cc-heading">Recent calls</h3>
     <ul class="cc-calls"></ul>`;
   openDialog({ title: "Claude Code", content: box, actions: [{ label: "Close", value: "close" }] });

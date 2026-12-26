@@ -221,7 +221,7 @@ const CITATIONS_PATH = '/api/freelaw/citations';
 const citationsJson = express.json({ limit: '20mb' });
 // Page images kept apart from the cloud copy (#1340) come many MB at a time; case-images-server.js reads those bodies
 const CASE_IMAGES_PATH = /^\/api\/(case\/images(\/missing|\/get)?|shared\/[0-9a-f]{32}\/images)$/;
-app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call'].includes(req.path) || CASE_IMAGES_PATH.test(req.path) ? next() : smallJson(req, res, next)));
+app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call', '/mcp'].includes(req.path) || CASE_IMAGES_PATH.test(req.path) ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 
 // --- 1. AUTH MIDDLEWARES ---
@@ -2942,7 +2942,7 @@ app.post('/api/bridge/token', requireAuth, async (req, res) => {
       if (fs.existsSync(old)) fs.writeFileSync(old, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
     } catch (err) { savedTo = null; }
   }
-  res.json({ token, url, savedTo });
+  res.json({ token, url, savedTo, script: path.join(__dirname, 'claude-code-plugin', 'supersuit-mcp.js') });
 });
 app.post('/api/bridge/hello', requireAuth, bridgeJson, (req, res) => res.json(claudeBridge.hello(req.user.id, req.body || {})));
 app.post('/api/bridge/bye', requireAuth, (req, res) => res.json(claudeBridge.bye(req.user.id)));
@@ -2964,6 +2964,8 @@ app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
   const body = req.body || {};
   res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments) });
 });
+// The same tools for an AI app that connects by address instead of running the script (#1442)
+require('./modules/mcp-http').create({ bridge: claudeBridge }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
 
 app.listen(PORT, HOST, () => {
   console.log(`SuperSuit running at http://localhost:${PORT}`);

@@ -18,7 +18,11 @@ Object.assign(process.env, {
   OPENCASE_PLUGINS_DIR: path.join(dir, "plugins"),
   // Small, so a test can send a case that is too large without building 200 MB of it (cloud-large.spec.js)
   OPENCASE_MAX_CASE_MB: "30",
+  // "Make a link token" saves the token in the home folder for Claude Code: a test must not replace the real one
+  HOME: path.join(dir, "home"),
+  USERPROFILE: path.join(dir, "home"),
 });
+fs.mkdirSync(path.join(dir, "home"));
 fs.cpSync(path.join(__dirname, "..", "..", "plugins"), process.env.OPENCASE_PLUGINS_DIR, { recursive: true });
 // A tiny SMTP sink for the reminder emails (#180): it accepts every message and writes it to mail.log in the data
 // folder; its path goes in a file in the temp folder, where email-reminders.spec.js finds it
