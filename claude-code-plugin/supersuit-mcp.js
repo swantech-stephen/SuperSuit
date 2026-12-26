@@ -38,7 +38,7 @@ async function httpApi(method, route, body, app) {
   try {
     res = await fetch(`${url}${route}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}), ...(app ? { "X-SuperSuit-App": String(app).replace(/[^\w .()/-]/g, "").slice(0, 40) } : {}) },
+      headers: { Authorization: `Bearer ${token}`, "X-SuperSuit-Internal": "1", ...(body ? { "Content-Type": "application/json" } : {}), ...(app ? { "X-SuperSuit-App": String(app).replace(/[^\w .()/-]/g, "").slice(0, 40) } : {}) },
       body: body ? JSON.stringify(body) : undefined
     });
   } catch (err) {
