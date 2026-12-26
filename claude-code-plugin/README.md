@@ -16,7 +16,7 @@ Work on the case open in [SuperSuit](../README.md) from [Claude Code](https://cl
    - press **Make a link token** (on the same computer it's saved to `~/.supersuit/claude-code.json`, where the plugin finds it);
    - tick **Connect Claude Code**;
    - tick **Let Claude Code change the case** if you want it to make changes, not just read;
-   - tick **Let it add files from this computer** if you want to say "add ~/Documents/lease.pdf to the case" (or a whole folder).
+   - tick **Let it add and save files on this computer** if you want to say "add ~/Documents/lease.pdf to the case" (or a whole folder).
 4. Restart Claude Code (or run `/mcp`) and ask about your case.
 
 If SuperSuit runs on another computer, or on a port other than 13641, set `SUPERSUIT_URL` and `SUPERSUIT_TOKEN` before starting Claude Code.
@@ -35,7 +35,9 @@ The script works with any MCP host. With changes allowed SuperSuit offers severa
 
 ## Adding files
 
-With **Let it add files from this computer** on, the `add_file` tool takes a file's path, several, or a folder (the documents directly in it, up to 20 at a time), and hands each to SuperSuit's own upload: pages are read, the original is kept, and the document gets its label. It reads only the kinds of file the upload reads (PDF, images, Word and text, emails, recordings), up to 14 MB each, never hidden files or folders, and a file already in the case isn't added twice. An app that connects by address gets the tool only when it is on the same computer as SuperSuit.
+The same switch gives `save_file`: "save the motion draft to ~/Documents" writes a draft (a web page Word opens, or plain text), the calendar (.ics) or the chronology (.csv) into a folder you name. It never replaces a file, and nothing in the case changes.
+
+With **Let it add and save files on this computer** on, the `add_file` tool takes a file's path, several, or a folder (the documents directly in it, up to 20 at a time), and hands each to SuperSuit's own upload: pages are read, the original is kept, and the document gets its label. It reads only the kinds of file the upload reads (PDF, images, Word and text, emails, recordings), up to 14 MB each, never hidden files or folders, and a file already in the case isn't added twice. An app that connects by address gets the tool only when it is on the same computer as SuperSuit.
 
 ## Commands
 

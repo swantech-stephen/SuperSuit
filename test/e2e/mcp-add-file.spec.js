@@ -47,11 +47,11 @@ test("a file named by path arrives as a document, only once the person allows it
     expect(await names()).not.toContain("receive_file");
     const no = await add({ path: path.join(dir, "lease-notes.txt") });
     expect(no.isError).toBe(true);
-    expect(no.text).toContain("Let it add files from this computer");
+    expect(no.text).toContain("Let it add and save files on this computer");
     expect(await page.evaluate(() => CaseDocs.exhibits(caseData).length)).toBe(0);
 
     await page.locator("#claudeCodeFiles").check();
-    await expect(page.locator("#claudeCodeBox .cc-state")).toContainText("add files from this computer");
+    await expect(page.locator("#claudeCodeBox .cc-state")).toContainText("add and save files on this computer");
     await expect.poll(names).toContain("add_file");
     expect(await names()).not.toContain("receive_file");
 
@@ -96,8 +96,40 @@ test("a file named by path arrives as a document, only once the person allows it
     const viaHttp = await (await fetch(`${base}/mcp`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) })).json();
     expect(viaHttp.result.tools.map(t => t.name)).toContain("add_file");
 
+    // The other way: save a draft, the calendar and the chronology into a folder. Nothing in the case changes.
+    const save = async args => { const r = (await client.ask("tools/call", { name: "save_file", arguments: args })).result; return { isError: !!r.isError, text: r.content[0].text }; };
+    expect(await names()).toContain("save_file");
+    expect(await names()).not.toContain("send_file");
+    await page.evaluate(() => {
+      createDraft("motion", "Motion to Compel", "<h2>MOTION TO COMPEL</h2><p>Plaintiff moves &amp; shows:</p><p>1. The requests were served.</p>");
+      closeDraftEditor();
+      caseData.timeline = [{ date: "Mar 3, 2026", event: 'He said "no", then left', status: "Admitted", response: "" }];
+    });
+    const out = path.join(dir, "out");
+    fs.mkdirSync(out);
+    const before = await page.evaluate(() => JSON.stringify([caseData.drafts.length, caseData.timeline, (caseData.history || []).length]));
+    const html = await save({ what: "draft", draft: "compel", folder: out });
+    expect(html.isError).toBe(false);
+    expect(JSON.parse(html.text).saved).toBe(path.join(out, "Motion to Compel.html"));
+    expect(fs.readFileSync(path.join(out, "Motion to Compel.html"), "utf8")).toContain("<h2>MOTION TO COMPEL</h2>");
+    // the same again: a second file, the first untouched
+    expect(JSON.parse((await save({ what: "draft", draft: "compel", format: "txt", folder: out })).text).saved).toBe(path.join(out, "Motion to Compel.txt"));
+    expect(fs.readFileSync(path.join(out, "Motion to Compel.txt"), "utf8")).toBe("MOTION TO COMPEL\n\nPlaintiff moves & shows:\n\n1. The requests were served.\n");
+    expect(JSON.parse((await save({ what: "draft", draft: "compel", folder: out })).text).saved).toBe(path.join(out, "Motion to Compel (2).html"));
+    const csv = JSON.parse((await save({ what: "chronology", folder: out })).text).saved;
+    expect(fs.readFileSync(csv, "utf8")).toContain('1,"Mar 3, 2026","He said ""no"", then left",Admitted,');
+    // what can't be saved says why, and writes nothing
+    expect((await save({ what: "draft", draft: "nothing like this", folder: out })).text).toContain("No draft has that title");
+    expect((await save({ what: "draft", draft: "compel", folder: path.join(dir, "missing") })).text).toContain("There is no folder");
+    expect((await save({ what: "draft", draft: "compel", folder: path.join(dir, ".hid") })).text).toContain("hidden folders");
+    expect((await save({ what: "case", folder: out })).isError).toBe(true);
+    expect(fs.readdirSync(out).sort()).toEqual(["Motion to Compel (2).html", "Motion to Compel.html", "Motion to Compel.txt", path.basename(csv)].sort());
+    expect(await page.evaluate(() => JSON.stringify([caseData.drafts.length, caseData.timeline, (caseData.history || []).length]))).toBe(before);
+
     // Files off again: gone
     await page.locator("#claudeCodeFiles").uncheck();
     await expect.poll(names).not.toContain("add_file");
+    expect(await names()).not.toContain("save_file");
+    expect((await save({ what: "chronology", folder: out })).text).toContain("Let it add and save files on this computer");
   } finally { client.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });

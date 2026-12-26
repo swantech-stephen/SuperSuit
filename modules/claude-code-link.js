@@ -14,6 +14,7 @@ const CLAUDE_SKIP = new Set(["run_subagents", "find_tools"]);
 // offers it only with both "change the case" and "add files" on.
 const CLAUDE_NO_MODEL = /no ai model|needs an ai model|connect (one|a model) in ai settings/i;
 const CLAUDE_FILE_TOOL = "receive_file";
+const CLAUDE_SEND_TOOL = "send_file";
 const CLAUDE_FILE_MODES = { evidence: "exhibits", discovery: "discovery", answer: "answer" };
 
 /** The tools Claude Code is offered: the chat agent's read tools, plus the actions when edits are allowed */
@@ -35,6 +36,12 @@ window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.al
   if (allowEdits && claudeCodeLink.allowFiles && !seen.has(CLAUDE_FILE_TOOL)) {
     out.push({ name: CLAUDE_FILE_TOOL, description: "A file read by the SuperSuit plugin on this computer, handed to the case's upload.", edits: true, internal: true,
       inputSchema: { type: "object", properties: { name: { type: "string" }, type: { type: "string" }, data: { type: "string" }, as: { type: "string" } }, required: ["name", "data"] } });
+  }
+  // The other way (#1444): a draft, the calendar or the chronology as a file the script writes to a folder. It
+  // changes nothing in the case, but puts a file on the computer, so it is behind the same switch.
+  if (allowEdits && claudeCodeLink.allowFiles && !seen.has(CLAUDE_SEND_TOOL)) {
+    out.push({ name: CLAUDE_SEND_TOOL, description: "A draft, the calendar or the chronology as a file, for the SuperSuit plugin to save on this computer.", edits: false, internal: true,
+      inputSchema: { type: "object", properties: { what: { type: "string" }, draft: { type: "string" }, format: { type: "string" } }, required: ["what"] } });
   }
   return out;
 };
@@ -58,7 +65,7 @@ let claudeRunning = 0;
 
 /** A file from the plugin's script goes through the same function as a file dropped on the page */
 async function claudeReceiveFile(args) {
-  if (!claudeCodeLink.allowFiles) return { error: "SuperSuit doesn't let Claude Code add files. Ask the person to turn on \"Let it add files from this computer\" in SuperSuit (Settings → Claude Code)." };
+  if (!claudeCodeLink.allowFiles) return { error: "SuperSuit doesn't let Claude Code add files. Ask the person to turn on \"Let it add and save files on this computer\" in SuperSuit (Settings → Claude Code)." };
   const name = String(args.name || "").split(/[\\/]/).pop().trim();
   if (!name || typeof args.data !== "string" || !args.data) return { error: "No file came through." };
   const mode = CLAUDE_FILE_MODES[args.as] || "exhibits";
@@ -77,6 +84,47 @@ async function claudeReceiveFile(args) {
   const added = list().filter(d => before.get(d.ref) !== d.pages).map(d => ({ ref: d.ref, pages: d.pages, ...(d.file ? { file: d.file } : {}) }));
   if (!added.length) return { added: false, error: `SuperSuit couldn't read ${name} as a document.` };
   return { added: true, documents: added, step: `Added ${name} as ${added.map(d => d.ref).join(", ")}` };
+}
+
+const claudeCsv = rows => rows.map(r => r.map(v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",")).join("\r\n") + "\r\n";
+
+/** What the script saves to a folder (#1444): built by the same code as the page's own exports */
+function claudeSendFile(args) {
+  if (!claudeCodeLink.allowFiles) return { error: "SuperSuit doesn't let Claude Code save files. Ask the person to turn on \"Let it add and save files on this computer\" in SuperSuit (Settings → Claude Code)." };
+  const what = String(args.what || "");
+  if (what === "calendar") {
+    const { ics, count } = CalendarExport.buildIcs(caseData, { appUrl: `${location.origin}/` });
+    if (!count) return { error: "There are no dates to save yet: no deadline is open and the clerk calendar is empty." };
+    return { name: `supersuit-calendar-${DiscoveryResponse.todayIso()}.ics`, text: ics, step: `Sent the calendar (${count} date${count === 1 ? "" : "s"})` };
+  }
+  if (what === "chronology") {
+    const facts = caseData.timeline || [];
+    if (!facts.length) return { error: "The chronology is empty." };
+    const rows = [["No.", "Date", "Fact", "Status", "Response"], ...facts.map((f, i) => [i + 1, f.date || "", f.event || "", f.status || "", f.response || ""])];
+    return { name: `supersuit-chronology-${DiscoveryResponse.todayIso()}.csv`, text: `\uFEFF${claudeCsv(rows)}`, step: `Sent the chronology (${facts.length} fact${facts.length === 1 ? "" : "s"})` };
+  }
+  if (what === "draft") {
+    const drafts = caseData.drafts || [];
+    if (!drafts.length) return { error: "There are no drafts in this case yet." };
+    const want = String(args.draft || "").trim().toLowerCase();
+    const words = want.split(/\s+/).filter(Boolean);
+    const found = drafts.filter(d => d.id === args.draft || (words.length && words.every(w => String(d.title || "").toLowerCase().includes(w))));
+    if (found.length !== 1) return { error: found.length ? "More than one draft matches: give more of its title." : "No draft has that title.", drafts: drafts.map(d => d.title) };
+    const d = found[0];
+    const title = String(d.title || "Draft");
+    const base = title.replace(/[^\w .()-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Draft";
+    if (args.format === "txt") {
+      // the draft's words as its editor shows them, a blank line between paragraphs
+      const el = document.createElement("div");
+      el.innerHTML = String(d.html || "").replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, "$&\n\n").replace(/<br\s*\/?>/gi, "\n");
+      const text = (el.textContent || "").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      return { name: `${base}.txt`, text: `${text}\n`, step: `Sent the draft “${title}” as text` };
+    }
+    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const html = `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:"Times New Roman",serif;font-size:12pt;line-height:2;max-width:6.5in;margin:1in auto}</style></head><body>\n${d.html || ""}\n</body></html>\n`;
+    return { name: `${base}.html`, text: html, step: `Sent the draft “${title}”` };
+  }
+  return { error: "what must be draft, calendar or chronology." };
 }
 
 const claudeIsEdit = name => name === CLAUDE_FILE_TOOL || ChatAgent.isActionTool(name) || !!(AgentTools.get(name) && AgentTools.get(name).edits);
@@ -101,7 +149,9 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args, app = ""
   const had = new Set(Object.keys(caseData));
   claudeRunning++;
   try {
-    if (name === CLAUDE_FILE_TOOL) {
+    if (name === CLAUDE_SEND_TOOL) {
+      result = claudeSendFile(args || {});
+    } else if (name === CLAUDE_FILE_TOOL) {
       result = await claudeReceiveFile(args || {});
       step = result.step;
     } else if (AgentTools.has(name)) {
@@ -246,7 +296,7 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
   if (!box) return;
   const state = box.querySelector(".cc-state");
   state.textContent = !claudeCodeLink.on ? "Off: Claude Code can't reach this case." : claudeCodeLink.connected
-    ? `On: Claude Code can ${claudeCodeLink.allowEdits ? "read and change" : "read"} the case open here${claudeCodeLink.allowEdits && claudeCodeLink.allowFiles ? ", and add files from this computer" : ""}.` : `Connecting…${claudeCodeLink.error ? ` (${claudeCodeLink.error})` : ""}`;
+    ? `On: Claude Code can ${claudeCodeLink.allowEdits ? "read and change" : "read"} the case open here${claudeCodeLink.allowEdits && claudeCodeLink.allowFiles ? ", and add and save files on this computer" : ""}.` : `Connecting…${claudeCodeLink.error ? ` (${claudeCodeLink.error})` : ""}`;
   if (claudeCodeLink.on && claudeCodeLink.connected && claudeCodeLink.app) state.textContent += ` Last call from ${claudeAppLabel(claudeCodeLink.app)}.`;
   state.className = `cc-state ${claudeCodeLink.on && claudeCodeLink.connected ? "is-on" : ""}`;
   const files = box.querySelector("#claudeCodeFiles");
@@ -297,7 +347,7 @@ window.openClaudeCodeLink = function openClaudeCodeLink() {
     </ol>
     <label class="cc-check"><input type="checkbox" id="claudeCodeOn" ${claudeCodeLink.on ? "checked" : ""} onchange="setClaudeCodeLink(this.checked)"> <span><strong>Connect Claude Code</strong> to this tab</span></label>
     <label class="cc-check"><input type="checkbox" id="claudeCodeEdits" ${claudeCodeLink.allowEdits ? "checked" : ""} onchange="setClaudeCodeEdits(this.checked)"> <span><strong>Let Claude Code change the case</strong>: each change is saved in History, so Undo takes it back. Off, it can only read.</span></label>
-    <label class="cc-check"><input type="checkbox" id="claudeCodeFiles" ${claudeCodeLink.allowFiles ? "checked" : ""} onchange="setClaudeCodeFiles(this.checked)"> <span><strong>Let it add files from this computer</strong>: when you name a file or a folder, it goes through the same upload as a file you drop here. Needs the switch above.</span></label>
+    <label class="cc-check"><input type="checkbox" id="claudeCodeFiles" ${claudeCodeLink.allowFiles ? "checked" : ""} onchange="setClaudeCodeFiles(this.checked)"> <span><strong>Let it add and save files on this computer</strong>: when you name a file or a folder, it goes through the same upload as a file you drop here. Needs the switch above.</span></label>
     <p class="cc-state"></p>
     <details class="cc-apps">
       <summary>Another AI app: Cursor, Claude Desktop, VS Code, LM Studio…</summary>

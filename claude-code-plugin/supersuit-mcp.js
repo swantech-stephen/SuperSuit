@@ -131,12 +131,14 @@ function shortList(tools) {
 let lastNames = "";
 let lastTools = [];
 let takesFiles = false;
+let givesFiles = false;
 async function allTools() {
   const data = await api("GET", "/api/bridge/tools");
   const every = Array.isArray(data.tools) ? data.tools : [];
   // Tools marked internal are for this script, not the assistant: receive_file is how add_file hands a file over
   takesFiles = canReadFiles && every.some(t => t.internal && t.name === RECEIVE_TOOL);
-  lastTools = [...every.filter(t => !t.internal), ...(takesFiles ? [ADD_FILE] : [])];
+  givesFiles = canReadFiles && every.some(t => t.internal && t.name === SEND_TOOL);
+  lastTools = [...every.filter(t => !t.internal), ...(takesFiles ? [ADD_FILE] : []), ...(givesFiles ? [SAVE_FILE] : [])];
   lastNames = lastTools.map(t => t.name).join(",");
   return lastTools;
 }
@@ -176,6 +178,8 @@ async function callTool(name, args) {
     return callTool(inner, innerArgs && typeof innerArgs === "object" ? innerArgs : {});
   }
   if (name === ADD_FILE.name) return addFiles(args || {});
+  if (name === SAVE_FILE.name) return saveFile(args || {});
+  if (name === SEND_TOOL) return { content: [{ type: "text", text: `Use ${SAVE_FILE.name} with a folder.` }], isError: true };
   if (name === RECEIVE_TOOL) return { content: [{ type: "text", text: `Use ${ADD_FILE.name} with the file's path.` }], isError: true };
   const data = await api("POST", "/api/bridge/call", { name, arguments: args || {} });
   const result = data.error ? { error: data.error } : data.result;
@@ -187,7 +191,7 @@ async function callTool(name, args) {
 
 async function addFiles(args) {
   if (!lastTools.length) await allTools();
-  if (!takesFiles) return { content: [{ type: "text", text: canReadFiles ? "SuperSuit doesn't let this app add files. In SuperSuit, open Settings → Claude Code and turn on \"Let Claude Code change the case\" and \"Let it add files from this computer\"." : "Files can be added only by an app on the same computer as SuperSuit." }], isError: true };
+  if (!takesFiles) return { content: [{ type: "text", text: canReadFiles ? "SuperSuit doesn't let this app add files. In SuperSuit, open Settings → Claude Code and turn on \"Let Claude Code change the case\" and \"Let it add and save files on this computer\"." : "Files can be added only by an app on the same computer as SuperSuit." }], isError: true };
   const asked = [...(Array.isArray(args.paths) ? args.paths : []), ...(typeof args.path === "string" ? [args.path] : [])].map(String).filter(Boolean);
   if (!asked.length) return { content: [{ type: "text", text: "Give the file's path in \"path\" (or several in \"paths\"). A folder's path adds the documents in it." }], isError: true };
   const { files, skipped } = pickFiles(asked);
@@ -201,6 +205,28 @@ async function addFiles(args) {
   for (const s of skipped) out.push({ file: s.path, added: false, error: s.why });
   const failed = !out.some(o => o.added || o.already);
   return { content: [{ type: "text", text: asText({ files: out }) }], ...(failed ? { isError: true } : {}) };
+}
+
+// --- Save a file from the case to this computer (#1444) -----------------------------------------------------------
+
+async function saveFile(args) {
+  const no = text => ({ content: [{ type: "text", text }], isError: true });
+  if (!lastTools.length) await allTools();
+  if (!givesFiles) return no(canReadFiles ? "SuperSuit doesn't let this app save files. In SuperSuit, open Settings → Claude Code and turn on \"Let Claude Code change the case\" and \"Let it add and save files on this computer\"." : "Saving files works only for an app on the computer SuperSuit runs on.");
+  if (!SAVE_WHAT.includes(args.what)) return no(`"what" must be one of: ${SAVE_WHAT.join(", ")}.`);
+  if (typeof args.folder !== "string" || !args.folder.trim()) return no("Give the folder to save into in \"folder\", e.g. ~/Documents.");
+  const folder = expand(args.folder.trim());
+  if (hidden(folder)) return no("Files aren't saved into hidden folders (names that start with a dot).");
+  let st = null;
+  try { st = fs.statSync(folder); } catch {}
+  if (!st || !st.isDirectory()) return no(`There is no folder at ${folder}. Make it first, or name another.`);
+  const r = await bridgeCall(SEND_TOOL, { what: args.what, draft: args.draft, format: args.format });
+  if (r.error) return no(r.error);
+  const got = r.result || {};
+  if (got.error || typeof got.text !== "string" || !got.name) return { content: [{ type: "text", text: asText(got.error ? got : { error: "SuperSuit sent nothing to save." }) }], isError: true };
+  const to = freePath(folder, got.name);
+  try { fs.writeFileSync(to, got.text, { flag: "wx" }); } catch (err) { return no(`Couldn't write ${to} (${err.code || err.message}).`); }
+  return { content: [{ type: "text", text: asText({ saved: to, bytes: Buffer.byteLength(got.text), note: "Nothing in the case changed." }) }] };
 }
 
 // --- Documents as resources (#618): @-mention a document or one page of it -------------------------------------
@@ -340,6 +366,32 @@ const ADD_FILE = {
   edits: true,
   core: true
 };
+/** A path in the folder that isn't taken: "name.ext", then "name (2).ext". The name is SuperSuit's, cleaned. */
+function freePath(folder, name) {
+  const clean = path.basename(String(name)).replace(/[<>:"/\\|?*\x00-\x1f]+/g, " ").replace(/^\.+/, "").trim() || "supersuit-file.txt";
+  const ext = path.extname(clean);
+  const stem = clean.slice(0, clean.length - ext.length);
+  for (let n = 1; n < 1000; n++) {
+    const to = path.join(folder, n === 1 ? clean : `${stem} (${n})${ext}`);
+    if (!fs.existsSync(to)) return to;
+  }
+  return path.join(folder, `${stem} ${Date.now()}${ext}`);
+}
+
+const SEND_TOOL = "send_file";
+const SAVE_WHAT = ["draft", "calendar", "chronology"];
+const SAVE_FILE = {
+  name: "save_file",
+  description: "Saves something from the case as a file in a folder on this computer: a draft (a web page Word opens, or plain text), the calendar of deadlines (.ics, for a calendar app) or the chronology (.csv, for a spreadsheet). It never replaces a file: a taken name gets (2). Nothing in the case changes.",
+  inputSchema: { type: "object", properties: {
+    what: { type: "string", enum: SAVE_WHAT },
+    draft: { type: "string", description: "For a draft: words from its title." },
+    format: { type: "string", enum: ["html", "txt"], description: "For a draft: html (default, keeps the formatting; Word opens it) or txt." },
+    folder: { type: "string", description: "The folder to save into, e.g. ~/Documents. It must exist." }
+  }, required: ["what", "folder"] },
+  edits: false,
+  core: true
+};
 const hidden = p => p.split(/[\\/]/).some(part => part.startsWith(".") && part !== "." && part !== "..");
 const expand = p => path.resolve(p.startsWith("~") ? path.join(os.homedir(), p.slice(1)) : p);
 
@@ -446,4 +498,4 @@ if (require.main === module) {
   process.stdin.on("end", () => process.exit(0));
 }
 
-module.exports = { pickFiles, FILE_TYPES, promptArgs, fillPrompt, create, handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };
+module.exports = { freePath, pickFiles, FILE_TYPES, promptArgs, fillPrompt, create, handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };

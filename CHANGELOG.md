@@ -8,11 +8,13 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Save a file from your AI app.** With the files switch on (Settings → Claude Code), you can tell the connected app "save the motion draft to my Documents folder": a draft, the calendar or the chronology is written to the folder you name. It never replaces a file.
+
 - **Claude Desktop with a double-click.** **Settings → Claude Code → Another AI app → Claude Desktop → Download the extension** gives a `supersuit.mcpb` file. Double-click it and Claude Desktop installs SuperSuit's link, with no settings file to edit.
 
 - **Connectors.** **Settings → Connectors** adds another service's tools (a calendar, a mail search, a records lookup, a program on your network) by its MCP address, for SuperSuit's own assistant to use. Read-only tools are offered at once; a tool that may act only after you tick **Let it act**, and only in Agent mode. You can run a tool yourself from the same window. Requests show in Privacy & network, offline mode blocks a connector outside your network, and the key is stored encrypted.
 
-- **Add files from your AI app.** With the new switch **Let it add files from this computer** (Settings → Claude Code), you can tell Claude Code or another connected app to add a file or a folder by its path. Each file goes through the same upload as one you drop on the page, so its pages are read and it gets its label. Off by default; hidden files and files the upload doesn't read are refused, and a file already in the matter isn't added twice.
+- **Add files from your AI app.** With the new switch **Let it add and save files on this computer** (Settings → Claude Code), you can tell Claude Code or another connected app to add a file or a folder by its path. Each file goes through the same upload as one you drop on the page, so its pages are read and it gets its label. Off by default; hidden files and files the upload doesn't read are refused, and a file already in the matter isn't added twice.
 
 - **SuperSuit's skills in your AI app.** The chat's skills (Check deadlines, What's next?, Compare two versions and the rest) are offered through the link as prompts: slash commands in Claude Code, prompt choices in other apps. A blank in a skill's words, such as the name of a document, is something the app asks you for. Only skills this matter can use are listed.
 
