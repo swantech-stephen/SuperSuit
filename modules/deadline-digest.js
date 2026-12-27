@@ -8,6 +8,8 @@
   const isNode = typeof module === "object" && module.exports;
   const calendar = () => (isNode ? require("./calendar-export") : self.CalendarExport);
   const comments = () => (isNode ? require("./case-comments") : self.CaseComments);
+  // the day where the person is: a comment written at 8 in the evening is today's, not tomorrow's (#1415)
+  const localDay = v => (isNode ? require("./date-input") : self.DateInput).localDay(v);
   const str = v => (v == null ? "" : String(v));
   const esc = t => str(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // The parties, and the case number when there is one ("Ann v. Bob (26-CV-0180)")
@@ -48,7 +50,7 @@
     const notRfa = list => (choice.admissions ? list.filter(e => !isRfa(e)) : list);
     // Open comments that @mention the recipient (#202)
     const mentions = me ? comments().mentionsFor(caseData, me).map(({ thread, message }) => ({
-      date: str(message.at).slice(0, 10), title: `${message.author || "Someone"} on ${comments().placeOf(thread)}: ${message.text.length > 160 ? `${message.text.slice(0, 159)}…` : message.text}`,
+      date: localDay(message.at), title: `${message.author || "Someone"} on ${comments().placeOf(thread)}: ${message.text.length > 160 ? `${message.text.slice(0, 159)}…` : message.text}`,
     })) : [];
     // New docket entries not reviewed yet (#218)
     const docket = (caseData?.docketWatch?.entries || []).filter(e => e && !e.reviewed)

@@ -42,6 +42,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Fixed
 
+- **Evening dates, the last places.** A comment in the deadline digest, a public-records finding handed to the AI and a document's custody line in the mock trial are dated the day it was where you are, not the next day (from late afternoon on in US time zones).
+
 - **Evening dates.** In US time zones, from late afternoon on, several tools took tomorrow as today: the countdowns and "has passed" warnings in fourteen everyday-dispute tools, the parenting plan and Enforce an order, the month and year reviews, the day shown beside a statement, and a backup's file name. They now use the day where you are.
 - **Location history** showed each visit's day and time on the UTC clock, so an evening visit read as the next day. Visits now show on this computer's clock; a time the export wrote with its own offset is kept as written.
 - **Sorting by date** put the same day written two ways ("2026-03-06" and "March 6, 2026") in the wrong order in US time zones.
