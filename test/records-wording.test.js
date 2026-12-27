@@ -36,3 +36,9 @@ test("html changes only the text between tags", () => {
   assert.strictEqual(W.html("<p>Nothing here</p>"), "<p>Nothing here</p>");
   assert.strictEqual(W.html(null), "");
 });
+
+test("leftovers the farm demo's window scan found (#1380)", () => {
+  assert.strictEqual(W.lookup("Exhibits and evidence"), "Your documents");
+  assert.strictEqual(W.lookup("Saved to this case"), "Saved to these records");
+  assert.strictEqual(W.lookup("Also compare it with the case's facts (AI)"), "Also compare it with what your records say (AI)");
+});
