@@ -33,7 +33,7 @@ const memory = () => { const m = new Map(); return { get: async u => m.get(u) ||
 test("what the person types is checked, and the key is never sent back to the page", () => {
   const ok = McpConnectors.clean({ name: "  My  Calendar ", url: "https://cal.example/mcp", headerName: "Authorization", headerValue: "Bearer k1" });
   assert.deepEqual(ok.connector, { id: "my_calendar", name: "My Calendar", url: "https://cal.example/mcp", headerName: "Authorization", headerValue: "Bearer k1", on: true, act: false });
-  assert.deepEqual(McpConnectors.forPage(ok.connector), { id: "my_calendar", name: "My Calendar", url: "https://cal.example/mcp", headerName: "Authorization", hasKey: true, on: true, act: false });
+  assert.deepEqual(McpConnectors.forPage(ok.connector), { id: "my_calendar", name: "My Calendar", url: "https://cal.example/mcp", headerName: "Authorization", hasKey: true, signedIn: false, on: true, act: false });
   assert.match(McpConnectors.clean({ name: "", url: "https://x" }).error, /name/);
   assert.match(McpConnectors.clean({ name: "x", url: "not an address" }).error, /web address/);
   assert.match(McpConnectors.clean({ name: "x", url: "file:///etc/passwd" }).error, /http/);
@@ -66,7 +66,7 @@ test("the server keeps connectors, lists their tools, and calls one with the sav
   const store = memory();
   const srv = Server.create({ store, fetch: s.fetch });
   const added = await srv.save(1, { name: "Records", url: "https://records.example/mcp", headerName: "Authorization", headerValue: "Bearer k1" });
-  assert.deepEqual(added.connector, { id: "records", name: "Records", url: "https://records.example/mcp", headerName: "Authorization", hasKey: true, on: true, act: false });
+  assert.deepEqual(added.connector, { id: "records", name: "Records", url: "https://records.example/mcp", headerName: "Authorization", hasKey: true, signedIn: false, on: true, act: false });
   assert.deepEqual(await srv.list(2), [], "another person's list is their own");
   assert.deepEqual(await srv.test(1, "records"), { ok: true, tools: 2, readOnly: 1, names: ["look-up", "send_letter"] });
   const offered = await srv.tools(1);

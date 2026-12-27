@@ -60,6 +60,8 @@ function cnRender() {
       <p class="cn-status ${problem ? "is-bad" : ""}">${!c.on ? "Off." : problem ? cnEsc(problem.error) : `${tools.length} tool${tools.length === 1 ? "" : "s"} offered to the assistant${tools.length ? `: ${cnEsc(tools.map(t => t.tool).slice(0, 8).join(", "))}${tools.length > 8 ? "…" : ""}` : c.act ? "." : ". It may have tools that act: tick Let it act to offer those."}`}</p>
       <label class="cn-check"><input type="checkbox" class="cn-on" ${c.on ? "checked" : ""} onchange="setConnector('${cnEsc(c.id)}', { on: this.checked })"> On</label>
       <label class="cn-check"><input type="checkbox" class="cn-act" ${c.act ? "checked" : ""} onchange="setConnector('${cnEsc(c.id)}', { act: this.checked })"> Let it act <span class="muted">(tools it doesn't mark read-only: sending, booking, changing things there; Agent mode only)</span></label>
+      ${problem && problem.signIn && c.on ? `<button type="button" class="btn btn-small btn-primary cn-sign-in" onclick="signInConnector('${cnEsc(c.id)}')">Sign in</button>` : ""}
+      ${c.signedIn ? `<span class="cn-signed muted">Signed in</span> <button type="button" class="btn btn-small" onclick="signOutConnector('${cnEsc(c.id)}')">Sign out</button>` : ""}
       <button type="button" class="btn btn-small" onclick="testConnector('${cnEsc(c.id)}')">Test</button>
       <button type="button" class="btn btn-small" onclick="removeConnector('${cnEsc(c.id)}')">Remove</button>
       <span class="cn-test muted" aria-live="polite"></span>
@@ -91,9 +93,49 @@ window.testConnector = async function testConnector(id) {
   if (again) again.textContent = text;
 };
 
+/**
+ * Signing in to a connector that asks for it (#1466): the service's own sign-in page opens in a new tab, and this
+ * window waits for the person to come back signed in. SuperSuit never sees the password.
+ */
+window.signInConnector = async function signInConnector(id) {
+  const say = text => { const out = document.querySelector(`#connectorsBox .cn-item[data-id="${CSS.escape(id)}"] .cn-test`); if (out) out.textContent = text; };
+  // opened now, while this is still the click: a tab opened after the wait would be blocked as a pop-up
+  const tab = window.open("", "_blank");
+  say("Finding where to sign in…");
+  const r = await cnApi("POST", "/api/connectors/oauth/start", { id });
+  if (r.error || !r.url) { if (tab) tab.close(); say(r.error || "Couldn't start the sign-in."); return { error: r.error || "Couldn't start the sign-in." }; }
+  if (tab) { try { tab.opener = null; } catch { /* another origin already */ } tab.location = r.url; }
+  const out = document.querySelector(`#connectorsBox .cn-item[data-id="${CSS.escape(id)}"] .cn-test`);
+  if (out) {
+    out.textContent = tab ? "Sign in on the tab that opened, then come back here. " : "Your browser blocked the new tab. ";
+    const link = document.createElement("a");
+    link.href = r.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = tab ? "Open it again" : "Open the sign-in page";
+    out.appendChild(link);
+  }
+  // waits up to five minutes for the service to send the person back
+  const mine = (window.connectorSignInWait = Symbol(id));
+  for (let i = 0; i < 150 && window.connectorSignInWait === mine && document.getElementById("connectorsBox"); i++) {
+    await new Promise(done => setTimeout(done, 2000));
+    const listed = await cnApi("GET", "/api/connectors");
+    if (!(Array.isArray(listed.connectors) && listed.connectors.some(c => c.id === id && c.signedIn))) continue;
+    await loadConnectorTools();
+    cnRender();
+    testConnector(id);
+    return { ok: true };
+  }
+  return { error: "The sign-in wasn't finished." };
+};
+
+window.signOutConnector = async function signOutConnector(id) {
+  const r = await cnApi("POST", "/api/connectors/oauth/forget", { id });
+  if (r.error) notify(r.error, "error");
+  await loadConnectorTools();
+  cnRender();
+};
+
 window.removeConnector = async function removeConnector(id) {
   const c = connectorState.list.find(x => x.id === id);
-  if (!c || !(await confirmDialog({ title: "Remove this connector?", message: `${c.name} and its saved key are removed from SuperSuit. Nothing at ${c.url} changes.`, confirmLabel: "Remove" }))) return;
+  if (!c || !(await confirmDialog({ title: "Remove this connector?", message: `${c.name} and its saved key or sign-in are removed from SuperSuit. Nothing at ${c.url} changes.`, confirmLabel: "Remove" }))) return;
   const r = await cnApi("DELETE", `/api/connectors/${encodeURIComponent(id)}`);
   if (r.error) notify(r.error, "error");
   await loadConnectorTools();
@@ -113,6 +155,42 @@ window.addConnector = async function addConnector() {
   testConnector(r.connector.id);
 };
 
+/**
+ * Keeps a connector's answer in the case as a document (#1468), through the same intake as a dropped file. The
+ * document is headed with where the answer came from, what was asked and the day, so it can be cited later. The
+ * same answer on the same day is kept once. → { added, documents } | { added: false, already } | { error }
+ */
+window.keepConnectorResult = async function keepConnectorResult(name, args, text) {
+  const t = connectorState.tools.find(x => x.name === name);
+  const c = t && connectorState.list.find(x => x.id === t.connector);
+  const words = String(text || "").trim();
+  if (!t || !c) return { error: "That connector tool isn't offered now." };
+  if (!words) return { error: "There is no answer to keep." };
+  const day = DateInput.localDay(new Date().toISOString());
+  const body = [`From: ${c.name} (${c.url}), a connector outside SuperSuit`, `Tool: ${t.tool}`, `Asked: ${JSON.stringify(args || {})}`, `Fetched: ${day}`, "", words].join("\n");
+  const safe = s => String(s).replace(/[^A-Za-z0-9 _-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  const file = new File([body], `${safe(c.name)} - ${safe(t.tool)} - ${day}.txt`, { type: "text/plain" });
+  let same = null;
+  try { same = DuplicateFiles.findByHash(caseData, await sha256Hex(file)); } catch { /* no hash: let the intake decide */ }
+  if (same) return { added: false, already: same.label };
+  const list = () => (DocBrowser.runTool(caseData, "list_documents", {}) || {}).documents || [];
+  const before = new Map(list().map(d => [d.ref, d.pages]));
+  await handleFiles([file], "exhibits");
+  const added = list().filter(d => before.get(d.ref) !== d.pages).map(d => ({ ref: d.ref, pages: d.pages }));
+  return added.length ? { added: true, documents: added, file: file.name } : { error: "SuperSuit couldn't keep that answer as a document." };
+};
+
+/** The Keep this in the case button under an answer run by hand */
+window.keepConnectorRun = async function keepConnectorRun() {
+  const box = document.getElementById("connectorsBox");
+  const last = connectorState.lastRun;
+  const say = box && box.querySelector(".cn-keep-msg");
+  if (!last || !say) return;
+  say.textContent = "Keeping…";
+  const r = await keepConnectorResult(last.name, last.args, last.text);
+  say.textContent = r.error ? r.error : r.added ? `Kept as ${r.documents.map(d => d.ref).join(", ")}. It is in the documents now.` : `Already in the case as ${r.already}.`;
+};
+
 /** Run one tool by hand: what the assistant can do here, a person can do too */
 window.tryConnectorTool = async function tryConnectorTool() {
   const box = document.getElementById("connectorsBox");
@@ -121,8 +199,15 @@ window.tryConnectorTool = async function tryConnectorTool() {
   const raw = box.querySelector("#connectorArgs").value.trim();
   if (raw) { try { args = JSON.parse(raw); } catch { out.textContent = "The arguments aren't valid JSON. Example: {\"query\": \"lease\"}"; return; } }
   out.textContent = "Asking…";
-  const r = await callConnectorTool(box.querySelector("#connectorTool").value, args);
+  const keep = box.querySelector(".cn-keep");
+  keep.hidden = true;
+  box.querySelector(".cn-keep-msg").textContent = "";
+  const name = box.querySelector("#connectorTool").value;
+  const r = await callConnectorTool(name, args);
   out.textContent = r.error ? r.error : r.text;
+  // an answer can be kept as a document (#1468)
+  connectorState.lastRun = r.error || !r.text ? null : { name, args, text: r.text };
+  keep.hidden = !connectorState.lastRun;
 };
 
 window.openConnectors = async function openConnectors() {
@@ -138,7 +223,7 @@ window.openConnectors = async function openConnectors() {
       <label>Name <input id="connectorName" class="field-input" placeholder="My calendar" maxlength="40"></label>
       <label>Address <input id="connectorUrl" class="field-input" placeholder="https://example.com/mcp"></label>
       <label>Header for its key <span class="muted">(if it needs one)</span> <input id="connectorHeader" class="field-input" value="Authorization" maxlength="40"></label>
-      <label>Key <input id="connectorKey" class="field-input" type="password" placeholder="Bearer …" autocomplete="off"></label>
+      <label>Key <span class="muted">(leave empty for a service you sign in to)</span> <input id="connectorKey" class="field-input" type="password" placeholder="Bearer …" autocomplete="off"></label>
       <button type="button" class="btn btn-primary" onclick="addConnector()">Add</button>
       <p class="cn-add-msg" role="alert"></p>
     </div>
@@ -148,6 +233,7 @@ window.openConnectors = async function openConnectors() {
       <label>Arguments <span class="muted">(JSON, or leave empty)</span> <input id="connectorArgs" class="field-input" placeholder='{"query": "lease"}'></label>
       <button type="button" class="btn" onclick="tryConnectorTool()">Run</button>
       <pre class="cn-try-out" aria-live="polite"></pre>
+      <p class="cn-keep" hidden><button type="button" class="btn" onclick="keepConnectorRun()">Keep this in the case</button> <span class="cn-keep-msg muted" aria-live="polite"></span></p>
     </div>`;
   openDialog({ title: "Connectors", content: box, actions: [{ label: "Close", value: "close" }] });
   cnRender();

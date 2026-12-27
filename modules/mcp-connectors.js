@@ -87,6 +87,9 @@
     let ready = false;
     async function post(method, params, notify = false) {
       const id = notify ? undefined : ++seq;
+      // its key when it has one; else the sign-in kept for it (#1466)
+      const hasKey = !!(connector.headerName && connector.headerValue);
+      const auth = hasKey ? { [connector.headerName]: connector.headerValue } : connector.oauth && connector.oauth.access ? { Authorization: `Bearer ${connector.oauth.access}` } : {};
       const ctl = typeof AbortController === "function" ? new AbortController() : null;
       const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
       let res;
@@ -94,7 +97,7 @@
         res = await fetch(connector.url, {
           method: "POST", signal: ctl ? ctl.signal : undefined,
           headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18",
-            ...(session ? { "Mcp-Session-Id": session } : {}), ...(connector.headerName && connector.headerValue ? { [connector.headerName]: connector.headerValue } : {}) },
+            ...(session ? { "Mcp-Session-Id": session } : {}), ...auth },
           body: JSON.stringify({ jsonrpc: "2.0", ...(notify ? {} : { id }), method, ...(params === undefined ? {} : { params }) })
         });
       } catch (err) {
@@ -104,7 +107,14 @@
       const sid = res.headers && res.headers.get && res.headers.get("mcp-session-id");
       if (sid) session = sid;
       if (notify) return null;
-      if (res.status === 401 || res.status === 403) throw new Error(`${connector.name} refused the request (${res.status}). Check its header name and key.`);
+      if (res.status === 401 && !hasKey) {
+        // A service that wants a sign-in, not a key: the server can walk it (mcp-oauth.js)
+        const err = new Error(connector.oauth && connector.oauth.access ? `${connector.name} needs you to sign in again.` : `${connector.name} asks you to sign in.`);
+        err.needsSignIn = true;
+        err.wwwAuthenticate = str(res.headers && res.headers.get && res.headers.get("www-authenticate"));
+        throw err;
+      }
+      if (res.status === 401 || res.status === 403) throw new Error(`${connector.name} refused the request (${res.status}). ${hasKey ? "Check its header name and key." : "The account you signed in with may not be allowed to use it."}`);
       if (!res.ok) throw new Error(`${connector.name} answered ${res.status}.`);
       const msg = parseReply(await res.text(), res.headers && res.headers.get && res.headers.get("content-type"), id);
       if (!msg) throw new Error(`${connector.name} didn't answer in a way SuperSuit can read. Is that address an MCP server?`);
@@ -124,7 +134,7 @@
   }
 
   /** What the page may know about a connector: never the header's value */
-  const forPage = c => ({ id: c.id, name: c.name, url: c.url, headerName: c.headerName || "", hasKey: !!c.headerValue, on: c.on !== false, act: !!c.act });
+  const forPage = c => ({ id: c.id, name: c.name, url: c.url, headerName: c.headerName || "", hasKey: !!c.headerValue, signedIn: !!(c.oauth && c.oauth.access), on: c.on !== false, act: !!c.act });
 
   return { MAX_CONNECTORS, MAX_TOOLS, MAX_TEXT, slug, clean, toolName, offered, resultText, parseReply, client, forPage };
 });
