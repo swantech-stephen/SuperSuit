@@ -114,3 +114,96 @@ test("a connector's tools reach the assistant: read-only at once, acting only wh
     expect(await offered()).toEqual({ ask: [], agentRead: [], agentAct: [], link: [] });
   } finally { stand.close(); }
 });
+
+/** A stand-in service that wants a sign-in: its MCP address answers 401 until a token from its own sign-in server is sent */
+function signInService() {
+  const crypto = require("crypto");
+  const b64url = buf => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const s = { codes: new Map(), tokens: new Set(), registered: [], authorizeSeen: [] };
+  const server = http.createServer((req, res) => {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const u = new URL(req.url, base);
+    const json = (status, body, headers = {}) => { res.writeHead(status, { "Content-Type": "application/json", ...headers }); res.end(JSON.stringify(body)); };
+    let body = "";
+    req.on("data", d => { body += d; });
+    req.on("end", () => {
+      if (u.pathname === "/.well-known/oauth-protected-resource/mcp") return json(200, { resource: `${base}/mcp`, authorization_servers: [base] });
+      if (u.pathname === "/.well-known/oauth-authorization-server") return json(200, { issuer: base, authorization_endpoint: `${base}/authorize`, token_endpoint: `${base}/token`, registration_endpoint: `${base}/register`, code_challenge_methods_supported: ["S256"] });
+      if (u.pathname === "/register") { s.registered.push(JSON.parse(body)); return json(201, { client_id: "supersuit-1" }); }
+      if (u.pathname === "/authorize") {
+        // the service's own sign-in page: here the person is already signed in and it sends them straight back
+        s.authorizeSeen.push(Object.fromEntries(u.searchParams));
+        const code = `c${s.codes.size + 1}`;
+        s.codes.set(code, u.searchParams.get("code_challenge"));
+        const back = new URL(u.searchParams.get("redirect_uri"));
+        back.searchParams.set("code", code); back.searchParams.set("state", u.searchParams.get("state"));
+        res.writeHead(302, { Location: back.href }); return res.end();
+      }
+      if (u.pathname === "/token") {
+        const f = new URLSearchParams(body);
+        const challenge = s.codes.get(f.get("code"));
+        if (!challenge || b64url(crypto.createHash("sha256").update(f.get("code_verifier") || "").digest()) !== challenge) return json(400, { error: "invalid_grant" });
+        s.codes.delete(f.get("code"));
+        s.tokens.add("tok-1");
+        return json(200, { access_token: "tok-1", token_type: "Bearer", expires_in: 3600, refresh_token: "ref-1" });
+      }
+      if (u.pathname === "/mcp") {
+        if (!s.tokens.has(String(req.headers.authorization || "").replace(/^Bearer /, ""))) return json(401, {}, { "WWW-Authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource/mcp"` });
+        const msg = JSON.parse(body || "{}");
+        if (msg.id === undefined) { res.writeHead(202); return res.end(); }
+        const result = msg.method === "initialize" ? { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "mail", version: "1" } }
+          : msg.method === "tools/list" ? { tools: [{ name: "search_mail", description: "Searches your mail.", inputSchema: { type: "object", properties: { query: { type: "string" } } }, annotations: { readOnlyHint: true } }] }
+          : { content: [{ type: "text", text: `2 messages about ${msg.params.arguments.query}` }] };
+        return json(200, { jsonrpc: "2.0", id: msg.id, result });
+      }
+      json(404, {});
+    });
+  });
+  return new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve({ ...s, s, url: `http://127.0.0.1:${server.address().port}/mcp`, close: () => server.close() })));
+}
+
+test("a connector that needs a sign-in: Sign in opens the service's page, and its tools are there on the way back (#1466)", async ({ page }) => {
+  const svc = await signInService();
+  try {
+    await openApp(page);
+    await page.evaluate(() => openConnectors());
+    const box = page.locator("#connectorsBox");
+    await box.locator("#connectorName").fill("My mail");
+    await box.locator("#connectorUrl").fill(svc.url);
+    await box.locator("button", { hasText: /^Add$/ }).click();
+    const item = box.locator(".cn-item");
+    await expect(item.locator(".cn-status")).toContainText("My mail asks you to sign in.");
+    await expect(item.locator(".cn-signed")).toHaveCount(0);
+
+    const [tab] = await Promise.all([page.waitForEvent("popup"), item.getByRole("button", { name: "Sign in" }).click()]);
+    await expect(tab.locator("h1")).toHaveText("Signed in to My mail.");
+    expect(new URL(tab.url()).pathname).toBe("/api/connectors/oauth/callback");
+    await tab.close();
+    // what the service was sent: PKCE, a state, and where to come back
+    expect(svc.s.authorizeSeen).toHaveLength(1);
+    expect(svc.s.authorizeSeen[0]).toMatchObject({ response_type: "code", client_id: "supersuit-1", code_challenge_method: "S256", resource: svc.url });
+    expect(svc.s.authorizeSeen[0].redirect_uri).toMatch(/^http:\/\/(127\.0\.0\.1|localhost):\d+\/api\/connectors\/oauth\/callback$/);
+    expect(svc.s.registered[0].client_name).toBe("SuperSuit");
+
+    // back in SuperSuit: signed in, its tool offered, and it runs by hand
+    await expect(item.locator(".cn-signed")).toHaveText("Signed in", { timeout: 15000 });
+    await expect(item.locator(".cn-status")).toContainText("1 tool offered to the assistant");
+    await expect(item.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => AgentTools.has("my_mail__search_mail"))).toBe(true);
+    await box.locator("#connectorArgs").fill('{"query": "the lease"}');
+    await box.locator(".cn-try button", { hasText: "Run" }).click();
+    await expect(box.locator(".cn-try-out")).toHaveText("2 messages about the lease");
+    // the page never holds the token
+    expect(await page.evaluate(async () => JSON.stringify(await (await fetch("/api/connectors")).json()))).not.toContain("tok-1");
+    if (process.env.CONNECTOR_SHOT) await page.screenshot({ path: process.env.CONNECTOR_SHOT });
+
+    // Sign out forgets it: the connector asks again
+    await item.getByRole("button", { name: "Sign out" }).click();
+    await expect(item.locator(".cn-status")).toContainText("asks you to sign in");
+    await expect(item.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    // a state that was used, or made up, signs nobody in
+    const stale = await page.request.get(`/api/connectors/oauth/callback?code=x&state=${svc.s.authorizeSeen[0].state}`);
+    expect(stale.status()).toBe(400);
+    expect(await stale.text()).toContain("started too long ago, or already finished");
+  } finally { svc.close(); }
+});

@@ -60,6 +60,8 @@ function cnRender() {
       <p class="cn-status ${problem ? "is-bad" : ""}">${!c.on ? "Off." : problem ? cnEsc(problem.error) : `${tools.length} tool${tools.length === 1 ? "" : "s"} offered to the assistant${tools.length ? `: ${cnEsc(tools.map(t => t.tool).slice(0, 8).join(", "))}${tools.length > 8 ? "…" : ""}` : c.act ? "." : ". It may have tools that act: tick Let it act to offer those."}`}</p>
       <label class="cn-check"><input type="checkbox" class="cn-on" ${c.on ? "checked" : ""} onchange="setConnector('${cnEsc(c.id)}', { on: this.checked })"> On</label>
       <label class="cn-check"><input type="checkbox" class="cn-act" ${c.act ? "checked" : ""} onchange="setConnector('${cnEsc(c.id)}', { act: this.checked })"> Let it act <span class="muted">(tools it doesn't mark read-only: sending, booking, changing things there; Agent mode only)</span></label>
+      ${problem && problem.signIn && c.on ? `<button type="button" class="btn btn-small btn-primary cn-sign-in" onclick="signInConnector('${cnEsc(c.id)}')">Sign in</button>` : ""}
+      ${c.signedIn ? `<span class="cn-signed muted">Signed in</span> <button type="button" class="btn btn-small" onclick="signOutConnector('${cnEsc(c.id)}')">Sign out</button>` : ""}
       <button type="button" class="btn btn-small" onclick="testConnector('${cnEsc(c.id)}')">Test</button>
       <button type="button" class="btn btn-small" onclick="removeConnector('${cnEsc(c.id)}')">Remove</button>
       <span class="cn-test muted" aria-live="polite"></span>
@@ -91,9 +93,49 @@ window.testConnector = async function testConnector(id) {
   if (again) again.textContent = text;
 };
 
+/**
+ * Signing in to a connector that asks for it (#1466): the service's own sign-in page opens in a new tab, and this
+ * window waits for the person to come back signed in. SuperSuit never sees the password.
+ */
+window.signInConnector = async function signInConnector(id) {
+  const say = text => { const out = document.querySelector(`#connectorsBox .cn-item[data-id="${CSS.escape(id)}"] .cn-test`); if (out) out.textContent = text; };
+  // opened now, while this is still the click: a tab opened after the wait would be blocked as a pop-up
+  const tab = window.open("", "_blank");
+  say("Finding where to sign in…");
+  const r = await cnApi("POST", "/api/connectors/oauth/start", { id });
+  if (r.error || !r.url) { if (tab) tab.close(); say(r.error || "Couldn't start the sign-in."); return { error: r.error || "Couldn't start the sign-in." }; }
+  if (tab) { try { tab.opener = null; } catch { /* another origin already */ } tab.location = r.url; }
+  const out = document.querySelector(`#connectorsBox .cn-item[data-id="${CSS.escape(id)}"] .cn-test`);
+  if (out) {
+    out.textContent = tab ? "Sign in on the tab that opened, then come back here. " : "Your browser blocked the new tab. ";
+    const link = document.createElement("a");
+    link.href = r.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = tab ? "Open it again" : "Open the sign-in page";
+    out.appendChild(link);
+  }
+  // waits up to five minutes for the service to send the person back
+  const mine = (window.connectorSignInWait = Symbol(id));
+  for (let i = 0; i < 150 && window.connectorSignInWait === mine && document.getElementById("connectorsBox"); i++) {
+    await new Promise(done => setTimeout(done, 2000));
+    const listed = await cnApi("GET", "/api/connectors");
+    if (!(Array.isArray(listed.connectors) && listed.connectors.some(c => c.id === id && c.signedIn))) continue;
+    await loadConnectorTools();
+    cnRender();
+    testConnector(id);
+    return { ok: true };
+  }
+  return { error: "The sign-in wasn't finished." };
+};
+
+window.signOutConnector = async function signOutConnector(id) {
+  const r = await cnApi("POST", "/api/connectors/oauth/forget", { id });
+  if (r.error) notify(r.error, "error");
+  await loadConnectorTools();
+  cnRender();
+};
+
 window.removeConnector = async function removeConnector(id) {
   const c = connectorState.list.find(x => x.id === id);
-  if (!c || !(await confirmDialog({ title: "Remove this connector?", message: `${c.name} and its saved key are removed from SuperSuit. Nothing at ${c.url} changes.`, confirmLabel: "Remove" }))) return;
+  if (!c || !(await confirmDialog({ title: "Remove this connector?", message: `${c.name} and its saved key or sign-in are removed from SuperSuit. Nothing at ${c.url} changes.`, confirmLabel: "Remove" }))) return;
   const r = await cnApi("DELETE", `/api/connectors/${encodeURIComponent(id)}`);
   if (r.error) notify(r.error, "error");
   await loadConnectorTools();
@@ -138,7 +180,7 @@ window.openConnectors = async function openConnectors() {
       <label>Name <input id="connectorName" class="field-input" placeholder="My calendar" maxlength="40"></label>
       <label>Address <input id="connectorUrl" class="field-input" placeholder="https://example.com/mcp"></label>
       <label>Header for its key <span class="muted">(if it needs one)</span> <input id="connectorHeader" class="field-input" value="Authorization" maxlength="40"></label>
-      <label>Key <input id="connectorKey" class="field-input" type="password" placeholder="Bearer …" autocomplete="off"></label>
+      <label>Key <span class="muted">(leave empty for a service you sign in to)</span> <input id="connectorKey" class="field-input" type="password" placeholder="Bearer …" autocomplete="off"></label>
       <button type="button" class="btn btn-primary" onclick="addConnector()">Add</button>
       <p class="cn-add-msg" role="alert"></p>
     </div>
