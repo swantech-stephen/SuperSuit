@@ -7,3 +7,5 @@
 #sidebar-left .inbox-folder-warn { color: var(--warning); }
 #sidebar-left .inbox-folder-skipped summary { cursor: pointer; color: var(--text-muted, inherit); }
 .inbox-folder-settings .check-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+/* Big enough to tap on a phone */
+#sidebar-left .inbox-folder .btn-link { min-height: 32px; min-width: 32px; }
