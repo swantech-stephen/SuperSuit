@@ -51,6 +51,26 @@ async function httpApi(method, route, body, app) {
   return data;
 }
 
+// The running copy of SuperSuit itself (#1484): which code it runs, and loading new code without a new sign-in
+const VERSION_TOOL = "supersuit_version";
+const UPDATE_TOOL = "update_supersuit";
+const versionTools = [
+  {
+    name: VERSION_TOOL,
+    description: "Which version and commit of SuperSuit is running, and whether the code on its computer is newer than what the server or the open page has loaded. check: true also asks the repository for newer commits (needs the network).",
+    inputSchema: { type: "object", properties: { check: { type: "boolean", description: "Also look for newer commits in the repository" } } },
+    annotations: { readOnlyHint: true }
+  },
+  {
+    name: UPDATE_TOOL,
+    description: "Loads new SuperSuit code into the running copy without the person signing in again: after you changed SuperSuit's own files on this computer, or to download newer commits. It restarts the server when server code changed and reloads the open page; the case is saved first. pull: true downloads newer commits first (fast-forward only). Does not change the case. Afterwards wait a few seconds and call supersuit_status.",
+    inputSchema: { type: "object", properties: {
+      pull: { type: "boolean", description: "Download newer commits first (git pull --ff-only)" },
+      restart: { type: "boolean", description: "true: restart the server even if nothing looks changed. false: never restart. Left out: restart only when server code changed." }
+    } }
+  }
+];
+
 const statusTool = {
   name: STATUS_TOOL,
   description: "Is SuperSuit connected, which case is open, and can Claude Code change it or only read it? Call this first, and whenever a SuperSuit tool says it isn't connected.",
@@ -76,7 +96,9 @@ function create(opts = {}) {
 let client = String(opts.client || "");
 // The app's own name goes with each request, so SuperSuit can show which app made a call (#1445)
 const api = opts.api || ((method, route, body) => httpApi(method, route, body, client));
-const canReadFiles = opts.files !== false;   // false when the app isn't on this computer (the server says, for /mcp)
+const canReadFiles = opts.files !== false;
+// The version tools (#1484): offered unless the caller says no (the server's /mcp, for an app that isn't on this computer)
+const offered = [...(opts.version !== false ? [versionTools[0]] : []), ...(opts.version !== false && opts.update !== false ? [versionTools[1]] : [])];   // false when the app isn't on this computer (the server says, for /mcp)
 
 
 function wantShort(count) {
@@ -145,7 +167,7 @@ async function allTools() {
 
 async function listTools() {
   const tools = await allTools();
-  return [statusTool, ...(wantShort(tools.length) ? shortList(tools) : tools.map(asMcpTool))];
+  return [statusTool, ...offered, ...(wantShort(tools.length) ? shortList(tools) : tools.map(asMcpTool))];
 }
 
 function asText(value) {
@@ -163,6 +185,22 @@ async function callTool(name, args) {
       ? `Connected to SuperSuit. Open case: ${s.caseTitle || "(untitled)"}. ${s.tools} tools. Claude Code can ${s.allowEdits ? "read and change the case (each change is saved in SuperSuit's History, so the person can undo it)" : "only read the case (the person can allow changes in SuperSuit)"}.`
       : `SuperSuit is running but no tab is connected. ${HOW}`;
     return { content: [{ type: "text", text }] };
+  }
+  if ((name === VERSION_TOOL || name === UPDATE_TOOL) && !offered.some(t => t.name === name)) return { content: [{ type: "text", text: "Only an app on the computer SuperSuit runs on may do that." }], isError: true };
+  if (name === VERSION_TOOL) {
+    const v = await api("GET", `/api/bridge/version${args && args.check ? "?check=1" : ""}`);
+    if (v.error && !v.version) return { content: [{ type: "text", text: v.error }], isError: true };
+    const lines = [`SuperSuit ${v.version ? `v${v.version}` : ""}${v.commit ? `, commit ${v.commit}` : ""}${v.branch ? ` on ${v.branch}` : ""}.`,
+      v.serverStale ? "The server is running older code than is on its computer: update_supersuit loads it." : "The server is running the code on its computer.",
+      v.behind > 0 ? `The repository has ${v.behind} newer commit${v.behind === 1 ? "" : "s"}: update_supersuit with pull: true downloads them.${(v.incoming || []).length ? ` Newest: ${v.incoming.slice(0, 5).join("; ")}` : ""}` : v.checkedAt ? "No newer commits in the repository." : "",
+      v.supervised ? "It can restart by itself." : v.desktop ? "This is the desktop app, which updates from its File menu." : 'It was not started with "npm run start", so a restart has to be done by hand.',
+      v.error || ""];
+    return { content: [{ type: "text", text: lines.filter(Boolean).join(" ") }] };
+  }
+  if (name === UPDATE_TOOL) {
+    const out = await api("POST", "/api/bridge/update", { pull: !!(args && args.pull), ...(args && typeof args.restart === "boolean" ? { restart: args.restart } : {}) });
+    if (out.error) return { content: [{ type: "text", text: out.error }], isError: true };
+    return { content: [{ type: "text", text: out.summary || "Done." }] };
   }
   if (name === FIND_TOOL && !lastTools.some(t => t.name === FIND_TOOL)) {
     const tools = lastTools.length ? lastTools : await allTools();

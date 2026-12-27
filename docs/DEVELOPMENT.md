@@ -28,7 +28,7 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `JWT_SECRET` | random per run (development only) | **Required** when `NODE_ENV=production`; the server refuses to start without it. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Changing it logs everyone out. |
+| `JWT_SECRET` | generated once and kept in `data/jwt-secret` (development only), so a restart keeps you signed in | **Required** when `NODE_ENV=production`; the server refuses to start without it. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Changing it logs everyone out. |
 | `AI_KEY_SECRET` | random, saved in `data/ai-key-secret` | Encrypts the AI provider API keys stored on the server (see [AI features](GUIDE.md#ai-features)). Set it explicitly in Docker or anywhere `data/` may be rebuilt. Changing it makes saved keys unreadable, so they have to be entered again. |
 | `PORT` | `13641` | |
 | `HOST` | `127.0.0.1` | Docker sets `0.0.0.0` so the port mapping can reach the app. |

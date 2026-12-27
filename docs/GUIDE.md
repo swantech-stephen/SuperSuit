@@ -142,6 +142,25 @@ Cases save in your browser as you work and to the server with **Save to cloud**.
 ## What's next
 
 The Overview tab's **Next steps** panel reads the case and says what to do now and why, most pressing first: deadlines and requests for admission, discovery to answer or chase, new docket entries, letters due for a follow-up, deficient answers to your discovery, and elements of your claims that nothing proves yet. Each step has the button that does it. **Show all** lists every step, and in the chat **What's next?** asks the agent for the same list.
+## Version and updating
+
+The small tag at the top (`v1.2.0 · 54c9e71`) is the version and commit that is running. Press it for the details.
+
+- **Reload**: this page is older than the code on the computer. **Reload this page** loads it.
+- **Restart**: the server is running older code than is on the computer. **Restart and reload** starts it again.
+- **Update**: after **Check for updates**, the repository has a newer version. **Update now** downloads it
+  (fast-forward only; a copy with changes that don't fit is left alone and says so), restarts the server if server
+  code changed and reloads the open pages.
+
+Nobody signs in again: a copy started without `JWT_SECRET` keeps its login secret in `data/jwt-secret`. The server
+restarts by itself when it was started with `npm run start`; started another way it tells you to restart it. A page
+with a window open, or a box being typed in, waits and says so instead of reloading under you. Updating is done on
+the computer SuperSuit runs on, or by an administrator; the desktop app keeps its own updater in the File menu.
+
+An AI app on the computer can do the same through the link: `supersuit_version` says what is running, and
+`update_supersuit` loads new code, for instance after Claude Code changed SuperSuit's own files while working with
+you. The chat's assistant has `app_version`.
+
 ## Explain this
 
 Select any legal text in SuperSuit, such as an order on an exhibit page, a rule, their motion or a draft, and press the **Explain** button that appears beside it. You get what the text says in plain words, what it means for your side, what you must do, its legal terms, and the deadline it sets. The AI only reads the deadline's rule out of the text ("within 14 days after service"); SuperSuit counts the date, moving it off weekends and court holidays. When the text counts from a date it doesn't state, enter that date. **Add to calendar** puts the deadline on the court calendar with the words that set it. In the chat, the agent's **Explain this** skill does the same. It's general information, not legal advice: check the rule or order itself.

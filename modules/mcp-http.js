@@ -11,7 +11,7 @@ const MAX_SESSIONS = 200;
 const SESSION_MS = 24 * 3600 * 1000;
 
 /** The script's api() for one person, answered by the bridge in this process */
-function apiFor(bridge, userId, appName = () => "", link = null) {
+function apiFor(bridge, userId, appName = () => "", link = null, update = null, isLocal = false) {
   // link: a link of its own for one app (#1445): its name is what the tab shows, and read only is kept here
   const readOnly = !!(link && link.readOnly);
   return async (method, route, body) => {
@@ -19,6 +19,13 @@ function apiFor(bridge, userId, appName = () => "", link = null) {
     if (route === "/api/bridge/tools") return { ...bridge.status(userId, { readOnly }), tools: bridge.tools(userId, { readOnly }) };
     if (route === "/api/bridge/prompts") return { prompts: bridge.prompts ? bridge.prompts(userId, { readOnly }) : [] };
     if (route === "/api/bridge/call") return { result: await bridge.call(userId, String(body && body.name || ""), body && body.arguments, { app: link && link.name || appName(), readOnly }) };
+    // The version tag and update in place (#1484), for an app on this computer
+    if (update && route.startsWith("/api/bridge/version")) return /[?&]check=/.test(route) ? update.check() : update.info();
+    if (update && route === "/api/bridge/update") {
+      if (readOnly) return { error: "This link is read only, so it may not update SuperSuit." };
+      if (!isLocal) return { error: "Only an app on the computer SuperSuit runs on may update it." };
+      return update.update(body || {});
+    }
     return { error: `SuperSuit has no ${route}.` };
   };
 }
@@ -37,7 +44,7 @@ const local = req => /^(::1|(::ffff:)?127\.\d+\.\d+\.\d+)$/.test(String(req.sock
 const WATCH_MS = 5000;
 const MAX_STREAMS = 8;   // open event streams for one person
 
-function create({ bridge, now = () => Date.now(), watchMs = WATCH_MS }) {
+function create({ bridge, update = null, now = () => Date.now(), watchMs = WATCH_MS }) {
   const sessions = new Map();   // id → { user, client, seen }
   const streams = new Map();    // user → how many event streams are open
 
@@ -84,7 +91,8 @@ function create({ bridge, now = () => Date.now(), watchMs = WATCH_MS }) {
     const had = session(req, userId);
     // add_file reads a path on this computer, so only an app on this computer is offered it
     let server = null;
-    server = Mcp.create({ api: apiFor(bridge, userId, () => (server ? server.clientName() : ""), req.bridgeLink), client: had ? had.client : "", files: local(req) && !(req.bridgeLink && req.bridgeLink.readOnly) });
+    server = Mcp.create({ api: apiFor(bridge, userId, () => (server ? server.clientName() : ""), req.bridgeLink, update, local(req)), client: had ? had.client : "", files: local(req) && !(req.bridgeLink && req.bridgeLink.readOnly),
+      version: !!update, update: !!update && local(req) && !(req.bridgeLink && req.bridgeLink.readOnly) });
     const headers = {};
     const out = [];
     for (const msg of list) {

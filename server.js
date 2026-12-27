@@ -63,8 +63,18 @@ if (!JWT_SECRET || JWT_SECRET === JWT_SECRET_PLACEHOLDER) {
     console.error('JWT_SECRET must be set to a long random value in production (see docs/DEVELOPMENT.md). Refusing to start.');
     process.exit(1);
   }
-  JWT_SECRET = crypto.randomBytes(32).toString('hex');
-  console.warn('JWT_SECRET is not set; using a random secret for this run, so logins reset on restart.');
+  // Kept in data/, so a restart (an update, #1484) keeps everyone signed in. OPENCASE_FRESH_SECRET=1: a new one each run.
+  const secretFile = path.join('data', 'jwt-secret');
+  try {
+    if (process.env.OPENCASE_FRESH_SECRET === '1') throw new Error('fresh');
+    if (!fs.existsSync('data')) fs.mkdirSync('data');
+    if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+    JWT_SECRET = fs.readFileSync(secretFile, 'utf8').trim();
+    if (JWT_SECRET.length < 32) throw new Error('short');
+  } catch {
+    JWT_SECRET = crypto.randomBytes(32).toString('hex');
+    console.warn('JWT_SECRET is not set and data/jwt-secret could not be kept; using a random secret for this run, so logins reset on restart.');
+  }
 }
 
 if (!fs.existsSync('./data')) {
@@ -3021,6 +3031,9 @@ require('./modules/mcp-connectors-server').create({
     set: (userId, list) => dbRun(`INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [`connectors:${userId}`, encryptAiKeys(userId, { list })])
   }
 }).mount(app, { requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
+// The version tag and update in place (#1484): which code is running, and pull, restart and reload without a new sign-in
+const appUpdate = require('./modules/app-update-server').create({ root: __dirname, version: require('./package.json').version });
+appUpdate.mount(app, { requireAuth, json: bridgeJson, bridgeAuth, fromThisComputer, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 // The inbox folder (#1481): a folder on this computer whose new files the workspace offers to the matter
 require('./modules/inbox-folder-server').mount(app, { db, dbRun, dbGet, requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 // Claude Desktop installs the link from an extension file with a double-click (#1453): the manifest and the plugin's script
@@ -3029,7 +3042,7 @@ app.get('/api/bridge/claude-desktop.mcpb', requireAuth, (req, res) => {
   res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="supersuit.mcpb"', 'Cache-Control': 'no-store' }).send(file);
 });
 // The same tools for an AI app that connects by address instead of running the script (#1442)
-require('./modules/mcp-http').create({ bridge: claudeBridge }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
+require('./modules/mcp-http').create({ bridge: claudeBridge, update: appUpdate }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
 
 app.listen(PORT, HOST, () => {
   console.log(`SuperSuit running at http://localhost:${PORT}`);

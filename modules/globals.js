@@ -271,6 +271,8 @@ window.screenDialect = "court";   // "records" on a matter that isn't a lawsuit:
 // Connectors (#1450): the outside MCP servers the person added, and the agent tools that come from them now.
 // The Claude Code link leaves those tools out: an outside app gets SuperSuit's tools, not a way through SuperSuit
 // to the person's other services.
+// The version tag (#1484): what the server said when this page opened, and what it says now
+window.versionState = { loaded: null, info: null, updating: false, told: false };
 // The inbox folder (#1481): what the server last said is in it, and whether files are being added now
 window.inboxFolderState = { info: null, adding: false };
 window.connectorState = { list: [], tools: [], problems: [], loaded: false, lastRun: null };
