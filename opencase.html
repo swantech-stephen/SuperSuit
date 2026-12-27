@@ -506,6 +506,10 @@
           <li>Build the <strong>chronology</strong>. Type <kbd>#</kbd> in an event to cite an exhibit.</li>
           <li>Create <strong>documents</strong> and <strong>export the binder</strong> for court.</li>
         </ol>
+        <div class="sample-actions getting-started-bring">
+          <span class="muted">Already in SuperSuit on another computer or in a browser? Download a full backup there (File menu), then:</span>
+          <button type="button" class="btn" id="startFromBackupBtn" onclick="triggerImportJSON()">Open a backup</button>
+        </div>
         <div class="sample-actions" data-court>
           <span class="muted">Want to look around first? Load a sample matter:</span>
           <button type="button" class="btn" onclick="loadSampleMatter('represented')">Business dispute (represented)</button>
@@ -794,12 +798,14 @@ function processCaseData(payload, sourceName = "Imported Data") {
 }
 
 // --- Event Handler: Manual File Picker ---
-function importCaseJSON(event) {
+async function importCaseJSON(event) {
   const file = event.target.files[0];
   if (!file) return;
   // A full backup (.opencase.zip, issue #177) carries the original files too
-  if (/\.zip$/i.test(file.name)) {
-    event.target.value = '';
+  // Told by its first bytes as well as its name, so a backup that was renamed still opens
+  event.target.value = '';
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer().catch(() => new ArrayBuffer(0)));
+  if (/\.zip$/i.test(file.name) || (head[0] === 0x50 && head[1] === 0x4b)) {
     importCaseBackup(file);
     return;
   }
@@ -810,7 +816,6 @@ function importCaseJSON(event) {
   };
 
   reader.readAsText(file);
-  event.target.value = '';
 }
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/idb-keyval/6.3.0/umd.js"></script>

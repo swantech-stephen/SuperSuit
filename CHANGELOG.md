@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Open a backup from the start screen.** An empty matter's start screen now offers **Open a backup**, for bringing in a matter you keep in SuperSuit on another computer or in a browser (File → Download full backup there).
+
 - **A pinned page asks to be checked when the number changes.** If you change an amount or date after pinning its page, the box shows what it said when it was pinned and asks you to check; pin it again once you've looked.
 
 - **Pin the page a number came from.** In any window, an amount or a date box offers **Pin its page** while you are in it. Pick the document and page (the receipt, the statement, the letter) and the box shows it from then on, like `Exhibit 3, Pg 1`; click it to open the page, change it or unpin. The assistant can list and set the same pins.
@@ -56,6 +58,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+
+- **A renamed backup still opens.** A full backup whose name no longer ends in `.zip` was read as a case file and refused. It is now told by its contents.
 
 - **Desktop app, first run.** The installed app opened on the page that offers the demo and the download. It now opens on sign-in, and on a fresh install that page starts on **create the account for this computer** and says what the first account is.
 
