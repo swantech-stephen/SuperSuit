@@ -14,7 +14,9 @@ test("pin an amount to its page: the chip offers, pins, survives a redraw, unpin
   await expect(win.locator(".fs-chip")).toHaveCount(0);
   await fare.fill("412.00");
   const chip = win.locator(".fs-chip");
-  await expect(chip).toHaveText("Pin its page");
+  // the chip sits in the box's label but adds nothing to its name
+  await expect(win.getByLabel("Fare paid", { exact: true })).toHaveCount(1);
+  await expect(chip).toHaveAttribute("data-words", "Pin its page");
   await chip.click();
   const pick = page.locator("dialog.app-dialog", { hasText: "Where this came from" });
   await expect(pick).toContainText("Fare paid");
@@ -27,14 +29,14 @@ test("pin an amount to its page: the chip offers, pins, survives a redraw, unpin
   await fare.focus();
   await win.locator(".fs-chip").click();
   await page.locator("dialog.app-dialog", { hasText: "Where this came from" }).getByRole("button", { name: "Pin this page" }).click();
-  await expect(win.locator(".fs-chip.fs-pinned")).toHaveText("Exhibit 1, Pg 1");
+  await expect(win.locator(".fs-chip.fs-pinned")).toHaveAttribute("data-words", "Exhibit 1, Pg 1");
   const key = await page.evaluate(() => Object.keys(caseData.fieldSources)[0]);
   expect(key).toMatch(/: Fare paid$/);
   // typing elsewhere redraws the window; the pin is still shown, and the other boxes show no chip once left
   await win.getByLabel("Airline", { exact: true }).fill("Coastal Air");
   await win.getByLabel("Flight number").focus();
   await expect(win.locator(".fs-chip")).toHaveCount(1);
-  await expect(win.locator(".fs-chip.fs-pinned")).toHaveText("Exhibit 1, Pg 1");
+  await expect(win.locator(".fs-chip.fs-pinned")).toHaveAttribute("data-words", "Exhibit 1, Pg 1");
   // the agent: lists it in Ask mode, can't change it there, pins a date in Agent mode
   const call = (mode, args) => page.evaluate(async ([mode, args]) => {
     const run = ChatAgent.createRun(mode, { ...agentLimits() });

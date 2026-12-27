@@ -18,3 +18,4 @@ dialog.app-dialog .fs-chip.fs-pinned { border-style: solid; color: var(--text); 
 dialog.app-dialog .fs-chip:hover, dialog.app-dialog .fs-chip:focus-visible { border-color: var(--text); }
 .fs-pick { display: grid; gap: 10px; min-width: min(420px, 80vw); }
 .fs-pick label { display: grid; gap: 4px; }
+dialog.app-dialog .fs-chip::after { content: attr(data-words); }
