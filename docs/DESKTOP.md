@@ -44,6 +44,13 @@ npm run dist
 `fetch-runner.js` downloads the latest llama.cpp release for your system into `desktop/runner`. Without it the
 app still builds, and the setup screen offers only LM Studio. `npm start` runs the app without packaging it.
 
+## No internet needed
+
+In a browser, the workspace loads its PDF, Word, zip and text-recognition libraries from public CDNs the first time,
+then keeps them. The desktop app carries its own copies (`desktop/page-libs.js`): `npm run prepare-app` copies them
+from `desktop/node_modules` into `app/page-libs`, and the app sends each of those requests to its own copy. Map
+tiles, a cloud AI and anything else on the internet still need a connection.
+
 ## Bringing in a matter you already have
 
 The desktop app keeps its own data, apart from a SuperSuit you ran in a browser or on another computer. To move a
