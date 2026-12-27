@@ -27,3 +27,13 @@ test("a page or a document that isn't there is refused and nothing is kept", () 
   assert.deepStrictEqual(F.list(c), []);
   assert.strictEqual(F.key("Window", ""), "");
 });
+
+test("a pin made for one value is stale once the box holds another", () => {
+  const pin = { ref: "Exhibit 1", page: 1, value: "412.00" };
+  assert.strictEqual(F.stale(pin, "412"), false);
+  assert.strictEqual(F.stale(pin, "$412.00"), false);
+  assert.strictEqual(F.stale(pin, "431.50"), true);
+  assert.strictEqual(F.stale(pin, ""), false);                      // an emptied box isn't a new value
+  assert.strictEqual(F.stale({ ref: "Exhibit 1" }, "431.50"), false);   // pinned with no value recorded
+  assert.strictEqual(F.stale({ ref: "Exhibit 1", value: "2026-03-02" }, "2026-03-09"), true);
+});
