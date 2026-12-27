@@ -35,6 +35,13 @@ test("an app with only the address and the token reads the case, and changes it 
   token = setup.mcpServers.supersuit.headers.Authorization.replace("Bearer ", "");
   await page.locator("#claudeCodeApp").selectOption("claude-desktop");
   expect(JSON.parse(await page.locator("#claudeCodeBox .cc-app-text").innerText()).mcpServers.supersuit.args[0]).toMatch(/supersuit-mcp\.js$/);
+  // Claude Desktop's one-click install (#1453): the extension file downloads, and is a zip with the manifest first
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#claudeCodeBox .cc-app-download").click()]);
+  expect(download.suggestedFilename()).toBe("supersuit.mcpb");
+  const bytes = require("fs").readFileSync(await download.path());
+  expect(bytes.slice(0, 2).toString()).toBe("PK");
+  expect(bytes.includes(Buffer.from("manifest.json"))).toBe(true);
+  expect(bytes.includes(Buffer.from("server/supersuit-mcp.js"))).toBe(true);
 
   // Link off: the app connects but gets only the status tool
   const init = await mcp("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "cursor", version: "1" } });
@@ -71,15 +78,23 @@ test("an app with only the address and the token reads the case, and changes it 
   const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
   const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
   const client = new Client({ name: "sdk-check", version: "1.0.0" });
+  // the client's event stream: it hears when the person turns the change switch (#1457)
+  const { ToolListChangedNotificationSchema } = require("@modelcontextprotocol/sdk/types.js");
+  let changed = 0;
+  client.setNotificationHandler(ToolListChangedNotificationSchema, () => { changed++; });
   await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
   expect(client.getServerVersion().name).toBe("supersuit");
   expect((await client.listTools()).tools.map(t => t.name)).toContain("call_tool");
   expect((await client.callTool({ name: "get_timeline", arguments: {} })).content[0].text).toContain("Harbor sold");
   expect((await client.listResources()).resources.map(r => r.name)).toEqual(["Exhibit 1"]);
   expect((await client.readResource({ uri: "supersuit://document/Exhibit%201" })).contents[0].text).toContain("STORAGE LEASE");
+  const offeredBefore = (await client.callTool({ name: "supersuit_status", arguments: {} })).content[0].text;
+  await page.evaluate(() => setClaudeCodeEdits(false));
+  await expect.poll(() => changed, { timeout: 15000 }).toBeGreaterThan(0);
+  expect((await client.callTool({ name: "supersuit_status", arguments: {} })).content[0].text).not.toBe(offeredBefore);
   await client.close();
 
-  // No event stream; ending the session
+  // Without asking for a stream there is nothing to read; ending the session
   const get = await fetch(`${base}/mcp`, { headers: { Authorization: `Bearer ${token}` } });
   expect(get.status).toBe(405);
   expect((await fetch(`${base}/mcp`, { method: "DELETE", headers: { Authorization: `Bearer ${token}`, "Mcp-Session-Id": sid } })).status).toBe(204);

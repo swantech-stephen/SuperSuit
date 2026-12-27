@@ -8,9 +8,17 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Undo beside each change an AI app makes.** Settings → Claude Code → Recent calls now has **Undo** next to every call that changed the case. It puts the case back as it was before that change (later changes go back with it), and the version you leave stays in History.
+
+- **A link of its own for each AI app.** Settings → Claude Code → Another AI app → **A link of its own for one app** gives one app its own token and name. Tick **Read only** and it can never change the case; remove it and your other apps stay connected.
+
+- **Save a file from your AI app.** With the files switch on (Settings → Claude Code), you can tell the connected app "save the motion draft to my Documents folder": a draft, the calendar or the chronology is written to the folder you name. It never replaces a file.
+
+- **Claude Desktop with a double-click.** **Settings → Claude Code → Another AI app → Claude Desktop → Download the extension** gives a `supersuit.mcpb` file. Double-click it and Claude Desktop installs SuperSuit's link, with no settings file to edit.
+
 - **Connectors.** **Settings → Connectors** adds another service's tools (a calendar, a mail search, a records lookup, a program on your network) by its MCP address, for SuperSuit's own assistant to use. Read-only tools are offered at once; a tool that may act only after you tick **Let it act**, and only in Agent mode. You can run a tool yourself from the same window. Requests show in Privacy & network, offline mode blocks a connector outside your network, and the key is stored encrypted.
 
-- **Add files from your AI app.** With the new switch **Let it add files from this computer** (Settings → Claude Code), you can tell Claude Code or another connected app to add a file or a folder by its path. Each file goes through the same upload as one you drop on the page, so its pages are read and it gets its label. Off by default; hidden files and files the upload doesn't read are refused, and a file already in the matter isn't added twice.
+- **Add files from your AI app.** With the new switch **Let it add and save files on this computer** (Settings → Claude Code), you can tell Claude Code or another connected app to add a file or a folder by its path. Each file goes through the same upload as one you drop on the page, so its pages are read and it gets its label. Off by default; hidden files and files the upload doesn't read are refused, and a file already in the matter isn't added twice.
 
 - **SuperSuit's skills in your AI app.** The chat's skills (Check deadlines, What's next?, Compare two versions and the rest) are offered through the link as prompts: slash commands in Claude Code, prompt choices in other apps. A blank in a skill's words, such as the name of a document, is something the app asks you for. Only skills this matter can use are listed.
 
@@ -20,6 +28,10 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Packs.** Sets of tools stay out of the menus until a matter needs them: everyday disputes, discovery, court procedure, motions, trial, after judgment, business records and farm records. Turn them on under Case → More → Packs; Ctrl+K still finds a hidden tool and offers to turn its pack on. A pack that is off isn't offered to the AI either, which helps a small model pick the right tool.
 
 ### Changed
+
+- **Apps connected by address hear about changes.** When you turn a switch in Settings → Claude Code (or connect the tab, or turn a pack on), an AI app connected by SuperSuit's address now updates its tool list without a restart.
+
+- **No model in SuperSuit, but one on the link.** When a step run by a connected AI app wants SuperSuit's own model and none is connected, the app is now told it can do the reading and comparing itself with SuperSuit's read tools, so the link is useful without setting up a model here.
 
 - **Which AI app did what.** The Claude Code window names the app beside each call, and each change's History entry is named for the app that made it ("Cursor: add timeline event"). The plugin now tells the assistant to keep what you say happened as a Testify note in your own words.
 

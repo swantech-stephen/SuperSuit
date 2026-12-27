@@ -93,6 +93,7 @@ test("setup text for each app carries the address and the token", () => {
   assert.deepEqual(JSON.parse(by("cursor").text), { mcpServers: { supersuit: { url: "http://localhost:13641/mcp", headers: { Authorization: "Bearer tok123" } } } });
   assert.equal(JSON.parse(by("vscode").text).servers.supersuit.type, "http");
   assert.equal(JSON.parse(by("gemini").text).mcpServers.supersuit.httpUrl, "http://localhost:13641/mcp");
+  assert.equal(by("claude-desktop").download, "/api/bridge/claude-desktop.mcpb");
   const desktop = JSON.parse(by("claude-desktop").text).mcpServers.supersuit;
   assert.deepEqual(desktop.args, ["/opt/supersuit/claude-code-plugin/supersuit-mcp.js"]);
   assert.deepEqual(desktop.env, { SUPERSUIT_URL: "http://localhost:13641", SUPERSUIT_TOKEN: "tok123" });
@@ -165,4 +166,31 @@ test("the app's own name goes to the tab with each call, cleaned", async () => {
   assert.equal(bridge.status(1).app, "Cursor bv2/b");
   assert.equal(ClaudeBridge.cleanApp("  claude-code  "), "claude-code");
   assert.equal(ClaudeBridge.cleanApp("x".repeat(90)).length, 40);
+});
+
+test("an event stream hears when the tools or the skills change, and nothing when they don't", async () => {
+  const b = ClaudeBridge.create();
+  const mcp = McpHttp.create({ bridge: b, watchMs: 10 });
+  const got = [];
+  const heard = n => new Promise(resolve => { const t = setInterval(() => { if (got.length >= n) { clearInterval(t); resolve(); } }, 5); });
+  b.hello(1, { tools: [tool("read_it")], prompts: [{ name: "look", text: "Look.", tools: ["read_it"] }] });
+  const stop = mcp.listen(1, null, m => got.push(m.method));
+  await new Promise(r => setTimeout(r, 40));
+  assert.deepEqual(got, [], "nothing changed");
+  b.hello(1, { allowEdits: true, tools: [tool("read_it"), tool("change_it", true)], prompts: [{ name: "look", text: "Look.", tools: ["read_it"] }] });
+  await heard(2);
+  assert.deepEqual(got, ["notifications/tools/list_changed", "notifications/resources/list_changed"]);
+  b.hello(1, { allowEdits: true, tools: [tool("read_it"), tool("change_it", true)], prompts: [] });
+  await heard(3);
+  assert.equal(got[2], "notifications/prompts/list_changed");
+  // a read-only link doesn't hear about a tool it is never offered
+  const quiet = [];
+  const stopQuiet = mcp.listen(1, { readOnly: true }, m => quiet.push(m.method));
+  b.hello(1, { allowEdits: true, tools: [tool("read_it"), tool("change_it", true), tool("change_more", true)], prompts: [] });
+  await heard(5);
+  assert.deepEqual(quiet, []);
+  stop(); stopQuiet();
+  b.hello(1, { tools: [] });
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(got.length, 5, "stopped");
 });

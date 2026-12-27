@@ -268,3 +268,28 @@ test("the plugin reads what was set up under the project's earlier name", () => 
   const mcp = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "claude-code-plugin", ".mcp.json"), "utf8"));
   assert.ok(fs.existsSync(path.join(__dirname, "..", "claude-code-plugin", mcp.mcpServers.supersuit.args[0].replace("${CLAUDE_PLUGIN_ROOT}/", ""))));
 });
+
+test("a read-only link (#1445) is never offered, and can't call, a tool that changes the case or the script's file tools", async () => {
+  const b = ClaudeBridge.create();
+  b.hello(1, { caseTitle: "A v. B", allowEdits: true, tools: [{ name: "read_it" }, { name: "change_it", edits: true }, { name: "send_file", internal: true }, { name: "receive_file", edits: true, internal: true }] });
+  assert.deepEqual(b.tools(1, { readOnly: true }).map(t => t.name), ["read_it"]);
+  assert.equal(b.tools(1).length, 4);
+  assert.deepEqual([b.status(1, { readOnly: true }).allowEdits, b.status(1, { readOnly: true }).readOnly, b.status(1, { readOnly: true }).tools], [false, true, 1]);
+  assert.deepEqual([b.status(1).allowEdits, b.status(1).readOnly, b.status(1).tools], [true, undefined, 2]);
+  assert.match((await b.call(1, "change_it", {}, { readOnly: true })).error, /read only/);
+  assert.match((await b.call(1, "send_file", {}, { readOnly: true })).error, /read only/);
+  // a read goes through to the tab, named for the link
+  const asked = b.call(1, "read_it", { a: 1 }, { readOnly: true, app: "Cursor" });
+  const got = await b.next(1, { wait: 50 });
+  assert.deepEqual([got.name, got.app], ["read_it", "Cursor"]);
+  b.result(1, got.id, { ok: 1 });
+  assert.deepEqual(await asked, { ok: 1 });
+});
+
+test("a read-only link is offered only the skills whose tools it has", () => {
+  const b = ClaudeBridge.create();
+  b.hello(1, { allowEdits: true, tools: [{ name: "read_it" }, { name: "change_it", edits: true }],
+    prompts: [{ name: "look", text: "Look.", tools: ["read_it"] }, { name: "fix", text: "Fix.", tools: ["read_it", "change_it"] }, { name: "old", text: "From a tab that sent no tools." }] });
+  assert.deepEqual(b.prompts(1).map(p => p.name), ["look", "fix", "old"]);
+  assert.deepEqual(b.prompts(1, { readOnly: true }).map(p => p.name), ["look"]);
+});
