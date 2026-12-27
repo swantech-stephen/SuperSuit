@@ -1,0 +1,9 @@
+/* The inbox folder's lines under the drop zone in the Documents panel (#1481) */
+#sidebar-left .inbox-folder { margin: 6px 0 10px; font-size: 0.85rem; }
+#sidebar-left .inbox-folder[hidden] { display: none; }
+#sidebar-left .inbox-folder p { margin: 2px 0; }
+#sidebar-left .inbox-folder-line { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+#sidebar-left .inbox-folder-names { overflow-wrap: anywhere; }
+#sidebar-left .inbox-folder-warn { color: var(--warning); }
+#sidebar-left .inbox-folder-skipped summary { cursor: pointer; color: var(--text-muted, inherit); }
+.inbox-folder-settings .check-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }

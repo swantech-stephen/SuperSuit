@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Inbox folder.** Point your scanner, or your downloads, at a folder on the computer and SuperSuit offers its new files under the drop zone: **Add them** puts each through the usual upload and moves it to the folder's **Added** folder. Nothing is deleted, a scan still being written waits, and you can tick **Add new files by themselves**. Set it up from the Documents panel; it works on the computer SuperSuit runs on, with no network. The assistant can look in the folder and add what is there.
+
 - **A pinned page asks to be checked when the number changes.** If you change an amount or date after pinning its page, the box shows what it said when it was pinned and asks you to check; pin it again once you've looked.
 
 - **Pin the page a number came from.** In any window, an amount or a date box offers **Pin its page** while you are in it. Pick the document and page (the receipt, the statement, the letter) and the box shows it from then on, like `Exhibit 3, Pg 1`; click it to open the page, change it or unpin. The assistant can list and set the same pins.

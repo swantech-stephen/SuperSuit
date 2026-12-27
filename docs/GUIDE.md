@@ -189,6 +189,16 @@ The buttons above the list filter by category or by tag, each with a count. **So
 
 Cases saved before tags existed (with separate exhibit, answer and discovery lists) open as before: they are converted when they load, and keep everything.
 
+### Inbox folder
+
+Under the drop zone, **Set up an inbox folder** names a folder on the computer SuperSuit runs on (it suggests
+`Documents/SuperSuit Inbox`). Point your scanner at it or save downloads there. While the workspace is open, new files
+are listed under the drop zone and **Add them** puts each through the usual upload, oldest first, then moves it to the
+folder's **Added** folder; nothing is deleted. A file still being written waits; a file the upload doesn't read is left
+where it is, with why. Tick **Add new files by themselves** in **Folder settings** to skip the button. It is offered
+only on the computer itself (or to an administrator) and needs no network. The assistant can look in the folder
+(`check_inbox_folder`) and, in Agent mode, add what is there.
+
 ### Viewing pages
 
 Every page of an exhibit, the answer, a discovery document or a court document has a **View** button (the expand icon); clicking the thumbnail does the same. It opens the page at full size in a viewer with previous / next page (arrow keys), zoom (buttons, `+` / `-` / `0`, ctrl + wheel, pinch), drag to move a zoomed page (Shift + arrows from the keyboard), rotate 90° (`R`), a download button for the original file, and close (Esc, the backdrop or the close button). Pages that are only text show the extracted text instead. Zoom and rotate are CSS transforms, so a large scan is decoded once. The code is in `modules/open-page-viewer.js` and the other `page-viewer-*.js` files.
