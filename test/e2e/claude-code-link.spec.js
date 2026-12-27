@@ -36,7 +36,7 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     expect((await client.ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-code", version: "1" } })).result.serverInfo.name).toBe("supersuit");
     // Link off: only the status tool, and it says how to connect
     let list = (await client.ask("tools/list")).result.tools.map(t => t.name);
-    expect(list).toEqual(["supersuit_status", "supersuit_version", "update_supersuit"]);   // the version tools need no tab (#1484)
+    expect(list).toEqual(["supersuit_status", "supersuit_version", "supersuit_problems", "update_supersuit"]);   // the version tools need no tab (#1484)
     expect((await client.ask("tools/call", { name: "supersuit_status", arguments: {} })).result.content[0].text).toMatch(/no tab is connected/);
 
     // The person turns the link on in the Claude Code dialog (Settings menu); the app bar then shows it's on

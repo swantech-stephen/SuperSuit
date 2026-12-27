@@ -24,6 +24,18 @@ jobs:
       - run: npm test
         env:
           TZ: America/Los_Angeles
+  # Update in place (#1484) starts the server again by exit code, and Windows treats processes and signals
+  # differently: the restart test runs there too (#1489). Only that file, so the job stays short.
+  restart-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node --test test/app-update.test.js
   # The browser tests run one file at a time (workers: 1), so they are split across parallel jobs to keep
   # each one well under its time limit as the suite grows. Add a shard here if a job gets near 30 minutes.
   e2e:

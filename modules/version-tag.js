@@ -34,7 +34,7 @@ window.renderVersionTag = function renderVersionTag() {
   const state = AppVersion.state(info, versionState.loaded);
   tag.textContent = AppVersion.label(info) + (AppVersion.SHORT[state] ? ` · ${AppVersion.SHORT[state]}` : "");
   tag.classList.toggle("is-warn", state !== "current");
-  tag.title = AppVersion.WORDS[state] || "The version of SuperSuit that is running";
+  if (!tag.classList.contains("has-problems")) tag.title = AppVersion.WORDS[state] || "The version of SuperSuit that is running";
   tag.dataset.state = state;
 };
 
@@ -81,6 +81,7 @@ window.updateApp = async function updateApp(want = {}) {
 window.openVersionTag = async function openVersionTag() {
   const info = await checkVersionTag() || versionState.info;
   if (!info) return;
+  const problems = await loadProblems();
   const e = esc;
   const draw = (i, note = "") => {
     const state = AppVersion.state(i, versionState.loaded);
@@ -102,9 +103,11 @@ window.openVersionTag = async function openVersionTag() {
   actions.push({ label: "Reload this page", value: "reload", ...(actions.length ? {} : state === "reload" ? { variant: "primary" } : {}) });
   if (can && info.git) actions.push({ label: "Check for updates", value: "check" });
   actions.push({ label: "What changed", value: "changes" });
+  actions.push({ label: problems.length ? `Problems (${problems.length})` : "Problems", value: "problems" });
   actions.push({ label: "Close", value: "close" });
   const choice = await openDialog({ title: "SuperSuit version", content: wrap, actions });
   if (choice === "changes") return openWhatsNew();
+  if (choice === "problems") return openProblems();
   if (choice === "reload") return reloadForNewVersion(true);
   if (choice === "update") return updateApp({ pull: info.behind > 0 });
   if (choice === "check") {

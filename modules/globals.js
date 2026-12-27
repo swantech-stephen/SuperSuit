@@ -273,6 +273,8 @@ window.screenDialect = "court";   // "records" on a matter that isn't a lawsuit:
 // to the person's other services.
 // The version tag (#1484): what the server said when this page opened, and what it says now
 window.versionState = { loaded: null, info: null, updating: false, told: false, changelog: null, changes: [] };
+// The problems log (#1486): what this page has still to send, the list last read, and when the page opened
+window.problemsState = { waiting: [], timer: 0, list: [], openedAt: Date.now() };
 // The inbox folder (#1481): what the server last said is in it, and whether files are being added now
 window.inboxFolderState = { info: null, adding: false };
 window.connectorState = { list: [], tools: [], problems: [], loaded: false, lastRun: null };
