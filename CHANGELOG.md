@@ -9,6 +9,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ### New
 
 - **Inbox folder.** Point your scanner, or your downloads, at a folder on the computer and SuperSuit offers its new files under the drop zone: **Add them** puts each through the usual upload and moves it to the folder's **Added** folder. Nothing is deleted, a scan still being written waits, and you can tick **Add new files by themselves**. Set it up from the Documents panel; it works on the computer SuperSuit runs on, with no network. The assistant can look in the folder and add what is there.
+- **Open a backup from the start screen.** An empty matter's start screen now offers **Open a backup**, for bringing in a matter you keep in SuperSuit on another computer or in a browser (File → Download full backup there).
 - **A draft carries the proof for its figures.** A letter drafted from a window whose amounts or dates have a page pinned shows those pages above the paper, each one click away, and **List them as enclosures** writes them at the end of the letter.
 
 - **A pinned page asks to be checked when the number changes.** If you change an amount or date after pinning its page, the box shows what it said when it was pinned and asks you to check; pin it again once you've looked.
@@ -59,6 +60,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+
+- **A renamed backup still opens.** A full backup whose name no longer ends in `.zip` was read as a case file and refused. It is now told by its contents.
 
 - **Desktop app, first run.** The installed app opened on the page that offers the demo and the download. It now opens on sign-in, and on a fresh install that page starts on **create the account for this computer** and says what the first account is.
 

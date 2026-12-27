@@ -38,3 +38,22 @@ test("a full backup holds the case and the original files, and restoring it re-l
   expect(Buffer.from(bytes).equals(fs.readFileSync(fixture("notes.txt")))).toBe(true);
   await expect(page.locator(".toast, .notify, [role=status]").filter({ hasText: /Loaded "backup\.opencase\.zip"/ }).first()).toBeVisible();
 });
+
+// Moving a matter to another computer (or into the desktop app): the empty start screen offers to open a backup
+test("the empty start screen opens a backup made somewhere else", async ({ page }) => {
+  await openApp(page);
+  await page.setInputFiles("#fileInput", [fixture("notes.txt")]);
+  await expect(page.locator("#documentList .exhibit-card")).toHaveCount(1);
+  await page.evaluate(() => { caseData.caseInfo.caseNumber = "24-CV-0101"; saveCaseState(); });
+  const [download] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => exportCaseBackup())]);
+  const zip = await download.path();
+  await page.evaluate(() => { startEmptyCase(); normalizeCaseData(); renderAll(); });
+  await expect(page.locator("#gettingStarted")).toBeVisible();
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#startFromBackupBtn").click()]);
+  await chooser.setFiles(zip);
+  // the downloaded file has no .zip name here: it is told by its first bytes
+  await page.locator(".app-dialog button", { hasText: "Restore" }).click();
+  await expect(page.locator("#documentList .exhibit-card")).toHaveCount(1);
+  expect(await page.evaluate(() => caseData.caseInfo.caseNumber)).toBe("24-CV-0101");
+  await expect(page.locator("#gettingStarted")).toBeHidden();
+});

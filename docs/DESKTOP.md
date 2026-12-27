@@ -18,7 +18,7 @@ You can change this later under **File → AI model…**. **File → Open data f
 ## Download
 
 Get the installer for your system from the [releases page](https://github.com/swantech-stephen/SuperSuit/releases):
-`.exe` for Windows, `.dmg` for macOS, `.AppImage` for Linux. If no release is listed yet, build it yourself (below) or
+`.exe` for Windows, `.dmg` for macOS (Apple silicon), `.AppImage` for Linux. If no release is listed yet, build it yourself (below) or
 run the server with `npm install` and `npm run start`.
 
 ## Updates
@@ -43,6 +43,12 @@ npm run dist
 
 `fetch-runner.js` downloads the latest llama.cpp release for your system into `desktop/runner`. Without it the
 app still builds, and the setup screen offers only LM Studio. `npm start` runs the app without packaging it.
+
+## Bringing in a matter you already have
+
+The desktop app keeps its own data, apart from a SuperSuit you ran in a browser or on another computer. To move a
+matter: there, **File → Download full backup** (the case and its original files in one `.zip`); in the desktop app,
+**Open a backup** on the start screen, or **File → Import case file or restore a backup**.
 
 ## Checking a first run
 
