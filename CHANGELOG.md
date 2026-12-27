@@ -11,6 +11,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Keep a connector's answer in the case.** After you run a connector's tool in Settings → Connectors (a mail search, a records lookup), **Keep this in the case** adds the answer to your documents, headed with where it came from, what was asked and the day. The assistant can do it too in Agent mode, from a connector's read-only tools only.
 
 - **Connectors you sign in to.** A connector that asks for a sign-in instead of a key (most hosted mail, drive and calendar services) now shows **Sign in** in Settings → Connectors. The service's own sign-in page opens in a new tab, you are sent back, and its tools are there. SuperSuit never sees your password; the sign-in is kept encrypted, renewed by itself, and forgotten with **Sign out**.
+- **The recovery diary, letters and calls, and inspections write to Testify too.** What you write in the Recovery diary (what you couldn't do, who helped, anything else), **What was said or agreed** in Correspondence, and **What you saw and measured** after an inspection is also kept as a Testify note: one per day, call or visit, dated that day, and changed when you change the box. The window still keeps its own copy.
+
 - **Packs can follow where the case is.** In Case → More → Packs, a lawsuit can tick **Hide what the case hasn't reached yet**: the Trial and After judgment tools stay out of the menus (and out of the AI's tools) until there is a trial or pretrial date on the calendar, a judgment or verdict, or one of those tools is already in use. When one comes on by itself you are told once, with where to turn it back off. Off unless you tick it; a pack you switch yourself stays as you set it, and nothing a pack saved is hidden.
 
 - **Undo beside each change an AI app makes.** Settings → Claude Code → Recent calls now has **Undo** next to every call that changed the case. It puts the case back as it was before that change (later changes go back with it), and the version you leave stays in History.
@@ -46,6 +48,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+
+- **Evening dates, the last places.** A comment in the deadline digest, a public-records finding handed to the AI and a document's custody line in the mock trial are dated the day it was where you are, not the next day (from late afternoon on in US time zones).
 
 - **Evening dates.** In US time zones, from late afternoon on, several tools took tomorrow as today: the countdowns and "has passed" warnings in fourteen everyday-dispute tools, the parenting plan and Enforce an order, the month and year reviews, the day shown beside a statement, and a backup's file name. They now use the day where you are.
 - **Location history** showed each visit's day and time on the UTC clock, so an evening visit read as the next day. Visits now show on this computer's clock; a time the export wrote with its own offset is kept as written.

@@ -46,13 +46,24 @@ app still builds, and the setup screen offers only LM Studio. `npm start` runs t
 
 ## Releasing
 
+**From the browser, no git needed.** On GitHub: **Actions** → **Desktop app** → **Run workflow**, type the version
+(like `1.2.0`) and press **Run workflow**. It builds all three systems (about 20 minutes) and puts the installers,
+plus the `latest*.yml` files updates read, in a **draft** release named for that version. Its notes are the
+changelog's entry for the version, or what is under **Unreleased** when the version has no entry yet. Then open the
+draft under **Releases**, read it over and press **Publish release**: publishing makes the tag, and the installers are
+at `releases/latest` for anyone to download. Leave the version empty for a test build; its installers are attached to
+the run and nothing is released.
+
+**From a tag.**
+
 1. Write the version's entry in `CHANGELOG.md` (`## 1.2.0`). `npm run changelog` lists what was merged since the
    last release as a starting draft; rewrite it by what a user would notice.
 2. Push a tag such as `v1.2.0`. The workflow sets that version, builds all three systems and uploads the
-   installers, plus the `latest*.yml` files updates read, to a **draft** release. The changelog entry becomes the
-   release's notes and what the app shows before updating; the workflow stops at once if the entry is missing.
-   Unsigned builds add a line on how to open the installer.
+   installers to a **draft** release as above. The changelog entry becomes the release's notes and what the app
+   shows before updating; the workflow stops at once if the entry is missing.
 3. Open the draft under Releases, read it over and publish it.
+
+Unsigned builds add a line to the notes on how to open the installer.
 
 ## Signing
 

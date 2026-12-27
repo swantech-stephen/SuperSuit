@@ -15,6 +15,7 @@
   const isNode = typeof module === "object" && module.exports;
   const contra = () => (isNode ? require("./contradictions") : self.Contradictions);
   const docs = () => (isNode ? require("./case-documents") : self.CaseDocs);
+  const localDay = v => (isNode ? require("./date-input") : self.DateInput).localDay(v);
   const str = v => (v == null ? "" : String(v));
   const clip = (v, n) => { const s = str(v).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
   const norm = s => str(s).toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
@@ -40,7 +41,7 @@
       const ex = r.exhibit && exhibits.find(e => e.id === r.exhibit);
       const page = ex && ex.pages && ex.pages[0];
       const captured = page ? clip(page.rawText || page.textExtract || "", 1500) : "";
-      return { cite: `Finding ${i + 1}`, id: r.id, text: [r.title, r.summary, r.source && `(source: ${r.source}${r.at ? `, found ${str(r.at).slice(0, 10)}` : ""})`, captured && `Captured page: ${captured}`].filter(Boolean).join(" ") };
+      return { cite: `Finding ${i + 1}`, id: r.id, text: [r.title, r.summary, r.source && `(source: ${r.source}${r.at ? `, found ${localDay(r.at)}` : ""})`, captured && `Captured page: ${captured}`].filter(Boolean).join(" ") };
     });
   }
 

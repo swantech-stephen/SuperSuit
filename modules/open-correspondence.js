@@ -37,7 +37,7 @@ window.openCorrespondence = async function openCorrespondence() {
           <label>With <input class="field-input" name="with" value="${esc(e.with || "")}" placeholder="Opposing counsel's name"></label>
         </div>
         <label>Topic <input class="field-input" name="topic" value="${esc(e.topic || "")}" placeholder="For example: deficient responses to our RFPs"></label>
-        <label>What was said or agreed <textarea class="field-input" name="summary" rows="2">${esc(e.summary || "")}</textarea></label>
+        <label>What was said or agreed <textarea class="field-input" name="summary" rows="2" data-testify="What was said or agreed" data-testify-key="date,with">${esc(e.summary || "")}</textarea></label>
         ${reqs.length ? `<fieldset class="corr-requests"><legend>Requests it concerns</legend>
           ${reqs.map(r => `<label title="${esc(r.text)}"><input type="checkbox" name="req" value="${esc(r.key)}"${(e.requests || []).includes(r.key) ? " checked" : ""}> ${esc(r.label)}</label>`).join("")}
         </fieldset>` : ""}
