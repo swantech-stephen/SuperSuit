@@ -130,7 +130,9 @@ window.openDeficiencies = async function openDeficiencies() {
     if (b.dataset.act === "dismiss") { Deficiencies.dismiss(caseData, li.dataset.key); saveCaseState(); renderDeficiencies(); }
     if (b.dataset.act === "ai") {
       const out = await reviewDeficienciesWithAI();
-      notify(out.rated ? `The AI suggested ratings for ${out.suggested} of ${out.rated} responses${out.failed ? ` (${out.failed} failed)` : ""}. Accept or dismiss each one.` : "Every response is already rated.", out.failed ? "error" : "success");
+      // nothing came back at all: say so plainly, with nothing to accept
+      if (out.rated && !out.suggested) notify(`The AI couldn't rate any of the ${out.rated} response${out.rated === 1 ? "" : "s"}. Check the AI connection in Settings, or set each rating yourself in its list.`, "error");
+      else notify(out.rated ? `The AI suggested ratings for ${out.suggested} of ${out.rated} responses${out.failed ? ` (${out.failed} failed)` : ""}. Accept or dismiss each one.` : "Every response is already rated.", out.failed ? "error" : "success");
     }
     if (b.dataset.act === "sig-resolve" || b.dataset.act === "sig-reopen") {
       TheirSignatures.setResolved(caseData, b.closest("[data-sig]").dataset.sig, b.dataset.act === "sig-resolve");
