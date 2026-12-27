@@ -73,3 +73,38 @@ test("after an update the tag's window offers Go back a version, and asks first 
   await expect.poll(() => sent.length).toBe(2);
   expect(sent[1]).toEqual({ pull: true });
 });
+
+test("after an update the page says what changed; a plain reload says nothing (#1487)", async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator("#versionTag")).toHaveAttribute("data-state", "current");
+  await page.waitForFunction(() => !!localStorage.getItem("supersuit:whats-new"));
+  await expect(page.locator("#updatedLine")).toHaveCount(0);            // the first time: nothing is "new"
+
+  await page.reload();
+  await page.waitForFunction(() => window.caseStateLoaded === true && versionState.changelog);
+  await expect(page.locator("#updatedLine")).toHaveCount(0);            // the same code
+
+  // as if the page was last open on an earlier commit that had all but the two newest entries
+  const titles = await page.evaluate(() => {
+    const kept = JSON.parse(localStorage.getItem("supersuit:whats-new"));
+    localStorage.setItem("supersuit:whats-new", JSON.stringify({ ...kept, commit: "0000000", seen: kept.seen.slice(2) }));
+    return versionState.changelog.slice(0, 2).map(e => e.title);
+  });
+  await page.reload();
+  const line = page.locator("#updatedLine");
+  await expect(line).toContainText(/Updated to v\d+\.\d+\.\d+/);
+  await line.getByRole("button", { name: "What changed (2)" }).click();
+  const win = page.locator("dialog.app-dialog", { hasText: "What changed" });
+  await expect(win).toContainText("New since this page was last open:");
+  for (const t of titles) await expect(win).toContainText(t);
+  await expect(win.locator("li")).toHaveCount(2);
+  await win.getByRole("button", { name: "Close" }).click();
+
+  // from the tag, any time
+  await page.reload();
+  await page.waitForFunction(() => window.caseStateLoaded === true && versionState.changelog);
+  await expect(page.locator("#updatedLine")).toHaveCount(0);
+  await page.locator("#versionTag").click();
+  await page.locator("dialog.app-dialog", { hasText: "SuperSuit version" }).getByRole("button", { name: "What changed" }).click();
+  await expect(page.locator("dialog.app-dialog", { hasText: "The newest changes:" }).locator("li")).toHaveCount(8);
+});

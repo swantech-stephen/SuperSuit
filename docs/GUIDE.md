@@ -156,6 +156,8 @@ The small tag at the top (`v1.2.0 · 54c9e71`) is the version and commit that is
 returns to the version from before the last update and says so in the window. Your matters aren't touched, and
 nothing is deleted: **Update now** brings the newest back. If an update is refused because files in SuperSuit's
 folder were changed on this computer, the message names them.
+After an update, a line at the bottom says which version the page is now on, with **What changed**: the changelog's
+entries that are new since the page was last open. The tag's window has **What changed** at any time.
 
 Nobody signs in again: a copy started without `JWT_SECRET` keeps its login secret in `data/jwt-secret`. The server
 restarts by itself when it was started with `npm run start`; started another way it tells you to restart it. A page
