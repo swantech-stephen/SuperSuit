@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **A pinned page asks to be checked when the number changes.** If you change an amount or date after pinning its page, the box shows what it said when it was pinned and asks you to check; pin it again once you've looked.
+
 - **Pin the page a number came from.** In any window, an amount or a date box offers **Pin its page** while you are in it. Pick the document and page (the receipt, the statement, the letter) and the box shows it from then on, like `Exhibit 3, Pg 1`; click it to open the page, change it or unpin. The assistant can list and set the same pins.
 
 - **Trial incidents are kept in Testify.** What the jury saw or heard, logged under Ask for a mistrial, and a violation of the witness rule each become a Testify note when you log them.

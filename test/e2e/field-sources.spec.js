@@ -37,6 +37,17 @@ test("pin an amount to its page: the chip offers, pins, survives a redraw, unpin
   await win.getByLabel("Flight number").focus();
   await expect(win.locator(".fs-chip")).toHaveCount(1);
   await expect(win.locator(".fs-chip.fs-pinned")).toHaveAttribute("data-words", "Exhibit 1, Pg 1");
+  // a new amount in a pinned box: the chip asks you to check the page, and pinning again clears it
+  await fare.fill("431.50");
+  await win.getByLabel("Flight number").focus();
+  await expect(win.locator(".fs-chip.fs-stale")).toHaveAttribute("data-words", "Exhibit 1, Pg 1 (was 412.00: check)");
+  await win.locator(".fs-chip.fs-stale").click();
+  const recheck = page.locator("dialog.app-dialog", { hasText: "Where this came from" });
+  await expect(recheck).toContainText("This was pinned when the box said 412.00");
+  await recheck.getByRole("button", { name: "Cancel" }).click();
+  await fare.fill("412.00");
+  await win.getByLabel("Flight number").focus();
+  await expect(win.locator(".fs-chip.fs-stale")).toHaveCount(0);
   // the agent: lists it in Ask mode, can't change it there, pins a date in Agent mode
   const call = (mode, args) => page.evaluate(async ([mode, args]) => {
     const run = ChatAgent.createRun(mode, { ...agentLimits() });

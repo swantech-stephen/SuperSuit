@@ -23,11 +23,13 @@ window.drawFieldSourceChip = function drawFieldSourceChip(el, offer = false) {
   if (!key || (!pin && !offer)) { if (next && !next.matches(":focus")) next.remove(); return; }
   const chip = next || document.createElement("button");
   chip.type = "button";
-  chip.className = `fs-chip${pin ? " fs-pinned" : ""}`;
+  // The box held another value when the page was pinned: ask the person to look again
+  const stale = FieldSources.stale(pin, el.value);
+  chip.className = `fs-chip${pin ? " fs-pinned" : ""}${stale ? " fs-stale" : ""}`;
   chip.dataset.fsKey = key;
   // The chip sits beside its box, often inside the box's label. Its words are drawn by the stylesheet from
   // data-words and it has no aria-label or title, so looking a box up by its label's words finds the box alone.
-  chip.dataset.words = pin ? FieldSources.cite(pin) : "Pin its page";
+  chip.dataset.words = pin ? `${FieldSources.cite(pin)}${stale ? ` (was ${pin.value}: check)` : ""}` : "Pin its page";
   if (!next) el.after(chip);
 };
 
@@ -55,6 +57,7 @@ window.pinFieldSource = async function pinFieldSource(key, value = "") {
   wrap.className = "fs-pick";
   wrap.innerHTML = `
     <p class="field-hint">Which page shows <strong>${e(key)}</strong>${value ? ` (${e(value)})` : ""}?</p>
+    ${FieldSources.stale(pin, value) ? `<p class="fs-pick-stale">This was pinned when the box said ${e(pin.value)}. If the page still shows ${e(value)}, pin it again.</p>` : ""}
     <label>Document <select class="field-input" name="ref">${docs.map(d => `<option value="${e(d.ref)}"${pin && pin.ref === d.ref ? " selected" : ""}>${e(d.ref)}${d.title ? `: ${e(String(d.title).slice(0, 60))}` : d.file ? `: ${e(String(d.file).slice(0, 60))}` : ""}</option>`).join("")}</select></label>
     <label>Page <input class="field-input" name="page" inputmode="numeric" data-source="off" value="${pin && pin.page ? pin.page : 1}"></label>
     <p class="fs-pick-msg" aria-live="polite"></p>`;

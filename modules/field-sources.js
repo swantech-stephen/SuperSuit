@@ -28,6 +28,11 @@
     store(caseData)[str(k)] = pin;
     return { pin };
   }
+  /** A pin made for one value, on a box that now holds another: the page may no longer support it */
+  function stale(pin, value) {
+    const norm = v => str(v).replace(/[$,\s]/g, "").replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+    return !!(pin && pin.value && str(value) && norm(pin.value) !== norm(value));
+  }
   function remove(caseData, k) {
     if (!get(caseData, k)) return false;
     delete caseData.fieldSources[k];
@@ -38,5 +43,5 @@
     return Object.entries((caseData && caseData.fieldSources) || {}).filter(([, p]) => p && p.ref).map(([field, p]) => ({ field, source: cite(p), ...(p.value ? { value: p.value } : {}) }));
   }
 
-  return { key, cite, get, set, remove, list };
+  return { key, cite, get, set, remove, list, stale };
 });

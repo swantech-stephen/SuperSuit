@@ -19,3 +19,5 @@ dialog.app-dialog .fs-chip:hover, dialog.app-dialog .fs-chip:focus-visible { bor
 .fs-pick { display: grid; gap: 10px; min-width: min(420px, 80vw); }
 .fs-pick label { display: grid; gap: 4px; }
 dialog.app-dialog .fs-chip::after { content: attr(data-words); }
+dialog.app-dialog .fs-chip.fs-stale { border-color: var(--warning); color: var(--warning); }
+.fs-pick-stale { color: var(--warning); }
