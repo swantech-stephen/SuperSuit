@@ -8,6 +8,14 @@ window.packFnOf = function packFnOf(btn) {
 window.applyPacks = function applyPacks() {
   if (!window.Packs) return;
   const key = Packs.PACKS.map(p => (Packs.isOn(window.caseData, p.id) ? "1" : "0")).join("");
+  // A pack that came on because the case got there (#1437) is said once, with where to turn it back off
+  if (window.caseData && Packs.followsStage(caseData)) {
+    const came = Packs.cameOn(caseData);
+    if (came.length) {
+      saveCaseState();
+      came.forEach(p => notify(`${p.why}, so the ${p.label} tools are now in the menus. To hide them again: Case → More → Packs.`, "info"));
+    }
+  }
   if (document.body.dataset.packs === key) return;
   document.body.dataset.packs = key;
   document.querySelectorAll("#workspace details.menu .menu-item[onclick], #situationLibrary .slib-item[onclick]").forEach(btn => {
@@ -50,6 +58,16 @@ window.openFromOffPack = async function openFromOffPack(btn) {
   return true;
 };
 
+/** Keeps the Trial and After judgment tools out of the menus until the case gets there, or stops doing so */
+window.setPacksFollowStage = function setPacksFollowStage(on) {
+  const out = Packs.setFollowStage(caseData, on);
+  // a pack already reached when this is turned on was showing before: nothing new to announce
+  if (on) Packs.cameOn(caseData);
+  saveCaseState();
+  applyPacks();
+  return out;
+};
+
 window.openPacks = async function openPacks() {
   const wrap = document.createElement("div");
   wrap.className = "packs";
@@ -60,11 +78,13 @@ window.openPacks = async function openPacks() {
         <li class="packs-item${p.on ? " is-on" : ""}">
           <label class="packs-switch"><input type="checkbox" data-pack="${esc(p.id)}"${p.on ? " checked" : ""}> <strong>${esc(p.label)}</strong></label>
           <p class="packs-detail">${esc(p.detail)}</p>
-          <p class="packs-meta">${p.windows} tool${p.windows === 1 ? "" : "s"} in the menus, ${p.tools} for the AI${p.chosen ? "" : p.on ? " · on for this kind of matter, or because it is in use" : " · off until you turn it on"}</p>
+          <p class="packs-meta">${p.windows} tool${p.windows === 1 ? "" : "s"} in the menus, ${p.tools} for the AI${p.chosen ? "" : p.waiting ? " · comes on by itself when the case gets there" : p.on ? " · on for this kind of matter, or because it is in use" : " · off until you turn it on"}</p>
         </li>`).join("")}</ul>
+      ${MatterType.of(caseData) === "lawsuit" ? `<label class="packs-switch packs-stage"><input type="checkbox" id="packsByStage"${Packs.followsStage(caseData) ? " checked" : ""}> <span><strong>Hide what the case hasn't reached yet</strong>: keep the Trial and After judgment tools out of the menus until there is a trial date, a judgment or a verdict. They come on by themselves then, and you are told. A pack you switch yourself stays as you set it.</span></label>` : ""}
       <p class="field-hint">Looking for something that isn't in a menu? Press Ctrl+K and type its name: tools in a pack that is off are listed there, with a button to turn the pack on.</p>`;
   };
   wrap.addEventListener("change", ev => {
+    if (ev.target.id === "packsByStage") { setPacksFollowStage(ev.target.checked); draw(); wrap.querySelector("#packsByStage")?.focus(); return; }
     const box = ev.target.closest("[data-pack]");
     if (!box) return;
     setPack(box.dataset.pack, box.checked);

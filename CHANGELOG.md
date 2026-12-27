@@ -9,6 +9,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ### New
 
 - **Connectors you sign in to.** A connector that asks for a sign-in instead of a key (most hosted mail, drive and calendar services) now shows **Sign in** in Settings → Connectors. The service's own sign-in page opens in a new tab, you are sent back, and its tools are there. SuperSuit never sees your password; the sign-in is kept encrypted, renewed by itself, and forgotten with **Sign out**.
+- **Packs can follow where the case is.** In Case → More → Packs, a lawsuit can tick **Hide what the case hasn't reached yet**: the Trial and After judgment tools stay out of the menus (and out of the AI's tools) until there is a trial or pretrial date on the calendar, a judgment or verdict, or one of those tools is already in use. When one comes on by itself you are told once, with where to turn it back off. Off unless you tick it; a pack you switch yourself stays as you set it, and nothing a pack saved is hidden.
 
 - **Undo beside each change an AI app makes.** Settings → Claude Code → Recent calls now has **Undo** next to every call that changed the case. It puts the case back as it was before that change (later changes go back with it), and the version you leave stays in History.
 
