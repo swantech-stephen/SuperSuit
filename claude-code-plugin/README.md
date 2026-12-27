@@ -38,6 +38,8 @@ The script works with any MCP host. With changes allowed SuperSuit offers severa
 - `/supersuit:find-responses [which]`: find the other side's responses to our requests (left as suggestions in SuperSuit)
 - `/supersuit:next-steps`: what to do next, most pressing first
 
+SuperSuit's own skills (the buttons in its chat: Check deadlines, What's next?, Compare two versions and the rest) are offered as prompts too, so they show up as slash commands in Claude Code (`/mcp__supersuit__whats-next`) and as prompt choices in other apps. Only the ones this matter can use are listed: a pack of tools that is off, or a skill that changes the case while the link is read-only, is left out.
+
 Type `@` in Claude Code to attach a case document (or one page of it) by name; it is read from the open case.
 
 You can also just ask in your own words; the plugin's skill tells Claude Code how to work a case.

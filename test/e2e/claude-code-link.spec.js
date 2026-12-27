@@ -51,6 +51,13 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     expect(list).not.toContain("add_timeline_event");
     const overview = await client.ask("tools/call", { name: "get_case_overview", arguments: {} });
     expect(overview.result.content[0].text).toContain("Harbor Storage LLC");
+    // Skills as prompts (#1443): read-only, so a skill that changes the case isn't offered; a pack that is off isn't either
+    let prompts = (await client.ask("prompts/list")).result.prompts;
+    expect(prompts.map(p => p.name)).toContain("whats-next");
+    expect(prompts.map(p => p.name)).not.toContain("packs");
+    expect(prompts.map(p => p.name)).not.toContain("funeral-home");
+    const next = await client.ask("prompts/get", { name: "whats-next", arguments: {} });
+    expect(next.result.messages[0].content.text).toBe(await page.evaluate(() => AgentSkills.list().find(s => s.id === "whats-next").prompt));
     // Documents as resources (#618): the list, one page, and the whole document
     const resources = (await client.ask("resources/list")).result.resources;
     const lease = resources.find(r => r.name === "Exhibit 1");
@@ -72,6 +79,7 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     // Changes allowed: the edit goes through the tab and into History
     await page.locator("#claudeCodeEdits").check();
     await expect.poll(async () => (await client.ask("tools/list")).result.tools.map(t => t.name)).toContain("add_timeline_event");
+    await expect.poll(async () => (await client.ask("prompts/list")).result.prompts.map(p => p.name)).toContain("packs");
     const added = await client.ask("tools/call", { name: "add_timeline_event", arguments: { date: "Mar 3, 2026", event: "The unit was emptied without notice." } });
     expect(added.result.isError).toBeFalsy();
     await expect.poll(() => page.evaluate(() => caseData.timeline.some(e => /emptied without notice/.test(e.event)))).toBe(true);

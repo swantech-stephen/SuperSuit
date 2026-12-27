@@ -28,6 +28,14 @@ window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.al
   return out;
 };
 
+/** The prompts Claude Code is offered (#1443): the chat's skills whose tools are all offered now, so a pack that is
+ *  off, or a skill that changes the case while the link is read-only, isn't listed */
+window.claudeCodePrompts = function claudeCodePrompts(tools = claudeCodeTools()) {
+  const have = new Set(tools.map(t => t.name));
+  return AgentSkills.list().filter(s => s.prompt && (s.tools || []).length && s.tools.every(t => have.has(t)))
+    .map(s => ({ name: s.id, title: s.label, description: s.description || "", text: s.prompt }));
+};
+
 /** Nothing a person entered: "", 0, false, and lists or objects of only those */
 function claudeEmpty(v) {
   if (v == null || v === "" || v === 0 || v === false) return true;
@@ -96,7 +104,7 @@ function claudeSaveSettings() {
 
 async function claudeHello() {
   const r = await fetch("/api/bridge/hello", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tools: claudeCodeTools(), caseTitle: ((document.getElementById("matterTitle") || {}).firstChild || {}).textContent || "", allowEdits: claudeCodeLink.allowEdits }) });
+    body: JSON.stringify({ tools: claudeCodeTools(), prompts: claudeCodePrompts(), caseTitle: ((document.getElementById("matterTitle") || {}).firstChild || {}).textContent || "", allowEdits: claudeCodeLink.allowEdits }) });
   if (!r.ok) throw new Error(r.status === 401 ? "Sign in to SuperSuit to use the Claude Code link." : `SuperSuit server error ${r.status}`);
 }
 

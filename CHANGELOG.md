@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **SuperSuit's skills in your AI app.** The chat's skills (Check deadlines, What's next?, Compare two versions and the rest) are offered through the link as prompts: slash commands in Claude Code, prompt choices in other apps. A blank in a skill's words, such as the name of a document, is something the app asks you for. Only skills this matter can use are listed.
+
 - **Connect any AI app by address.** SuperSuit now answers MCP at `/mcp` on its own address, so Cursor, Claude Desktop, VS Code, LM Studio, Gemini CLI, Codex and anything else that speaks MCP can work on the open matter with the link token, with nothing to install. **Settings → Claude Code → Another AI app** gives the text to paste for each one. The same switches apply: off, read only, or allowed to change the case, with every change in History.
 
 - **Documents as a list, a grid or pages.** The documents panel can show one line per document, a tile with each document's first page, or a tile for every page, in three sizes, and can be made wider. A document's name opens its full card in place.
