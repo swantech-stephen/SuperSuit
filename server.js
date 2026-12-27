@@ -3021,6 +3021,8 @@ require('./modules/mcp-connectors-server').create({
     set: (userId, list) => dbRun(`INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [`connectors:${userId}`, encryptAiKeys(userId, { list })])
   }
 }).mount(app, { requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
+// The inbox folder (#1481): a folder on this computer whose new files the workspace offers to the matter
+require('./modules/inbox-folder-server').mount(app, { db, dbRun, dbGet, requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 // Claude Desktop installs the link from an extension file with a double-click (#1453): the manifest and the plugin's script
 app.get('/api/bridge/claude-desktop.mcpb', requireAuth, (req, res) => {
   const file = require('./modules/desktop-extension').build({ version: require('./package.json').version, url: `http://localhost:${PORT}` });
