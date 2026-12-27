@@ -28,6 +28,13 @@
     store(caseData)[str(k)] = pin;
     return { pin };
   }
+  /** The pins of one window, for a draft made from it: [{ key, label, source, value }] */
+  function forWindow(caseData, title) {
+    const head = `${str(title)}: `;
+    if (!str(title)) return [];
+    return Object.entries((caseData && caseData.fieldSources) || {}).filter(([k, p]) => p && p.ref && k.startsWith(head))
+      .map(([k, p]) => ({ key: k, label: k.slice(head.length), source: cite(p), ...(p.value ? { value: p.value } : {}) }));
+  }
   /** A pin made for one value, on a box that now holds another: the page may no longer support it */
   function stale(pin, value) {
     const norm = v => str(v).replace(/[$,\s]/g, "").replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
@@ -43,5 +50,5 @@
     return Object.entries((caseData && caseData.fieldSources) || {}).filter(([, p]) => p && p.ref).map(([field, p]) => ({ field, source: cite(p), ...(p.value ? { value: p.value } : {}) }));
   }
 
-  return { key, cite, get, set, remove, list, stale };
+  return { key, cite, get, set, remove, list, stale, forWindow };
 });

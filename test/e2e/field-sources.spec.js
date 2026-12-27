@@ -65,3 +65,32 @@ test("pin an amount to its page: the chip offers, pins, survives a redraw, unpin
   await expect(win.locator(".fs-chip.fs-pinned")).toHaveCount(1);
   expect(await page.evaluate(() => FieldSources.list(caseData).map(p => p.field))).toEqual([dateKey]);
 });
+
+// #1477: a letter drafted from a window with pins keeps them, and can list them as its enclosures
+test("a draft made from a window carries its pinned pages and can list them as enclosures", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(async () => {
+    startEmptyCase(); normalizeCaseData(); renderAll(); setPack("disputes", true);
+    await handleFiles([new File(["E-ticket receipt\nFare paid: $412.00"], "receipt.txt", { type: "text/plain" })], "exhibits");
+    saveCaseState(); openAirlineRefund();
+  });
+  const win = page.locator("dialog.app-dialog", { hasText: "Fare paid" }).first();
+  await win.getByLabel("Airline", { exact: true }).fill("Coastal Air");
+  await win.getByLabel("Fare paid").fill("412.00");
+  await win.getByLabel("Flight number").focus();
+  await page.evaluate(() => { const t = document.querySelector("dialog.app-dialog[open] .app-dialog-title").textContent; FieldSources.set(caseData, FieldSources.key(t, "Fare paid"), { ref: "Exhibit 1", page: 1, value: "412.00" }, DocBrowser.list(caseData)); });
+  await win.getByRole("button", { name: "Draft: ask for the refund" }).click();
+  const strip = page.locator("#pleadingModal #draftSources");
+  await expect(strip).toBeVisible();
+  await expect(strip.locator(".draft-source")).toHaveText(["Fare paid (412.00): Exhibit 1, Pg 1"]);
+  expect(await page.evaluate(() => caseData.drafts[0].sources)).toEqual([{ label: "Fare paid", source: "Exhibit 1, Pg 1", value: "412.00" }]);
+  await strip.getByRole("button", { name: "List them as enclosures" }).click();
+  await expect(page.locator("#pleadingPaper [data-enclosures]")).toContainText("Exhibit 1, Pg 1: Fare paid (412.00)");
+  // once only, and it is saved with the draft
+  await strip.getByRole("button", { name: "List them as enclosures" }).click();
+  await expect(page.locator("#pleadingPaper [data-enclosures]")).toHaveCount(1);
+  expect(await page.evaluate(() => caseData.drafts[0].html)).toContain("Enclosures");
+  // a draft made with no window open has no pins, and shows no strip
+  await page.evaluate(() => { closeDraftEditor(); document.querySelectorAll("dialog.app-dialog[open]").forEach(d => d.close()); createDraft("letter", "Plain letter", "<p>Hello</p>"); });
+  await expect(strip).toBeHidden();
+});
