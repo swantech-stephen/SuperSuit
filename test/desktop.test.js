@@ -67,7 +67,7 @@ test("the desktop app gets every file and folder the server sends from its own f
   const root = path.join(__dirname, "..");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
   // Folders the server makes at run time, or that are optional, aren't part of the app
-  const runtime = new Set(["eval-results", "public", "data"]);
+  const runtime = new Set(["eval-results", "public", "data", "page-libs"]);   // page-libs: made by prepare.js from node_modules
   const used = [...new Set([...server.matchAll(/path\.join\(__dirname, '([^'\/]+)'/g)].map(m => m[1]))].filter(f => !runtime.has(f));
   const copied = new Set([...Prepare.FILES, ...Prepare.DIRS]);
   assert.deepStrictEqual(used.filter(f => !copied.has(f)), []);
@@ -141,4 +141,55 @@ test("unpackCommands names Windows' own tar in full (Git bash's tar reads C: as 
   assert.equal(Runner.unpackCommands("win32", "a.zip", "out", {})[0][0], "C:\\Windows\\System32\\tar.exe");
   assert.deepStrictEqual(Runner.unpackCommands("linux", "/tmp/a.tar.gz", "/out").map(c => c[0]), ["tar", "unzip"]);
   assert.deepStrictEqual(Runner.unpackCommands("darwin", "/tmp/a.zip", "/out")[1], ["unzip", ["-q", "-o", "/tmp/a.zip", "-d", "/out"]]);
+});
+
+// The installer's own copies of the page's libraries (desktop/page-libs.js)
+const PageLibs = require("../desktop/page-libs");
+
+test("every library the pages load from a CDN has a copy in the installer, at the version asked for", () => {
+  const root = path.join(__dirname, "..");
+  const sources = ["opencase.html", ...fs.readdirSync(path.join(root, "modules")).filter(f => f.endsWith(".js")).map(f => path.join("modules", f))];
+  const urls = new Set();
+  for (const f of sources) {
+    for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/https:\/\/(?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\/[^"'`\s)]+/g)) urls.add(m[0]);
+  }
+  assert.ok(urls.size >= 10, "the pages' CDN addresses were found");
+  // An address that ends in a slash is a folder the page adds a file name to: some copy must sit under it
+  const keys = [...Object.keys(PageLibs.LIBS), ...Object.keys(PageLibs.DIRS)];
+  const under = u => keys.some(k => `${u.replace(/\/$/, "")}/`.includes(`/${k.slice(0, k.lastIndexOf("/", k.length - 2) + 1)}`) || `${u.replace(/\/$/, "")}/`.endsWith(`/${k}`));
+  const unknown = [...urls].filter(u => !PageLibs.localPath(u) && !under(u));
+  assert.deepStrictEqual(unknown, []);
+  // the versions pinned for the installer are the ones in the addresses
+  const dev = require("../desktop/package.json");
+  const pinned = { ...dev.dependencies, ...dev.devDependencies };
+  for (const [name, version] of Object.entries(PageLibs.PACKAGES)) {
+    assert.ok([version, `^${version}`].includes(pinned[name]), `${name} is pinned at ${pinned[name]}, the pages ask for ${version}`);
+    const tag = name === "pdfjs-dist" ? "pdf.js/3.11.174/" : name === "mammoth" || name === "idb-keyval" ? `${name}/${version}/` : `${name}@${version}/`;
+    assert.ok([...urls].some(u => `${u}/`.includes(tag)), `a page asks for ${tag}`);
+  }
+});
+
+test("only our libraries on the two CDNs are sent to the local copy", () => {
+  assert.strictEqual(PageLibs.localPath("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"), "pdfjs-dist/build/pdf.worker.min.js");
+  assert.strictEqual(PageLibs.localPath("https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0/tesseract-core-simd-lstm.wasm.js"), "tesseract.js-core/tesseract-core-simd-lstm.wasm.js");
+  assert.strictEqual(PageLibs.localPath("https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz"), "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz");
+  assert.strictEqual(PageLibs.localPath("https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0/..%2F..%2Fpackage.json"), "");
+  assert.strictEqual(PageLibs.localPath("https://cdn.jsdelivr.net/npm/left-pad@1.0.0/index.js"), "");
+  assert.strictEqual(PageLibs.localPath("https://example.com/pdf.js/3.11.174/pdf.min.js"), "");
+  assert.strictEqual(PageLibs.localPath("not a url"), "");
+});
+
+test("copyInto copies the files and refuses another version", () => {
+  const from = fs.mkdtempSync(path.join(os.tmpdir(), "libs-from-")), to = fs.mkdtempSync(path.join(os.tmpdir(), "libs-to-"));
+  const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(from, rel)), { recursive: true }); fs.writeFileSync(path.join(from, rel), text); };
+  assert.throws(() => PageLibs.copyInto(from, to), /isn't installed/);
+  for (const [name, version] of Object.entries(PageLibs.PACKAGES)) write(`${name}/package.json`, JSON.stringify({ version }));
+  for (const rel of Object.values(PageLibs.LIBS)) write(rel, "lib");
+  for (const rel of Object.values(PageLibs.DIRS)) { write(`${rel}one.js`, "x"); write(`${rel}one.js.map`, "map"); }
+  const n = PageLibs.copyInto(from, to);
+  assert.strictEqual(n, Object.keys(PageLibs.LIBS).length + Object.keys(PageLibs.DIRS).length);
+  assert.ok(fs.existsSync(path.join(to, "pdfjs-dist/build/pdf.min.js")));
+  assert.ok(!fs.existsSync(path.join(to, "tesseract.js/dist/one.js.map")));
+  write("mammoth/package.json", JSON.stringify({ version: "9.9.9" }));
+  assert.throws(() => PageLibs.copyInto(from, to), /mammoth is 9\.9\.9/);
 });

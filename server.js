@@ -1421,6 +1421,10 @@ app.use('/styles', express.static(path.join(__dirname, 'styles')));
 app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').sendFile(path.join(__dirname, 'manifest.webmanifest')));
 app.get('/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').type('application/javascript').sendFile(path.join(__dirname, 'sw.js')));
 app.use('/icons', express.static(path.join(__dirname, 'icons')));
+// The desktop app's own copies of the page's libraries (desktop/page-libs.js); the folder exists only in an install
+if (fs.existsSync(path.join(__dirname, 'page-libs'))) {
+  app.use('/page-libs', (req, res, next) => { res.set('Access-Control-Allow-Origin', '*'); next(); }, express.static(path.join(__dirname, 'page-libs'), { maxAge: '30d' }));
+}
 // The landing page's pictures are the README's screenshots (fictional demo cases only)
 app.use('/docs/screenshots', express.static(path.join(__dirname, 'docs', 'screenshots'), { maxAge: '1h' }));
 // No-account demo (issue #56): the workspace with a fictional demo case, linked from the sales page.

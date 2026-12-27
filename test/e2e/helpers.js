@@ -9,25 +9,8 @@ const path = require("path");
 const { test: base, expect } = require("@playwright/test");
 
 const CDN_HOSTS = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
-// URL ending -> file under <E2E_LIB_DIR>/node_modules
-const LOCAL_LIBS = {
-  "pdf.min.js": "pdfjs-dist/build/pdf.min.js",
-  "pdf.worker.min.js": "pdfjs-dist/build/pdf.worker.min.js",
-  "mammoth.browser.min.js": "mammoth/mammoth.browser.min.js",
-  "idb-keyval/6.3.0/umd.js": "idb-keyval/dist/umd.js",
-  "fflate@0.8.2/umd/index.js": "fflate/umd/index.js",
-  "exifr@7.1.3/dist/full.umd.js": "exifr/dist/full.umd.js",
-  "pdf-lib@1.17.1/dist/pdf-lib.min.js": "pdf-lib/dist/pdf-lib.min.js",
-  "qrcode-generator@1.4.4/qrcode.js": "qrcode-generator/qrcode.js",
-  "leaflet@1.9.4/dist/leaflet.js": "leaflet/dist/leaflet.js",
-  "leaflet@1.9.4/dist/leaflet.css": "leaflet/dist/leaflet.css",
-};
-// Folders served whole (tesseract.js loads its worker, core and language data from these)
-const LOCAL_DIRS = {
-  "tesseract.js@7.0.0/dist/": "tesseract.js/dist/",
-  "tesseract.js-core@7.0.0/": "tesseract.js-core/",
-  "@tesseract.js-data/eng@1.0.0/4.0.0_best_int/": "@tesseract.js-data/eng/4.0.0_best_int/"
-};
+// URL ending -> file under <E2E_LIB_DIR>/node_modules: the table the desktop installer copies its libraries by
+const { LIBS: LOCAL_LIBS, DIRS: LOCAL_DIRS } = require("../../desktop/page-libs");
 const TYPES = { ".js": "application/javascript", ".wasm": "application/wasm", ".gz": "application/gzip" };
 const PASSWORD = "e2e-password-123";
 // Errors that say nothing about the app: blocked or missing network resources
