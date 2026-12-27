@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
 document.addEventListener("DOMContentLoaded", () => watchUnlabeledFields());
 document.addEventListener("DOMContentLoaded", () => initFieldSourcePins());
 document.addEventListener("DOMContentLoaded", () => initInboxFolder());
+document.addEventListener("DOMContentLoaded", () => initBackupFolder());
 document.addEventListener("DOMContentLoaded", () => initVersionTag());
 document.addEventListener("DOMContentLoaded", () => loadNetworkState());
 document.addEventListener("DOMContentLoaded", () => { const sel = document.getElementById("chatPlanFirst"); if (sel && typeof planFirstSetting === "function") sel.value = planFirstSetting(); });
