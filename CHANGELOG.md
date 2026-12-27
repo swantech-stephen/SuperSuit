@@ -9,6 +9,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ### New
 
 - **Open a backup from the start screen.** An empty matter's start screen now offers **Open a backup**, for bringing in a matter you keep in SuperSuit on another computer or in a browser (File → Download full backup there).
+- **A draft carries the proof for its figures.** A letter drafted from a window whose amounts or dates have a page pinned shows those pages above the paper, each one click away, and **List them as enclosures** writes them at the end of the letter.
 
 - **A pinned page asks to be checked when the number changes.** If you change an amount or date after pinning its page, the box shows what it said when it was pinned and asks you to check; pin it again once you've looked.
 
