@@ -20,7 +20,14 @@ Work on the case open in [SuperSuit](../README.md) from [Claude Code](https://cl
 
 If SuperSuit runs on another computer, or on a port other than 13641, set `SUPERSUIT_URL` and `SUPERSUIT_TOKEN` before starting Claude Code.
 
-## Other MCP hosts
+## Other AI apps (Cursor, Claude Desktop, VS Code, LM Studio, Gemini CLI, Codex)
+
+Any app that speaks MCP can use the same link, in one of two ways. **Settings → Claude Code → Another AI app** in SuperSuit shows the exact text to paste for each app, with your address and token filled in.
+
+- **By address.** SuperSuit itself answers MCP at `http://localhost:13641/mcp` (streamable HTTP). Give the app that address and the header `Authorization: Bearer <your link token>`. Nothing to install.
+- **As a program the app starts.** `node /path/to/claude-code-plugin/supersuit-mcp.js`, with `SUPERSUIT_URL` and `SUPERSUIT_TOKEN` set (or the token file SuperSuit saved on this computer).
+
+Either way the same two switches in SuperSuit decide what the app may do: nothing with the link off, reading with it on, changes only with **Let Claude Code change the case**.
 
 The script works with any MCP host. With changes allowed SuperSuit offers several hundred tools, which is more than a host that loads every tool into the conversation can hold. Claude Code loads tools as it needs them, so it gets them all. Other hosts get SuperSuit's main tools plus `find_tools` (describe what you want to do) and `call_tool` (run what it found). Set `SUPERSUIT_TOOLS=all` or `SUPERSUIT_TOOLS=short` to choose yourself.
 
@@ -39,6 +46,7 @@ You can also just ask in your own words; the plugin's skill tells Claude Code ho
 
 ```
 Claude Code ──MCP (stdio)──▶ supersuit-mcp.js ──HTTP + link token──▶ SuperSuit server ◀──long poll── your SuperSuit tab
+another app ──MCP (HTTP) + link token──────────────────────────────▶ /mcp on the same server (runs the same script)
 ```
 
 - The tab runs every call with SuperSuit's own tool functions, so the case is never changed behind its back.

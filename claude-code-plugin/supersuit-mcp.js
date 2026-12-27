@@ -31,7 +31,7 @@ function settings() {
 
 const HOW = "Open SuperSuit in your browser, open Settings → Claude Code in the top bar, press \"Make a link token\" and tick \"Connect Claude Code\".";
 
-async function api(method, route, body) {
+async function httpApi(method, route, body) {
   const { url, token } = settings();
   if (!token) return { error: `No SuperSuit link token yet. ${HOW}` };
   let res;
@@ -62,7 +62,17 @@ const statusTool = {
 const FIND_TOOL = "find_tools";
 const CALL_TOOL = "call_tool";
 const SHORT_OVER = 80;
-let client = "";
+
+/**
+ * One MCP server. The script itself (stdio) makes one that reaches SuperSuit over HTTP with the link token; the
+ * SuperSuit server makes one per request for apps that connect by address (/mcp, #1442), with an api() that asks
+ * its own bridge. Same tools, same rules, one definition.
+ *   api(method, route, body) → the JSON of /api/bridge/status | tools | call, or { error }
+ *   client: the app's name from an earlier initialize, when this one won't see it
+ */
+function create(opts = {}) {
+const api = opts.api || httpApi;
+let client = String(opts.client || "");
 
 function wantShort(count) {
   const mode = String(env("TOOLS")).toLowerCase();
@@ -164,19 +174,6 @@ async function callTool(name, args) {
 
 // --- Documents as resources (#618): @-mention a document or one page of it -------------------------------------
 
-const DOC_URI = "supersuit://document/";
-const MAX_DOC_PAGES = 40;
-const docUri = (ref, page) => `${DOC_URI}${encodeURIComponent(ref)}${page ? `/page/${page}` : ""}`;
-
-/** supersuit://document/Exhibit%203[/page/2] → { ref, page } (null when it isn't one of ours); the earlier opencase:// is read too */
-function parseDocUri(uri) {
-  const m = String(uri || "").match(/^(?:supersuit|opencase):\/\/document\/([^/]+)(?:\/page\/(\d+))?\/?$/);
-  if (!m) return null;
-  let ref;
-  try { ref = decodeURIComponent(m[1]); } catch { return null; }
-  return { ref, page: m[2] ? Number(m[2]) : null };
-}
-
 async function bridgeCall(name, args) {
   const data = await api("POST", "/api/bridge/call", { name, arguments: args || {} });
   if (data.error) return { error: data.error };
@@ -196,14 +193,6 @@ async function listResources() {
   }));
 }
 
-const RESOURCE_TEMPLATES = [{
-  uriTemplate: `${DOC_URI}{document}/page/{page}`,
-  name: "document-page",
-  title: "One page of a case document",
-  description: "One page of a document in the case open in SuperSuit, e.g. supersuit://document/Exhibit%203/page/2. {document} is the ref from the resource list (\"Answer\", \"Discovery 2\", \"Exhibit 3\").",
-  mimeType: "text/plain"
-}];
-
 async function readResource(uri) {
   const want = parseDocUri(uri);
   if (!want) throw new Error(`Not a SuperSuit document: ${uri}`);
@@ -220,14 +209,6 @@ async function readResource(uri) {
   const text = result && typeof result.text === "string" ? result.text : asText(result);
   return { contents: [{ uri, mimeType: "text/plain", text: asText(text) }] };
 }
-
-// --- JSON-RPC over stdio (one JSON message per line) --------------------------------------------------------------
-
-const send = msg => process.stdout.write(`${JSON.stringify(msg)}\n`);
-const reply = (id, result) => ({ jsonrpc: "2.0", id, result });
-const fail = (id, code, message) => ({ jsonrpc: "2.0", id, error: { code, message } });
-
-const INSTRUCTIONS = "These tools work on the case open in SuperSuit, a litigation workspace, through the person's browser tab. Start with supersuit_status, then get_case_overview or list_documents. Cite the case's own documents for facts (Exhibit 3, Pg 2). Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
 
 /** One JSON-RPC message in, the reply out (null for a notification) */
 async function handle(msg) {
@@ -259,7 +240,7 @@ async function handle(msg) {
 
 // The tab can turn edits on or off, or connect after Claude Code started: tell Claude Code the list changed
 let watching = null;
-function watch() {
+function watch(send) {
   if (watching) return;
   watching = setInterval(async () => {
     const data = await api("GET", "/api/bridge/tools").catch(() => ({}));
@@ -273,7 +254,42 @@ function watch() {
   watching.unref();
 }
 
+return { handle, watch, listTools, callTool, listResources, readResource, findTools, shortList, wantShort, asText, clientName: () => client };
+}
+
+const DOC_URI = "supersuit://document/";
+const MAX_DOC_PAGES = 40;
+const docUri = (ref, page) => `${DOC_URI}${encodeURIComponent(ref)}${page ? `/page/${page}` : ""}`;
+
+/** supersuit://document/Exhibit%203[/page/2] → { ref, page } (null when it isn't one of ours); the earlier opencase:// is read too */
+function parseDocUri(uri) {
+  const m = String(uri || "").match(/^(?:supersuit|opencase):\/\/document\/([^/]+)(?:\/page\/(\d+))?\/?$/);
+  if (!m) return null;
+  let ref;
+  try { ref = decodeURIComponent(m[1]); } catch { return null; }
+  return { ref, page: m[2] ? Number(m[2]) : null };
+}
+
+const RESOURCE_TEMPLATES = [{
+  uriTemplate: `${DOC_URI}{document}/page/{page}`,
+  name: "document-page",
+  title: "One page of a case document",
+  description: "One page of a document in the case open in SuperSuit, e.g. supersuit://document/Exhibit%203/page/2. {document} is the ref from the resource list (\"Answer\", \"Discovery 2\", \"Exhibit 3\").",
+  mimeType: "text/plain"
+}];
+
+// --- JSON-RPC over stdio (one JSON message per line) --------------------------------------------------------------
+
+const reply = (id, result) => ({ jsonrpc: "2.0", id, result });
+const fail = (id, code, message) => ({ jsonrpc: "2.0", id, error: { code, message } });
+
+const INSTRUCTIONS = "These tools work on the case open in SuperSuit, a litigation workspace, through the person's browser tab. Start with supersuit_status, then get_case_overview or list_documents. Cite the case's own documents for facts (Exhibit 3, Pg 2). Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
+
+const main = create();
+const { handle, listTools, callTool, listResources, readResource, findTools, shortList, wantShort, asText } = main;
+
 if (require.main === module) {
+  const send = msg => process.stdout.write(`${JSON.stringify(msg)}\n`);
   let buf = "";
   process.stdin.setEncoding("utf8");
   process.stdin.on("data", chunk => {
@@ -285,11 +301,11 @@ if (require.main === module) {
       if (!line) continue;
       let msg;
       try { msg = JSON.parse(line); } catch { send(fail(null, -32700, "Parse error")); continue; }
-      if (msg.method === "notifications/initialized") watch();
+      if (msg.method === "notifications/initialized") main.watch(send);
       handle(msg).then(out => { if (out) send(out); });
     }
   });
   process.stdin.on("end", () => process.exit(0));
 }
 
-module.exports = { handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };
+module.exports = { create, handle, listTools, callTool, findTools, shortList, wantShort, settings, asText, parseDocUri, docUri, listResources, readResource };

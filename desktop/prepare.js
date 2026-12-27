@@ -8,7 +8,8 @@ const OUT = path.join(__dirname, "app");
 const FILES = ["server.js", "main.js", "style.css", "opencase.html", "index.html", "login.html", "admin.html",
   "phone-upload.html", "present.html", "channel.html", "testify-phone.html", "companion.html", "sw.js", "manifest.webmanifest", "package.json", "LICENSE"];
 // docs: the guides, and the screenshots the landing page shows
-const DIRS = ["modules", "styles", "icons", "plugins", "bench", "docs"];
+// claude-code-plugin: the MCP script, which the server also runs for apps that connect by address (/mcp)
+const DIRS = ["modules", "styles", "icons", "plugins", "bench", "docs", "claude-code-plugin"];
 
 function copy() {
   fs.rmSync(OUT, { recursive: true, force: true });

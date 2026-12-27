@@ -68,7 +68,7 @@ Open http://localhost:13641. The first account you register becomes the admin.
 
 - **Desktop app** for Windows, macOS and Linux, with its own local AI model: see [docs/DESKTOP.md](docs/DESKTOP.md) and the [releases page](https://github.com/swantech-stephen/SuperSuit/releases).
 - **Docker**: put `JWT_SECRET=<long random value>` in a `.env` file and run `docker compose up -d --build`.
-- **Claude Code**: a [plugin](claude-code-plugin/README.md) gives Claude Code SuperSuit's own tools on the matter open in your browser.
+- **Claude Code and other AI apps**: a [plugin](claude-code-plugin/README.md) gives Claude Code SuperSuit's own tools on the matter open in your browser. Cursor, Claude Desktop, VS Code, LM Studio and anything else that speaks MCP connect to the same link by address.
 
 More: [Tour](docs/TOUR.md) · [Guide](docs/GUIDE.md) · [Developers](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 

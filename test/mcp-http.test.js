@@ -1,0 +1,103 @@
+// SuperSuit as an MCP server at an address (#1442): the plugin's script, run by the server for apps that connect by
+// address. Same tools and rules as the stdio script; a session remembers which app it is.
+const test = require("node:test");
+const assert = require("node:assert");
+const McpHttp = require("../modules/mcp-http");
+const McpSetup = require("../modules/mcp-setup");
+const ClaudeBridge = require("../modules/claude-bridge");
+
+const tool = (name, edits = false, core = false) => ({ name, description: `${name} tool`, inputSchema: { type: "object", properties: {} }, edits, core });
+function fakeBridge(tools, { connected = true } = {}) {
+  const calls = [];
+  return {
+    calls,
+    status: () => ({ connected, caseTitle: "Stone v. Harbor", allowEdits: tools.some(t => t.edits), tools: tools.length }),
+    tools: () => (connected ? tools : []),
+    call: async (user, name, args) => { calls.push({ user, name, args }); return name === "list_documents" ? { documents: [{ ref: "Exhibit 1", pages: 2, title: "Lease" }] } : name === "read_pages" ? { text: "=== Exhibit 1, Pg 2 ===\n30 days notice" } : { ok: name }; }
+  };
+}
+const req = (body, headers = {}) => ({ body, headers });
+const rpc = (id, method, params) => ({ jsonrpc: "2.0", id, method, params });
+
+test("initialize opens a session; tools, a call and a document come back as JSON", async () => {
+  const bridge = fakeBridge([tool("get_case_overview", false, true), tool("list_documents"), tool("read_pages")]);
+  const mcp = McpHttp.create({ bridge });
+  const init = await mcp.post(req(rpc(1, "initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "cursor" } })), 7);
+  assert.equal(init.status, 200);
+  assert.equal(init.body.result.serverInfo.name, "supersuit");
+  const sid = init.headers["Mcp-Session-Id"];
+  assert.match(sid, /^[0-9a-f]{32}$/);
+  assert.equal((await mcp.post(req({ jsonrpc: "2.0", method: "notifications/initialized" }, { "mcp-session-id": sid }), 7)).status, 202);
+  const list = await mcp.post(req(rpc(2, "tools/list"), { "mcp-session-id": sid }), 7);
+  assert.deepEqual(list.body.result.tools.map(t => t.name), ["supersuit_status", "get_case_overview", "list_documents", "read_pages"]);
+  const call = await mcp.post(req(rpc(3, "tools/call", { name: "get_case_overview", arguments: {} }), { "mcp-session-id": sid }), 7);
+  assert.match(call.body.result.content[0].text, /get_case_overview/);
+  assert.deepEqual(bridge.calls[0], { user: 7, name: "get_case_overview", args: {} });
+  const page = await mcp.post(req(rpc(4, "resources/read", { uri: "supersuit://document/Exhibit%201/page/2" }), { "mcp-session-id": sid }), 7);
+  assert.match(page.body.result.contents[0].text, /30 days notice/);
+});
+
+test("a list of messages gets a list back, and bad input is refused", async () => {
+  const mcp = McpHttp.create({ bridge: fakeBridge([tool("list_documents")]) });
+  const out = await mcp.post(req([rpc(1, "ping"), { jsonrpc: "2.0", method: "notifications/initialized" }, rpc(2, "nope")]), 1);
+  assert.equal(out.body.length, 2);
+  assert.deepEqual(out.body[0].result, {});
+  assert.equal(out.body[1].error.code, -32601);
+  assert.equal((await mcp.post(req({ hello: 1 }), 1)).status, 400);
+  assert.equal((await mcp.post(req([]), 1)).status, 400);
+});
+
+test("many tools: Claude Code gets them all, another app the short list, remembered by its session", async () => {
+  const tools = [tool("get_case_overview", false, true), ...Array.from({ length: 120 }, (_, i) => tool(`tool_${i}`))];
+  const mcp = McpHttp.create({ bridge: fakeBridge(tools) });
+  const names = async client => {
+    const sid = (await mcp.post(req(rpc(1, "initialize", { clientInfo: { name: client } })), 3)).headers["Mcp-Session-Id"];
+    return (await mcp.post(req(rpc(2, "tools/list"), { "mcp-session-id": sid }), 3)).body.result.tools.map(t => t.name);
+  };
+  assert.equal((await names("claude-code")).length, 122);
+  assert.deepEqual(await names("LM Studio"), ["supersuit_status", "get_case_overview", "find_tools", "call_tool"]);
+  // no session (or someone else's): treated as an unknown app, never as another person
+  const other = (await mcp.post(req(rpc(1, "initialize", { clientInfo: { name: "claude-code" } })), 3)).headers["Mcp-Session-Id"];
+  assert.equal((await mcp.post(req(rpc(2, "tools/list"), { "mcp-session-id": other }), 4)).body.result.tools.length, 4);
+  // the short list reaches the rest
+  const sid = (await mcp.post(req(rpc(1, "initialize", { clientInfo: { name: "cursor" } })), 3)).headers["Mcp-Session-Id"];
+  const found = await mcp.post(req(rpc(3, "tools/call", { name: "find_tools", arguments: { query: "tool 17" } }), { "mcp-session-id": sid }), 3);
+  assert.match(found.body.result.content[0].text, /tool_17/);
+  const ran = await mcp.post(req(rpc(4, "tools/call", { name: "call_tool", arguments: { name: "tool_17", arguments: {} } }), { "mcp-session-id": sid }), 3);
+  assert.match(ran.body.result.content[0].text, /tool_17/);
+});
+
+test("ending a session, and a web page on another site is turned away", async () => {
+  const mcp = McpHttp.create({ bridge: fakeBridge([tool("list_documents")]) });
+  const sid = (await mcp.post(req(rpc(1, "initialize", { clientInfo: { name: "x" } })), 2)).headers["Mcp-Session-Id"];
+  assert.equal(mcp.close(req(null, { "mcp-session-id": sid }), 9).status, 404, "not someone else's");
+  assert.equal(mcp.close(req(null, { "mcp-session-id": sid }), 2).status, 204);
+  assert.equal(mcp.close(req(null, { "mcp-session-id": sid }), 2).status, 404);
+  assert.equal((await mcp.post(req(rpc(1, "ping"), { origin: "https://evil.example", host: "localhost:13641" }), 2)).status, 403);
+  assert.equal((await mcp.post(req(rpc(1, "ping"), { origin: "http://localhost:5173", host: "localhost:13641" }), 2)).status, 200);
+  assert.equal((await mcp.post(req(rpc(1, "ping"), { origin: "http://192.168.1.5:13641", host: "192.168.1.5:13641" }), 2)).status, 200);
+});
+
+test("with the real bridge and no tab: only the status tool, which says how to connect", async () => {
+  const mcp = McpHttp.create({ bridge: ClaudeBridge.create() });
+  const list = await mcp.post(req(rpc(1, "tools/list")), 5);
+  assert.deepEqual(list.body.result.tools.map(t => t.name), ["supersuit_status"]);
+  const status = await mcp.post(req(rpc(2, "tools/call", { name: "supersuit_status", arguments: {} })), 5);
+  assert.match(status.body.result.content[0].text, /no tab is connected/);
+});
+
+test("setup text for each app carries the address and the token", () => {
+  const apps = McpSetup.apps({ url: "http://localhost:13641/", token: "tok123", script: "/opt/supersuit/claude-code-plugin/supersuit-mcp.js" });
+  assert.deepEqual(apps.map(a => a.id), ["claude-code", "claude-desktop", "cursor", "vscode", "lm-studio", "gemini", "codex", "other"]);
+  const by = id => apps.find(a => a.id === id);
+  assert.deepEqual(JSON.parse(by("cursor").text), { mcpServers: { supersuit: { url: "http://localhost:13641/mcp", headers: { Authorization: "Bearer tok123" } } } });
+  assert.equal(JSON.parse(by("vscode").text).servers.supersuit.type, "http");
+  assert.equal(JSON.parse(by("gemini").text).mcpServers.supersuit.httpUrl, "http://localhost:13641/mcp");
+  const desktop = JSON.parse(by("claude-desktop").text).mcpServers.supersuit;
+  assert.deepEqual(desktop.args, ["/opt/supersuit/claude-code-plugin/supersuit-mcp.js"]);
+  assert.deepEqual(desktop.env, { SUPERSUIT_URL: "http://localhost:13641", SUPERSUIT_TOKEN: "tok123" });
+  assert.match(by("claude-code").more, /claude mcp add --transport http supersuit http:\/\/localhost:13641\/mcp --header "Authorization: Bearer tok123"/);
+  assert.match(by("codex").text, /\[mcp_servers\.supersuit\]/);
+  // before a token is made, a placeholder says where it goes
+  assert.match(McpSetup.apps({}).find(a => a.id === "other").text, /Bearer YOUR-LINK-TOKEN/);
+});
