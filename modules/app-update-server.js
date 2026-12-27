@@ -131,6 +131,12 @@ function create(opts = {}) {
   function mount(app, d) {
     const local = (req, res, next) => d.mayUseLocal(req) ? next() : res.status(403).json({ error: 'Updating works only on the computer SuperSuit runs on, or for an administrator.' });
     app.get('/api/version', d.requireAuth, async (req, res) => { await ready; res.json({ ...info(), mayUpdate: !desktop && d.mayUseLocal(req) }); });
+    // What changed (#1487): the changelog's entries, newest first, for the page to compare with what it showed last
+    app.get('/api/version/changes', d.requireAuth, (req, res) => {
+      let text = '';
+      try { text = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'); } catch {}
+      res.json({ entries: require('./whats-new').parse(text) });
+    });
     app.post('/api/version/check', d.requireAuth, local, async (req, res) => res.json({ ...(await check()), mayUpdate: !desktop }));
     app.post('/api/version/update', d.requireAuth, d.json, local, async (req, res) => res.json(await update(req.body || {})));
     // The same for an AI app on this computer, with its link token (the plugin's supersuit_version and update_supersuit)

@@ -168,6 +168,9 @@ The small tag at the top (`v1.2.0 · 54c9e71`) is the version and commit that is
   (fast-forward only; a copy with changes that don't fit is left alone and says so), restarts the server if server
   code changed and reloads the open pages.
 
+After an update, a line at the bottom says which version the page is now on, with **What changed**: the changelog's
+entries that are new since the page was last open. The tag's window has **What changed** at any time.
+
 Nobody signs in again: a copy started without `JWT_SECRET` keeps its login secret in `data/jwt-secret`. The server
 restarts by itself when it was started with `npm run start`; started another way it tells you to restart it. A page
 with a window open, or a box being typed in, waits and says so instead of reloading under you. Updating is done on

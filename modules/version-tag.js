@@ -16,10 +16,12 @@ window.checkVersionTag = async function checkVersionTag() {
   if (window.IS_DEMO) return null;
   let info;
   try { info = await versionApi("/api/version"); } catch { return versionState.info; }   // the server may be starting again
-  if (!versionState.loaded) versionState.loaded = info;
+  const first = !versionState.loaded;
+  if (first) versionState.loaded = info;
   versionState.info = info;
   renderVersionTag();
   if (AppVersion.shouldReload(info, versionState.loaded)) reloadForNewVersion();
+  else if (first) checkWhatsNew();
   return info;
 };
 
@@ -100,9 +102,11 @@ window.openVersionTag = async function openVersionTag() {
   if (can && (state === "restart" || info.behind > 0)) actions.push({ label: info.behind > 0 ? "Update now" : "Restart and reload", value: "update", variant: "primary" });
   actions.push({ label: "Reload this page", value: "reload", ...(actions.length ? {} : state === "reload" ? { variant: "primary" } : {}) });
   if (can && info.git) actions.push({ label: "Check for updates", value: "check" });
+  actions.push({ label: "What changed", value: "changes" });
   actions.push({ label: problems.length ? `Problems (${problems.length})` : "Problems", value: "problems" });
   actions.push({ label: "Close", value: "close" });
   const choice = await openDialog({ title: "SuperSuit version", content: wrap, actions });
+  if (choice === "changes") return openWhatsNew();
   if (choice === "problems") return openProblems();
   if (choice === "reload") return reloadForNewVersion(true);
   if (choice === "update") return updateApp({ pull: info.behind > 0 });
@@ -125,4 +129,55 @@ window.initVersionTag = function initVersionTag() {
   checkVersionTag();
   setInterval(() => { if (!document.hidden && !versionState.updating) checkVersionTag(); }, 20000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !versionState.updating) checkVersionTag(); });
+};
+
+// --- What changed (#1487) -------------------------------------------------------------------------------------
+
+const WHATS_NEW_KEY = "supersuit:whats-new";
+
+/** After the page opens: when the code is newer than last time, one quiet line with what is new */
+window.checkWhatsNew = async function checkWhatsNew() {
+  const info = versionState.info;
+  if (window.IS_DEMO || !info || !info.version) return [];
+  let entries = [];
+  try { entries = (await versionApi("/api/version/changes")).entries || []; } catch { return []; }
+  versionState.changelog = entries;
+  let before = null;
+  try { before = JSON.parse(localStorage.getItem(WHATS_NEW_KEY) || "null"); } catch {}
+  const { show, keep } = WhatsNew.onOpen(entries, info, before);
+  try { localStorage.setItem(WHATS_NEW_KEY, JSON.stringify(keep)); } catch {}
+  const updated = !!before && (before.commit !== keep.commit || before.version !== keep.version);
+  if (!updated) return [];
+  versionState.changes = show;
+  showUpdatedLine(info, show);
+  return show;
+};
+
+/** "Updated to v1.2.0 · abc1234" with What changed, at the bottom until dismissed or 20 seconds pass */
+window.showUpdatedLine = function showUpdatedLine(info, show) {
+  document.getElementById("updatedLine")?.remove();
+  const line = document.createElement("div");
+  line.id = "updatedLine";
+  line.className = "updated-line";
+  line.setAttribute("role", "status");
+  line.innerHTML = `<span>Updated to ${esc(AppVersion.label(info))}</span>
+    ${show.length ? `<button type="button" class="btn-link" onclick="openWhatsNew(); this.closest('.updated-line').remove()">What changed (${show.length})</button>` : ""}
+    <button type="button" class="btn-link updated-line-close" aria-label="Dismiss" onclick="this.closest('.updated-line').remove()">×</button>`;
+  document.body.appendChild(line);
+  setTimeout(() => line.remove(), 20000);
+};
+
+/** The entries from the last update, or the newest few when there was none */
+window.openWhatsNew = async function openWhatsNew() {
+  if (!versionState.changelog) { try { versionState.changelog = (await versionApi("/api/version/changes")).entries || []; } catch { versionState.changelog = []; } }
+  const fromUpdate = (versionState.changes || []).length > 0;
+  const list = fromUpdate ? versionState.changes : WhatsNew.latest(versionState.changelog);
+  const wrap = document.createElement("div");
+  wrap.className = "whats-new";
+  wrap.innerHTML = list.length
+    ? `<p class="muted">${fromUpdate ? "New since this page was last open:" : "The newest changes:"}</p>
+       <ul class="whats-new-list">${list.map(e => `<li><strong>${esc(e.title)}.</strong> ${esc(e.text)}${e.section === "Fixed" ? ` <span class="muted">(fix)</span>` : ""}</li>`).join("")}</ul>`
+    : `<p>Nothing to list.</p>`;
+  await openDialog({ title: "What changed", content: wrap, actions: [{ label: "Close", value: "close", variant: "primary" }] });
+  return list;
 };
