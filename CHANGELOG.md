@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Keep a connector's answer in the case.** After you run a connector's tool in Settings → Connectors (a mail search, a records lookup), **Keep this in the case** adds the answer to your documents, headed with where it came from, what was asked and the day. The assistant can do it too in Agent mode, from a connector's read-only tools only.
+
 - **Connectors you sign in to.** A connector that asks for a sign-in instead of a key (most hosted mail, drive and calendar services) now shows **Sign in** in Settings → Connectors. The service's own sign-in page opens in a new tab, you are sent back, and its tools are there. SuperSuit never sees your password; the sign-in is kept encrypted, renewed by itself, and forgotten with **Sign out**.
 - **The recovery diary, letters and calls, and inspections write to Testify too.** What you write in the Recovery diary (what you couldn't do, who helped, anything else), **What was said or agreed** in Correspondence, and **What you saw and measured** after an inspection is also kept as a Testify note: one per day, call or visit, dated that day, and changed when you change the box. The window still keeps its own copy.
 
