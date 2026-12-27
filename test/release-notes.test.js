@@ -75,3 +75,19 @@ test("the desktop workflow writes the notes before it builds a tag, and puts the
   assert.match(yml, /gh release edit/);
   assert.equal(require("../desktop/package.json").build.releaseInfo.releaseNotesFile, "release-notes.md");
 });
+
+test("a release started from the Actions tab can use what is under Unreleased when the version has no entry", () => {
+  const log = "# Changelog\n\n## Unreleased\n\n### New\n\n- Not out yet.\n\n## 1.1.0\n\n- Out.\n";
+  assert.equal(notes(log, "1.2.0"), "", "a tag still needs its own entry");
+  assert.equal(notes(log, "1.2.0", { orUnreleased: true }), "### New\n\n- Not out yet.");
+  assert.equal(notes(log, "1.1.0", { orUnreleased: true }), "- Out.", "its own entry wins");
+  assert.match(notes(log, "1.2.0", { orUnreleased: true, unsigned: true }), /Not out yet\.[\s\S]*Opening the installer/);
+});
+
+test("the desktop workflow makes a draft release from a typed version as well as from a tag", () => {
+  const yml = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "desktop.yml"), "utf8");
+  assert.match(yml, /workflow_dispatch:\n\s+inputs:\n\s+version:/);
+  assert.match(yml, /if \[ -n "\$REL_VERSION" \]; then npm run release; else npm run dist; fi/);
+  assert.match(yml, /--or-unreleased/);
+  assert.match(yml, /gh release edit "v\$V"[^\n]*--draft[^\n]*--target "\$GITHUB_SHA"/);
+});
