@@ -110,7 +110,9 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
   // pause on the guide so the checks have time
   await win.keyboard.press(" ");
   await expect(win.locator(".ch-guide li")).toHaveCount(4);
-  await expect(win.locator(".ch-guide li").last()).toContainText("Loose ends");
+  // the countdown and Coming up open the hour; the day's seed orders the rest
+  await expect(win.locator(".ch-guide li", { hasText: "Loose ends" })).toHaveCount(1);
+  await expect(win.locator(".ch-guide li").nth(1)).toContainText("Coming up");
   await expect(win.locator(".ch-guide li").first()).toContainText("Countdown");
   await expect(win.locator("#chTicker")).toContainText("Next: Hearing on the motion to compel, in 9 days");
   if (process.env.CC_SHOT5) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT5 });
@@ -122,7 +124,8 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
   await expect(win.locator(".ch-count div").first()).toContainText(/^(8|9)days$/);
   await expect(win.locator("#chUp")).toHaveText("Next: Coming up");
   if (process.env.CC_SHOT6) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT6 });
-  for (let i = 0; i < 8 && !(await win.locator(".ch-track").count()); i++) await win.keyboard.press("ArrowRight");
+  // the story may come after Loose ends today: step until a story card is on, with its place on the track
+  for (let i = 0; i < 24 && !(await win.locator(".ch-track li.is-at").count()); i++) await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-track li.is-at")).toHaveCount(1);
   await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-track li.is-past")).toHaveCount(1);
