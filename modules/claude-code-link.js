@@ -4,11 +4,16 @@
 // needs "Let Claude Code change the case"; each change is its own History entry, so Undo takes it back.
 
 var claudeCodeLink = {
-  on: false, allowEdits: false, connected: false, error: "", calls: [], token: null, savedTo: null, url: "", loop: 0
+  on: false, allowEdits: false, allowFiles: false, connected: false, error: "", calls: [], token: null, savedTo: null, url: "", loop: 0
 };
 const CLAUDE_LINK_KEY = "opencase:claudeCodeLink";
 const CLAUDE_MAX_RESULT = 60000;   // characters of one result sent to Claude Code
 const CLAUDE_SKIP = new Set(["run_subagents", "find_tools"]);
+// Add a file from the assistant's side (#1444). The plugin's script reads the file on this computer and hands it
+// over with this tool, which only the script calls (it is "internal": never listed to the assistant). The tab
+// offers it only with both "change the case" and "add files" on.
+const CLAUDE_FILE_TOOL = "receive_file";
+const CLAUDE_FILE_MODES = { evidence: "exhibits", discovery: "discovery", answer: "answer" };
 
 /** The tools Claude Code is offered: the chat agent's read tools, plus the actions when edits are allowed */
 window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.allowEdits) {
@@ -24,6 +29,10 @@ window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.al
       seen.add(f.name);
       out.push({ name: f.name, description: f.description || "", inputSchema: f.parameters || { type: "object", properties: {} }, edits, core: ToolRouter.CORE.includes(f.name) });
     }
+  }
+  if (allowEdits && claudeCodeLink.allowFiles && !seen.has(CLAUDE_FILE_TOOL)) {
+    out.push({ name: CLAUDE_FILE_TOOL, description: "A file read by the SuperSuit plugin on this computer, handed to the case's upload.", edits: true, internal: true,
+      inputSchema: { type: "object", properties: { name: { type: "string" }, type: { type: "string" }, data: { type: "string" }, as: { type: "string" } }, required: ["name", "data"] } });
   }
   return out;
 };
@@ -45,7 +54,30 @@ function claudeEmpty(v) {
 }
 let claudeRunning = 0;
 
-const claudeIsEdit = name => ChatAgent.isActionTool(name) || !!(AgentTools.get(name) && AgentTools.get(name).edits);
+/** A file from the plugin's script goes through the same function as a file dropped on the page */
+async function claudeReceiveFile(args) {
+  if (!claudeCodeLink.allowFiles) return { error: "SuperSuit doesn't let Claude Code add files. Ask the person to turn on \"Let it add files from this computer\" in SuperSuit (Settings → Claude Code)." };
+  const name = String(args.name || "").split(/[\\/]/).pop().trim();
+  if (!name || typeof args.data !== "string" || !args.data) return { error: "No file came through." };
+  const mode = CLAUDE_FILE_MODES[args.as] || "exhibits";
+  let bytes;
+  try { bytes = Uint8Array.from(atob(args.data), ch => ch.charCodeAt(0)); } catch { return { error: `${name} didn't come through whole.` }; }
+  const file = new File([bytes], name, { type: String(args.type || "") });
+  // The same file again: say where it is, and don't stop to ask the person
+  if (mode !== "answer") {
+    let same = null;
+    try { same = DuplicateFiles.findByHash(caseData, await sha256Hex(file)); } catch {}
+    if (same) return { added: false, already: same.label, step: `${name} is already in the case as ${same.label}` };
+  }
+  const list = () => (DocBrowser.runTool(caseData, "list_documents", {}) || {}).documents || [];
+  const before = new Map(list().map(d => [d.ref, d.pages]));
+  await handleFiles([file], mode);
+  const added = list().filter(d => before.get(d.ref) !== d.pages).map(d => ({ ref: d.ref, pages: d.pages, ...(d.file ? { file: d.file } : {}) }));
+  if (!added.length) return { added: false, error: `SuperSuit couldn't read ${name} as a document.` };
+  return { added: true, documents: added, step: `Added ${name} as ${added.map(d => d.ref).join(", ")}` };
+}
+
+const claudeIsEdit = name => name === CLAUDE_FILE_TOOL || ChatAgent.isActionTool(name) || !!(AgentTools.get(name) && AgentTools.get(name).edits);
 
 /** Runs one call from Claude Code with the tool's own function. Returns the result for Claude Code. */
 window.runClaudeCodeCall = async function runClaudeCodeCall(name, args) {
@@ -60,7 +92,10 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args) {
   const had = new Set(Object.keys(caseData));
   claudeRunning++;
   try {
-    if (AgentTools.has(name)) {
+    if (name === CLAUDE_FILE_TOOL) {
+      result = await claudeReceiveFile(args || {});
+      step = result.step;
+    } else if (AgentTools.has(name)) {
       const out = await AgentTools.call(name, args || {}, { run, caseData, subagent: null, inPool: false,
         claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) });
       result = out.result; step = out.step && out.step.text;
@@ -99,7 +134,7 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args) {
 };
 
 function claudeSaveSettings() {
-  try { localStorage.setItem(CLAUDE_LINK_KEY, JSON.stringify({ on: claudeCodeLink.on, allowEdits: claudeCodeLink.allowEdits })); } catch {}
+  try { localStorage.setItem(CLAUDE_LINK_KEY, JSON.stringify({ on: claudeCodeLink.on, allowEdits: claudeCodeLink.allowEdits, allowFiles: claudeCodeLink.allowFiles })); } catch {}
 }
 
 async function claudeHello() {
@@ -162,6 +197,14 @@ window.setClaudeCodeEdits = function setClaudeCodeEdits(allow) {
   renderClaudeCodeLink();
 };
 
+/** Adding files from this computer on or off (needs changes allowed) */
+window.setClaudeCodeFiles = function setClaudeCodeFiles(allow) {
+  claudeCodeLink.allowFiles = !!allow;
+  claudeSaveSettings();
+  if (claudeCodeLink.on) claudeHello().catch(() => {});
+  renderClaudeCodeLink();
+};
+
 /** A new link token for the plugin; on this computer it's saved where the plugin looks (~/.supersuit) */
 window.makeClaudeCodeToken = async function makeClaudeCodeToken() {
   const r = await fetch("/api/bridge/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ save: true }) });
@@ -188,8 +231,10 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
   if (!box) return;
   const state = box.querySelector(".cc-state");
   state.textContent = !claudeCodeLink.on ? "Off: Claude Code can't reach this case." : claudeCodeLink.connected
-    ? `On: Claude Code can ${claudeCodeLink.allowEdits ? "read and change" : "read"} the case open here.` : `Connecting…${claudeCodeLink.error ? ` (${claudeCodeLink.error})` : ""}`;
+    ? `On: Claude Code can ${claudeCodeLink.allowEdits ? "read and change" : "read"} the case open here${claudeCodeLink.allowEdits && claudeCodeLink.allowFiles ? ", and add files from this computer" : ""}.` : `Connecting…${claudeCodeLink.error ? ` (${claudeCodeLink.error})` : ""}`;
   state.className = `cc-state ${claudeCodeLink.on && claudeCodeLink.connected ? "is-on" : ""}`;
+  const files = box.querySelector("#claudeCodeFiles");
+  if (files) { files.disabled = !claudeCodeLink.allowEdits; files.checked = claudeCodeLink.allowFiles; }
   const tok = box.querySelector(".cc-token");
   if (claudeCodeLink.token) {
     tok.hidden = false;
@@ -236,6 +281,7 @@ window.openClaudeCodeLink = function openClaudeCodeLink() {
     </ol>
     <label class="cc-check"><input type="checkbox" id="claudeCodeOn" ${claudeCodeLink.on ? "checked" : ""} onchange="setClaudeCodeLink(this.checked)"> <span><strong>Connect Claude Code</strong> to this tab</span></label>
     <label class="cc-check"><input type="checkbox" id="claudeCodeEdits" ${claudeCodeLink.allowEdits ? "checked" : ""} onchange="setClaudeCodeEdits(this.checked)"> <span><strong>Let Claude Code change the case</strong>: each change is saved in History, so Undo takes it back. Off, it can only read.</span></label>
+    <label class="cc-check"><input type="checkbox" id="claudeCodeFiles" ${claudeCodeLink.allowFiles ? "checked" : ""} onchange="setClaudeCodeFiles(this.checked)"> <span><strong>Let it add files from this computer</strong>: when you name a file or a folder, it goes through the same upload as a file you drop here. Needs the switch above.</span></label>
     <p class="cc-state"></p>
     <details class="cc-apps">
       <summary>Another AI app: Cursor, Claude Desktop, VS Code, LM Studio…</summary>
@@ -254,6 +300,7 @@ window.initClaudeCodeLink = function initClaudeCodeLink() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(CLAUDE_LINK_KEY) || "null"); } catch {}
   claudeCodeLink.allowEdits = !!(saved && saved.allowEdits);
+  claudeCodeLink.allowFiles = !!(saved && saved.allowFiles);
   renderClaudeCodeLink();
   if (saved && saved.on && !document.body.classList.contains("is-demo")) setClaudeCodeLink(true);
 };

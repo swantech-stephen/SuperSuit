@@ -23,7 +23,8 @@
         description: str(t.description).slice(0, 2000),
         inputSchema: t.inputSchema && typeof t.inputSchema === "object" && t.inputSchema.type === "object" ? t.inputSchema : { type: "object", properties: {} },
         edits: !!t.edits,
-        ...(t.core ? { core: true } : {})
+        ...(t.core ? { core: true } : {}),
+        ...(t.internal ? { internal: true } : {})
       }));
   }
 

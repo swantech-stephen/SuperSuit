@@ -15,7 +15,8 @@ Work on the case open in [SuperSuit](../README.md) from [Claude Code](https://cl
 3. In SuperSuit, open **Settings â†’ Claude Code** in the top bar:
    - press **Make a link token** (on the same computer it's saved to `~/.supersuit/claude-code.json`, where the plugin finds it);
    - tick **Connect Claude Code**;
-   - tick **Let Claude Code change the case** if you want it to make changes, not just read.
+   - tick **Let Claude Code change the case** if you want it to make changes, not just read;
+   - tick **Let it add files from this computer** if you want to say "add ~/Documents/lease.pdf to the case" (or a whole folder).
 4. Restart Claude Code (or run `/mcp`) and ask about your case.
 
 If SuperSuit runs on another computer, or on a port other than 13641, set `SUPERSUIT_URL` and `SUPERSUIT_TOKEN` before starting Claude Code.
@@ -30,6 +31,10 @@ Any app that speaks MCP can use the same link, in one of two ways. **Settings â†
 Either way the same two switches in SuperSuit decide what the app may do: nothing with the link off, reading with it on, changes only with **Let Claude Code change the case**.
 
 The script works with any MCP host. With changes allowed SuperSuit offers several hundred tools, which is more than a host that loads every tool into the conversation can hold. Claude Code loads tools as it needs them, so it gets them all. Other hosts get SuperSuit's main tools plus `find_tools` (describe what you want to do) and `call_tool` (run what it found). Set `SUPERSUIT_TOOLS=all` or `SUPERSUIT_TOOLS=short` to choose yourself.
+
+## Adding files
+
+With **Let it add files from this computer** on, the `add_file` tool takes a file's path, several, or a folder (the documents directly in it, up to 20 at a time), and hands each to SuperSuit's own upload: pages are read, the original is kept, and the document gets its label. It reads only the kinds of file the upload reads (PDF, images, Word and text, emails, recordings), up to 14 MB each, never hidden files or folders, and a file already in the case isn't added twice. An app that connects by address gets the tool only when it is on the same computer as SuperSuit.
 
 ## Commands
 

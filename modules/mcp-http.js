@@ -30,6 +30,8 @@ function originOk(req) {
   return host === String(req.headers.host || "") || /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
 }
 
+const local = req => /^(::1|(::ffff:)?127\.\d+\.\d+\.\d+)$/.test(String(req.socket && req.socket.remoteAddress || ""));
+
 function create({ bridge, now = () => Date.now() }) {
   const sessions = new Map();   // id → { user, client, seen }
 
@@ -57,7 +59,8 @@ function create({ bridge, now = () => Date.now() }) {
       return { status: 400, body: { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Send a JSON-RPC 2.0 message." } } };
     }
     const had = session(req, userId);
-    const server = Mcp.create({ api: apiFor(bridge, userId), client: had ? had.client : "" });
+    // add_file reads a path on this computer, so only an app on this computer is offered it
+    const server = Mcp.create({ api: apiFor(bridge, userId), client: had ? had.client : "", files: local(req) });
     const headers = {};
     const out = [];
     for (const msg of list) {
