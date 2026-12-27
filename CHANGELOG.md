@@ -19,6 +19,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Changed
 
+- **Which AI app did what.** The Claude Code window names the app beside each call, and each change's History entry is named for the app that made it ("Cursor: add timeline event"). The plugin now tells the assistant to keep what you say happened as a Testify note in your own words.
+
 - **What you tell the chat is a Testify note.** A chat message that says what happened, a story you tell to be split into facts, and an answer to one of the AI's questions are each kept as a Testify note, fingerprinted like the rest. My statements still shows where each was said.
 - **What you write on the phone is a Testify note too.** A note typed in Call notes, the Recovery diary, Exchange log, Court day, Repairs, Work hours, Farm log, Walkthrough or Mail and service still fills its own record, and now also lands in Testify with its photos.
 - **"What happened" in any window is a Testify note.** When you write in a window's What happened box (a dog bite, a scam, a billing dispute), the words are also kept as one Testify note named for that window; writing in the box again changes that note. A dated row you add from a one-line What happened box (an entry, an incident, an event) is a note of its own, dated that day.

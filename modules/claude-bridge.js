@@ -28,6 +28,9 @@
       }));
   }
 
+  /** An app's own name, as plain short text */
+  const cleanApp = v => str(v).replace(/[^\w .()/-]/g, "").trim().slice(0, 40);
+
   /** Prompts from a tab (its skills, #1443), cleaned: [{ name, title, description, text }] */
   function cleanPrompts(list) {
     const seen = new Set();
@@ -44,6 +47,7 @@
       return users.get(k);
     };
     const connected = u => u.seen && now() - u.seen < TAB_GONE_MS;
+    const forTab = c => ({ id: c.id, name: c.name, arguments: c.arguments, ...(c.app ? { app: c.app } : {}) });
 
     /** The tab says it's open and what it offers */
     function hello(userId, { tools, caseTitle, allowEdits, prompts } = {}) {
@@ -69,7 +73,7 @@
 
     function status(userId) {
       const u = user(userId);
-      return { connected: !!connected(u), caseTitle: u.caseTitle, allowEdits: u.allowEdits, tools: u.tools.length, waiting: u.queue.length, running: u.pending.size };
+      return { connected: !!connected(u), caseTitle: u.caseTitle, allowEdits: u.allowEdits, tools: u.tools.length, waiting: u.queue.length, running: u.pending.size, ...(u.app ? { app: u.app, appSeen: u.appSeen } : {}) };
     }
 
     const tools = userId => { const u = user(userId); return connected(u) ? u.tools : []; };
@@ -80,7 +84,7 @@
       const u = user(userId);
       u.seen = now();
       const c = u.queue.shift();
-      if (c) { u.pending.set(c.id, c); return Promise.resolve({ id: c.id, name: c.name, arguments: c.arguments }); }
+      if (c) { u.pending.set(c.id, c); return Promise.resolve(forTab(c)); }
       const p = {};
       p.promise = new Promise(resolve => {
         p.resolve = v => { timers.clearTimeout(p.timer); resolve(v); };
@@ -124,13 +128,15 @@
     }
 
     /** Claude Code calls a tool: resolves with the tool's result, or { error } */
-    function call(userId, name, args, { wait = CALL_MS } = {}) {
+    function call(userId, name, args, { wait = CALL_MS, app = "" } = {}) {
       const u = user(userId);
       if (!connected(u)) return Promise.resolve({ error: "SuperSuit isn't connected. Open SuperSuit in your browser and turn on AI settings → Connect Claude Code." });
       const tool = u.tools.find(t => t.name === name);
       if (!tool) return Promise.resolve({ error: `SuperSuit has no tool called ${str(name)}${u.allowEdits ? "" : " (or it changes the case, and SuperSuit allows Claude Code to read only: turn on \"Let Claude Code change the case\")"}.` });
       return new Promise(resolve => {
-        const c = { id: `c${++seq}`, name, arguments: args && typeof args === "object" ? args : {} };
+        // app: the name the AI app gave itself ("claude-code", "cursor"), shown beside the call in the tab (#1445)
+        const c = { id: `c${++seq}`, name, arguments: args && typeof args === "object" ? args : {}, app: cleanApp(app) };
+        if (c.app) { u.app = c.app; u.appSeen = now(); }
         c.timer = timers.setTimeout(() => {
           u.queue = u.queue.filter(x => x !== c);
           u.pending.delete(c.id);
@@ -138,7 +144,7 @@
         }, wait);
         c.resolve = v => { timers.clearTimeout(c.timer); resolve(v); };
         const p = u.pollers.shift();
-        if (p) { u.pending.set(c.id, c); p.resolve({ id: c.id, name: c.name, arguments: c.arguments }); }
+        if (p) { u.pending.set(c.id, c); p.resolve(forTab(c)); }
         else u.queue.push(c);
       });
     }
@@ -146,5 +152,5 @@
     return { hello, bye, status, tools, prompts, next, result, call, drop, giveBack };
   }
 
-  return { create, cleanTools, cleanPrompts, TAB_GONE_MS, POLL_MS, CALL_MS };
+  return { create, cleanTools, cleanPrompts, cleanApp, TAB_GONE_MS, POLL_MS, CALL_MS };
 });

@@ -80,13 +80,20 @@ async function claudeReceiveFile(args) {
 const claudeIsEdit = name => name === CLAUDE_FILE_TOOL || ChatAgent.isActionTool(name) || !!(AgentTools.get(name) && AgentTools.get(name).edits);
 
 /** Runs one call from Claude Code with the tool's own function. Returns the result for Claude Code. */
-window.runClaudeCodeCall = async function runClaudeCodeCall(name, args) {
+/** The name to show for an app: "claude-code" is Claude Code, anything else is what the app calls itself */
+window.claudeAppLabel = function claudeAppLabel(app) {
+  const a = String(app || "").trim();
+  return !a || /^claude[\s-]?code$/i.test(a) ? "Claude Code" : a;
+};
+
+window.runClaudeCodeCall = async function runClaudeCodeCall(name, args, app = "") {
   const edits = claudeIsEdit(name);
   if (CLAUDE_SKIP.has(name)) return { error: `${name} isn't offered to Claude Code.` };
   if (edits && !claudeCodeLink.allowEdits) return { error: "SuperSuit lets Claude Code read the case only. Ask the person to turn on \"Let Claude Code change the case\" in SuperSuit (AI settings → Claude Code)." };
   const run = ChatAgent.createRun("agent", { ...agentLimits(), edits: 0 });
   let result, step;
-  if (edits) holdCaseHistory(`Claude Code: ${name.replace(/_/g, " ")}`);
+  const who = claudeAppLabel(app);
+  if (edits) holdCaseHistory(`${who}: ${name.replace(/_/g, " ")}`);
   // Many tools make an empty holder in the case the first time they look (caseData.venue = { … }). On its own that
   // isn't a change: without this, a tool that only looked, or failed, left a History entry with nothing in it.
   const had = new Set(Object.keys(caseData));
@@ -123,7 +130,7 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args) {
       const changed = await releaseCaseHistory();
       if (changed) {
         if (typeof renderAll === "function") renderAll();
-        if (step) notify(`Claude Code: ${step}`, "success");
+        if (step) notify(`${who}: ${step}`, "success");
       }
     }
   }
@@ -144,11 +151,12 @@ async function claudeHello() {
 }
 
 async function claudeAnswer(call) {
-  const entry = { id: call.id, name: call.name, at: new Date().toISOString(), state: "running" };
+  const entry = { id: call.id, name: call.name, app: call.app || "", at: new Date().toISOString(), state: "running" };
+  if (call.app) claudeCodeLink.app = call.app;
   claudeCodeLink.calls.unshift(entry);
   claudeCodeLink.calls.length = Math.min(claudeCodeLink.calls.length, 30);
   renderClaudeCodeLink();
-  const result = await runClaudeCodeCall(call.name, call.arguments);
+  const result = await runClaudeCodeCall(call.name, call.arguments, call.app);
   entry.state = result && result.error ? "error" : "done";
   entry.note = result && result.error ? String(result.error).slice(0, 160) : (result && result.step) || "";
   renderClaudeCodeLink();
@@ -232,6 +240,7 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
   const state = box.querySelector(".cc-state");
   state.textContent = !claudeCodeLink.on ? "Off: Claude Code can't reach this case." : claudeCodeLink.connected
     ? `On: Claude Code can ${claudeCodeLink.allowEdits ? "read and change" : "read"} the case open here${claudeCodeLink.allowEdits && claudeCodeLink.allowFiles ? ", and add files from this computer" : ""}.` : `Connecting…${claudeCodeLink.error ? ` (${claudeCodeLink.error})` : ""}`;
+  if (claudeCodeLink.on && claudeCodeLink.connected && claudeCodeLink.app) state.textContent += ` Last call from ${claudeAppLabel(claudeCodeLink.app)}.`;
   state.className = `cc-state ${claudeCodeLink.on && claudeCodeLink.connected ? "is-on" : ""}`;
   const files = box.querySelector("#claudeCodeFiles");
   if (files) { files.disabled = !claudeCodeLink.allowEdits; files.checked = claudeCodeLink.allowFiles; }
@@ -255,7 +264,7 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
       ${claudeCodeLink.token ? "" : `<p class="muted">Press <strong>Make a link token</strong> above and the token is filled in here.</p>`}`;
   }
   const list = box.querySelector(".cc-calls");
-  list.innerHTML = claudeCodeLink.calls.length ? claudeCodeLink.calls.map(c => `<li class="cc-call is-${c.state}"><span class="cc-call-name">${esc(c.name)}</span> <span class="muted">${esc(new Date(c.at).toLocaleTimeString())}${c.state === "running" ? " · running" : ""}</span>${c.note ? `<div class="cc-call-note">${esc(c.note)}</div>` : ""}</li>`).join("")
+  list.innerHTML = claudeCodeLink.calls.length ? claudeCodeLink.calls.map(c => `<li class="cc-call is-${c.state}"><span class="cc-call-name">${esc(c.name)}</span> <span class="muted">${c.app ? `${esc(claudeAppLabel(c.app))} · ` : ""}${esc(new Date(c.at).toLocaleTimeString())}${c.state === "running" ? " · running" : ""}</span>${c.note ? `<div class="cc-call-note">${esc(c.note)}</div>` : ""}</li>`).join("")
     : `<li class="muted">No calls yet.</li>`;
 };
 
@@ -290,6 +299,7 @@ window.openClaudeCodeLink = function openClaudeCodeLink() {
       <div class="cc-app-setup"></div>
     </details>
     <h3 class="cc-heading">Recent calls</h3>
+    <p class="muted cc-history">Each change is its own entry in History, named for the app that made it. <button type="button" class="btn btn-small" onclick="openCaseHistory()">Open History</button></p>
     <ul class="cc-calls"></ul>`;
   openDialog({ title: "Claude Code", content: box, actions: [{ label: "Close", value: "close" }] });
   renderClaudeCodeLink();
