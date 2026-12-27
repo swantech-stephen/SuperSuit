@@ -1,5 +1,5 @@
-// For CI: which browser tests a pull request needs. The whole suite is about 500 files and takes four runners
-// around half an hour, and most changes touch one feature, so a pull request runs the tests that have something to
+// For CI: which browser tests a pull request needs. The whole suite is about 500 files and takes six runners
+// around twenty minutes, and most changes touch one feature, so a pull request runs the tests that have something to
 // do with what it changed, plus a few that walk the whole app. A push to main still runs everything, which is the
 // backstop for what this misses. Anything this doesn't understand runs everything, so a mistake here runs too much,
 // not too little.
@@ -9,7 +9,7 @@ const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
 // Tests that open every window, call every tool or load the published demo: run on every pull request
-const ALWAYS = ["menu-windows.spec.js", "ask-reads.spec.js", "language-coverage.spec.js", "pages-demo.spec.js", "app-bundle.spec.js"];
+const ALWAYS = ["menu-windows.spec.js", "phone-menu-windows.spec.js", "ai-off-menu-windows.spec.js", "ask-reads.spec.js", "language-coverage.spec.js", "pages-demo.spec.js", "app-bundle.spec.js"];
 // Modules everything stands on: a change to one runs the whole suite
 const CORE = new Set(["globals.js", "index.js", "init.js", "render-all.js", "normalize-case-data.js", "create-empty-case.js", "case-documents.js",
   "open-dialog.js", "i18n.js", "agent-tool-registry.js", "agent-tool-router.js", "run-agent-action.js", "case-chat.js", "demo-cases.js", "demo-lived-in.js"]);
