@@ -44,6 +44,16 @@ npm run dist
 `fetch-runner.js` downloads the latest llama.cpp release for your system into `desktop/runner`. Without it the
 app still builds, and the setup screen offers only LM Studio. `npm start` runs the app without packaging it.
 
+## Checking a first run
+
+`dev tools/desktop-smoke.js` starts the app from a fresh home folder and walks the first run: the AI setup window,
+**Continue without downloading**, creating the first account, then adding a file in the workspace. It saves a
+picture of each screen and exits 1 if a step fails.
+
+```bash
+(cd desktop && npm ci && npm run prepare-app) && xvfb-run -a node "dev tools/desktop-smoke.js"
+```
+
 ## Releasing
 
 **From the browser, no git needed.** On GitHub: **Actions** → **Desktop app** → **Run workflow**, type the version

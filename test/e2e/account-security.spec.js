@@ -106,3 +106,16 @@ test("an administrator can require two-factor sign-in", async ({ page, admin }) 
     expect(await setRequired(false)).toBe(200);
   }
 });
+
+test("the sign-in page opens on Sign in once an account exists, and says only whether it is a first run", async ({ page, browser }) => {
+  await openApp(page);
+  const first = await page.evaluate(() => fetch("/api/auth/first-run").then(r => r.json()));
+  expect(first).toEqual({ firstRun: false });
+  const ctx = await browser.newContext();
+  const fresh = await ctx.newPage();
+  await fresh.goto(new URL("/login.html", page.url()).href);
+  await expect(fresh.locator("#btn-text")).toHaveText("Sign In");
+  await expect(fresh.locator("#email")).toHaveAttribute("placeholder", "you@example.com");
+  await expect(fresh.locator(".toggle-mode")).toBeVisible();
+  await ctx.close();
+});

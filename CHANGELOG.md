@@ -55,6 +55,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Fixed
 
+- **Desktop app, first run.** The installed app opened on the page that offers the demo and the download. It now opens on sign-in, and on a fresh install that page starts on **create the account for this computer** and says what the first account is.
+
 - **Records matters.** A few windows still said "case" and "exhibits" in a household, business or farm matter (the interview's choices, saved court opinions, the filings library, Before you send); they use records words now.
 - **Discovery deficiencies.** When the AI can't rate any response, the message says so and points to the connection, where it used to say it had suggested ratings for 0 and asked you to accept them.
 

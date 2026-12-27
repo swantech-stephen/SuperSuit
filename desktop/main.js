@@ -59,6 +59,7 @@ async function startServer() {
   if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
   process.env.JWT_SECRET = fs.readFileSync(secretFile, "utf8").trim();
   process.env.HOST = "127.0.0.1";
+  process.env.SUPERSUIT_DESKTOP = "1";   // the server opens on the sign-in page, not the landing page
   const port = await freePort(13641);
   process.env.PORT = String(port);
   require("./app/server.js");
