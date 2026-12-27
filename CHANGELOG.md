@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **After an update, what changed.** When the page opens on newer code than last time, one line at the bottom says "Updated to v1.2.0 · abc1234" with **What changed**: the entries from this list that are new since you last had it open. The version tag's window has the same button any time. An ordinary reload says nothing.
+
 - **Version tag, and updating without signing in again.** The header shows the version and commit that is running. It turns to **Reload** when the page is older than the code on the computer, **Restart** when the server is, and **Update** when a check finds a newer version. One press downloads it, restarts the server if it has to and reloads the page, with everyone still signed in: a copy with no `JWT_SECRET` now keeps its login secret in `data/`, and `npm run start` starts the server again by itself. The assistant can do the same (`app_version`), and so can Claude Code or another AI app on the computer (`supersuit_version`, `update_supersuit`), for instance after it changed SuperSuit's own code.
 - **The desktop app reads your papers with no internet, from the first run.** The installer now carries its own copies of the PDF, Word, zip, photo-data, QR and text-recognition (OCR) libraries, so a fresh install with no connection still reads a PDF. The web app is unchanged.
 

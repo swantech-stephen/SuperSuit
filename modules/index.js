@@ -326,6 +326,7 @@ import "./testify-fields.js";
 import "./field-sources.js";
 import "./field-source-pins.js";
 import "./app-version.js";
+import "./whats-new.js";
 import "./version-tag.js";
 import "./inbox-folder.js";
 import "./inbox-folder-panel.js";
