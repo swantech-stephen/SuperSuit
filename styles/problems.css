@@ -1,0 +1,5 @@
+/* The problems log (#1486): the list in its window, and the dot on the version tag */
+.problems-window .problems-list { margin: 8px 0; padding-left: 22px; max-height: 50vh; overflow: auto; font-family: var(--font-mono, monospace); font-size: 0.8rem; }
+.problems-window .problems-list li { margin: 4px 0; overflow-wrap: anywhere; }
+.problems-window .problems-list li.problems-server { color: var(--warning); }
+.app-bar-status button#versionTag.status-chip.has-problems::after { content: " ●"; color: var(--danger); }
