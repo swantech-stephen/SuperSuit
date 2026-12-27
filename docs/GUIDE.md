@@ -152,6 +152,11 @@ The small tag at the top (`v1.2.0 · 54c9e71`) is the version and commit that is
   (fast-forward only; a copy with changes that don't fit is left alone and says so), restarts the server if server
   code changed and reloads the open pages.
 
+**Go back a version.** If an update breaks something, the tag's window offers **Go back a version**: SuperSuit
+returns to the version from before the last update and says so in the window. Your matters aren't touched, and
+nothing is deleted: **Update now** brings the newest back. If an update is refused because files in SuperSuit's
+folder were changed on this computer, the message names them.
+
 Nobody signs in again: a copy started without `JWT_SECRET` keeps its login secret in `data/jwt-secret`. The server
 restarts by itself when it was started with `npm run start`; started another way it tells you to restart it. A page
 with a window open, or a box being typed in, waits and says so instead of reloading under you. Updating is done on

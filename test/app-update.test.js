@@ -191,3 +191,59 @@ test("a restart under the supervisor keeps the sign-in", { timeout: 90_000 }, as
     await new Promise(r => { sup.once("exit", r); setTimeout(r, 5000); });
   }
 });
+
+// Go back (#1489), with real git: an update, back to the version before it, and forward again
+test("with a real repository: update, go back a version, return to the newest; a local change is named", { timeout: 60_000 }, async () => {
+  const { execFileSync } = require("child_process");
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), "upd-git-"));
+  const origin = path.join(top, "origin"), clone = path.join(top, "clone"), dataDir = path.join(top, "data");
+  const g = (cwd, ...a) => execFileSync("git", ["-c", "user.name=T", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...a], { cwd, stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
+  fs.mkdirSync(origin);
+  g(origin, "init", "-q", "-b", "main");
+  fs.writeFileSync(path.join(origin, "server.js"), "// one\n"); fs.writeFileSync(path.join(origin, "notes.md"), "one\n");
+  g(origin, "add", "."); g(origin, "commit", "-q", "-m", "one");
+  g(top, "clone", "-q", origin, clone);
+  const first = g(clone, "rev-parse", "HEAD");
+  fs.writeFileSync(path.join(origin, "server.js"), "// two\n");
+  g(origin, "commit", "-q", "-am", "Second version");
+  const second = g(origin, "rev-parse", "HEAD");
+
+  const exits = [];
+  const u = Update.create({ root: clone, dataDir, version: "1.0.0", supervised: true, desktop: false, exit: c => exits.push(c), exitAfter: 0, loaded: () => [] });
+  await u.ready;
+  assert.strictEqual(u.info().canGoBack, false);
+  assert.match((await u.update({ back: true })).error, /No update has been made from here/);
+  assert.strictEqual((await u.check()).behind, 1);
+
+  // a change of the person's own in a file the update also changes: refused, and the file is named
+  fs.writeFileSync(path.join(clone, "server.js"), "// mine\n");
+  const refused = await u.update({ pull: true });
+  assert.match(refused.error, /nothing was changed: changes made on this computer are in the way \(server\.js\)\./);
+  assert.strictEqual(g(clone, "rev-parse", "HEAD"), first);
+  g(clone, "checkout", "-q", "server.js");
+
+  const up = await u.update({ pull: true });
+  assert.strictEqual(up.pulled.commits, 1);
+  assert.strictEqual(up.restarting, true);                   // server.js changed
+  assert.strictEqual(g(clone, "rev-parse", "HEAD"), second);
+  assert.deepStrictEqual([up.canGoBack, up.heldBack, up.before.commit], [true, false, first.slice(0, 7)]);
+
+  const back = await u.update({ back: true });
+  assert.deepStrictEqual(back.back, { from: second.slice(0, 7), to: first.slice(0, 7) });
+  assert.match(back.summary, /Went back to the version before the update/);
+  assert.strictEqual(g(clone, "rev-parse", "HEAD"), first);
+  assert.strictEqual(fs.readFileSync(path.join(clone, "server.js"), "utf8"), "// one\n");
+  assert.deepStrictEqual([back.heldBack, back.canGoBack, back.branch], [true, false, "supersuit-before-update"]);
+  assert.strictEqual(g(clone, "rev-parse", "main"), second);   // nothing thrown away: main still has the update
+  assert.match((await u.update({ back: true })).error, /already the version from before/);
+  assert.strictEqual((await u.check()).behind, 1);             // compared with the branch it left
+
+  // a new process remembers (the file in data/), and Update now returns to the newest
+  const u2 = Update.create({ root: clone, dataDir, version: "1.0.0", supervised: true, desktop: false, exit() {}, exitAfter: 0, loaded: () => [] });
+  await u2.ready;
+  assert.strictEqual(u2.info().heldBack, true);
+  const fwd = await u2.update({ pull: true });
+  assert.strictEqual(g(clone, "rev-parse", "HEAD"), second);
+  assert.deepStrictEqual([fwd.branch, fwd.heldBack, fwd.canGoBack], ["main", false, true]);
+  await tick();
+});
