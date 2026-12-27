@@ -221,7 +221,7 @@ const CITATIONS_PATH = '/api/freelaw/citations';
 const citationsJson = express.json({ limit: '20mb' });
 // Page images kept apart from the cloud copy (#1340) come many MB at a time; case-images-server.js reads those bodies
 const CASE_IMAGES_PATH = /^\/api\/(case\/images(\/missing|\/get)?|shared\/[0-9a-f]{32}\/images)$/;
-app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call', '/mcp'].includes(req.path) || CASE_IMAGES_PATH.test(req.path) ? next() : smallJson(req, res, next)));
+app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call', '/mcp', '/api/connectors', '/api/connectors/test', '/api/connectors/call'].includes(req.path) || CASE_IMAGES_PATH.test(req.path) ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
 
 // --- 1. AUTH MIDDLEWARES ---
@@ -2968,6 +2968,13 @@ app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
   const body = req.body || {};
   res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments, { app: req.headers['x-supersuit-app'] }) });
 });
+// Connectors (#1450): outside MCP servers SuperSuit's own assistant may use. Kept per person, encrypted like AI keys.
+require('./modules/mcp-connectors-server').create({
+  store: {
+    get: async userId => { const row = await dbGet(`SELECT value FROM app_settings WHERE key = ?`, [`connectors:${userId}`]); return (row && decryptAiKeys(userId, row.value) || {}).list || []; },
+    set: (userId, list) => dbRun(`INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [`connectors:${userId}`, encryptAiKeys(userId, { list })])
+  }
+}).mount(app, { requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 // The same tools for an AI app that connects by address instead of running the script (#1442)
 require('./modules/mcp-http').create({ bridge: claudeBridge }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
 

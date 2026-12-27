@@ -33,6 +33,8 @@
     "Claude Code: connecting": "Claude Code: conectando",
     "Work on this case from Claude Code": "Trabajar en este caso desde Claude Code",
     "Security": "Seguridad",
+    "Connectors": "Conectores",
+    "Let the assistant use another service's tools, by its MCP address": "Deje que el asistente use las herramientas de otro servicio, por su dirección MCP",
     "Theme: System": "Tema: Sistema",
     "Theme: Light": "Tema: Claro",
     "Theme: Dark": "Tema: Oscuro",
