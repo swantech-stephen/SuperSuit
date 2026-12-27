@@ -25,11 +25,9 @@ window.drawFieldSourceChip = function drawFieldSourceChip(el, offer = false) {
   chip.type = "button";
   chip.className = `fs-chip${pin ? " fs-pinned" : ""}`;
   chip.dataset.fsKey = key;
-  // The words are drawn by the stylesheet from data-words, so the chip adds nothing to its box's label (a label's
-  // name is its text, and the chip sits inside it); the chip's own name is its aria-label
+  // The chip sits beside its box, often inside the box's label. Its words are drawn by the stylesheet from
+  // data-words and it has no aria-label or title, so looking a box up by its label's words finds the box alone.
   chip.dataset.words = pin ? FieldSources.cite(pin) : "Pin its page";
-  chip.setAttribute("aria-label", pin ? `${key}: from ${FieldSources.cite(pin)}` : `Pin the page ${key} came from`);
-  chip.title = pin ? `${key} is from ${FieldSources.cite(pin)}. Click to open the page or change it.` : "Say which page of a document this came from";
   if (!next) el.after(chip);
 };
 
