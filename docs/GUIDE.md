@@ -459,6 +459,14 @@ What a phone sends waits in the phone inbox. Nothing goes into the case until yo
 
 A phone link is a secret address: anyone who has it can send to your inbox until you turn it off, which you can do from the same window.
 
+## Where a number came from
+
+Any amount or date you type in a window (a fare, a deposit, the day a notice came) can be pinned to the page that
+proves it. While you are in the box, **Pin its page** appears under it: choose the document and the page. From then
+on the box shows the page, like `Exhibit 3, Pg 1`, each time the window opens; click it to open the page, pick
+another, or unpin. A box with no pin was typed by hand. Boxes inside a table of rows don't offer a pin. The assistant
+can list the pins and set one (`pin_source`), in Agent mode.
+
 ## Testify
 
 **Testify** (on the toolbar) is the one notebook and journal for a matter. Jot what happened, what someone said, an idea or a to-do, with #tags and photos or files attached. Each note is time-stamped and fingerprinted when written, and an edit keeps the earlier version, so a note's history shows.
