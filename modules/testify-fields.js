@@ -18,11 +18,29 @@ window.testifyFieldRef = function testifyFieldRef(el) {
   const label = el.dataset.testify || testifyFieldLabel(el);
   if (!el.dataset.testify && !/^what happened/i.test(label)) return "";
   const title = String((dialog.querySelector(".app-dialog-title") || {}).textContent || "").replace(/\s+/g, " ").trim();
-  return `${title ? `${title}: ` : ""}${label.replace(/[.,:;(].*$/, "").trim() || "What happened"}`.slice(0, 120);
+  const key = testifyFieldKey(el);
+  return `${title ? `${title}: ` : ""}${label.replace(/[.,:;(].*$/, "").trim() || "What happened"}${key ? ` (${key})` : ""}`.slice(0, 160);
+};
+
+/**
+ * A window that keeps many records (a diary day, a call, a visit) has one note per record, not one per window: the
+ * box names the fields beside it that tell the records apart (data-testify-key="on" or "date,with") or the record's
+ * own id (data-testify-id). Returns "2026-03-02, Dana Reed", or "" for a window with one box.
+ */
+window.testifyFieldKey = function testifyFieldKey(el) {
+  const names = String(el.dataset.testifyKey || "").split(",").map(s => s.trim()).filter(Boolean);
+  const group = el.closest('[role="group"], form, .app-dialog-body') || el.closest("dialog");
+  const values = names.map(n => { const f = group && group.querySelector(`[name="${n}"]`); return f ? String(f.value || "").trim() : ""; }).filter(Boolean);
+  if (el.dataset.testifyId) values.push(String(el.dataset.testifyId));
+  return values.join(", ").slice(0, 60);
+};
+/** The day a keyed box's note is about (the first date among its key fields), or "" */
+window.testifyFieldDay = function testifyFieldDay(el) {
+  return (testifyFieldKey(el).match(/\b\d{4}-\d{2}-\d{2}\b/) || [""])[0];
 };
 
 /** Keeps (or changes) the Testify note for a box. Returns { note, added } or null when there was nothing to keep. */
-window.keepFieldInTestify = async function keepFieldInTestify(ref, text) {
+window.keepFieldInTestify = async function keepFieldInTestify(ref, text, day = "") {
   const words = String(text || "").trim();
   if (!ref || !window.Testify || window.IS_DEMO) return null;
   const mine = (caseData.testify || []).find(n => n && n.ref === ref && n.from === "window" && !n.archived);
@@ -32,7 +50,7 @@ window.keepFieldInTestify = async function keepFieldInTestify(ref, text) {
     return out.note && !out.unchanged ? { note: out.note, added: false } : null;
   }
   if (words.length < 12) return null;
-  const out = await addTestifyNote({ text: words }, { ref });
+  const out = await addTestifyNote({ text: words, ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { at: day } : {}) }, { ref });
   if (!out.note) return null;
   out.note.from = "window";
   saveCaseState();
@@ -43,9 +61,9 @@ window.keepFieldInTestify = async function keepFieldInTestify(ref, text) {
 document.addEventListener("change", e => {
   const ref = testifyFieldRef(e.target);
   if (!ref) return;
-  const text = e.target.value;
+  const text = e.target.value, day = testifyFieldDay(e.target);
   setTimeout(async () => {
-    const kept = await keepFieldInTestify(ref, text);
+    const kept = await keepFieldInTestify(ref, text, day);
     if (kept && kept.added && window.notify) notify(`${tr("Kept in Testify too")} (${kept.note.id})`);
   }, 0);
 }, true);

@@ -84,10 +84,10 @@ window.openRecoveryDiary = async function openRecoveryDiary() {
         <label>Hours of sleep <input class="field-input" type="number" name="sleep" min="0" max="24" step="0.5" value="${e && e.sleep != null ? e.sleep : ""}"></label>
         <label class="rd-check"><input type="checkbox" name="missed"${e && e.missed ? " checked" : ""}> Missed work or school</label>
       </div>
-      <label>What I couldn't do <textarea class="field-input" name="couldnt" rows="2">${rdEsc(e?.couldnt)}</textarea></label>
-      <label>Who helped, and with what <textarea class="field-input" name="help" rows="2">${rdEsc(e?.help)}</textarea></label>
+      <label>What I couldn't do <textarea class="field-input" name="couldnt" rows="2" data-testify="What I couldn't do" data-testify-key="on">${rdEsc(e?.couldnt)}</textarea></label>
+      <label>Who helped, and with what <textarea class="field-input" name="help" rows="2" data-testify="Who helped" data-testify-key="on">${rdEsc(e?.help)}</textarea></label>
       <label>Care (appointments, therapy, medicine) <input class="field-input" name="care" value="${rdEsc(e?.care)}"></label>
-      <label>Anything else <textarea class="field-input" name="note" rows="3">${rdEsc(e?.note)}</textarea></label>
+      <label>Anything else <textarea class="field-input" name="note" rows="3" data-testify="Anything else" data-testify-key="on">${rdEsc(e?.note)}</textarea></label>
       <div class="rd-actions"><button type="button" class="btn btn-primary rd-save">${e ? "Save changes" : "Add the day"}</button>${e ? `<button type="button" class="btn rd-cancel">Cancel</button>` : ""}</div>
     </div>`;
   const draw = () => {

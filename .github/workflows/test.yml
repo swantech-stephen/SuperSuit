@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       # A pull request that changes only documents and pictures skips the browser tests (#1357): the job still
@@ -60,7 +60,7 @@ jobs:
         run: |
           specs=""
           if [ -f "$RUNNER_TEMP/specs.txt" ] && [ "$(head -n 1 "$RUNNER_TEMP/specs.txt")" != "all" ]; then specs=$(tr '\n' ' ' < "$RUNNER_TEMP/specs.txt"); fi
-          npm run test:e2e -- $specs --shard=${{ matrix.shard }}/4 --pass-with-no-tests
+          npm run test:e2e -- $specs --shard=${{ matrix.shard }}/6 --pass-with-no-tests
         env:
           CI: "1"
       - if: failure()
