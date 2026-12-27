@@ -327,6 +327,8 @@ import "./field-sources.js";
 import "./field-source-pins.js";
 import "./app-version.js";
 import "./version-tag.js";
+import "./problems.js";
+import "./problems-panel.js";
 import "./inbox-folder.js";
 import "./inbox-folder-panel.js";
 import "./draft-sources.js";

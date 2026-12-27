@@ -52,6 +52,13 @@ async function httpApi(method, route, body, app) {
 }
 
 // The running copy of SuperSuit itself (#1484): which code it runs, and loading new code without a new sign-in
+const PROBLEMS_TOOL = "supersuit_problems";
+const problemsTool = {
+  name: PROBLEMS_TOOL,
+  description: "What went wrong in SuperSuit itself lately: errors on the person's open page and on the server, newest first, with where in the code. Read it after update_supersuit, or after changing SuperSuit's code, to see that the new version runs clean. It holds nothing from the case.",
+  inputSchema: { type: "object", properties: {} },
+  annotations: { readOnlyHint: true }
+};
 const VERSION_TOOL = "supersuit_version";
 const UPDATE_TOOL = "update_supersuit";
 const versionTools = [
@@ -98,7 +105,7 @@ let client = String(opts.client || "");
 const api = opts.api || ((method, route, body) => httpApi(method, route, body, client));
 const canReadFiles = opts.files !== false;
 // The version tools (#1484): offered unless the caller says no (the server's /mcp, for an app that isn't on this computer)
-const offered = [...(opts.version !== false ? [versionTools[0]] : []), ...(opts.version !== false && opts.update !== false ? [versionTools[1]] : [])];   // false when the app isn't on this computer (the server says, for /mcp)
+const offered = [...(opts.version !== false ? [versionTools[0]] : []), ...(opts.problems !== false ? [problemsTool] : []), ...(opts.version !== false && opts.update !== false ? [versionTools[1]] : [])];   // false when the app isn't on this computer (the server says, for /mcp)
 
 
 function wantShort(count) {
@@ -170,6 +177,16 @@ async function listTools() {
   return [statusTool, ...offered, ...(wantShort(tools.length) ? shortList(tools) : tools.map(asMcpTool))];
 }
 
+/** The problems log as lines, newest first (the wording of modules/problems.js, which this script can't load) */
+function problemLines(list) {
+  if (!list.length) return "No problems recorded.";
+  const now = Date.now();
+  const ago = at => { const m = Math.max(0, Math.round((now - at) / 60000)); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const page = list.filter(e => e.where === "page").length;
+  return `${list.length} problem${list.length === 1 ? "" : "s"} recorded (${page} on the page, ${list.length - page} on the server), newest first:\n` +
+    list.map(e => `[${e.where}] ${e.message}${e.source ? ` (${e.source})` : ""}${e.window ? ` in "${e.window}"` : ""}${e.times > 1 ? ` ×${e.times}` : ""}, ${ago(e.at)}${e.commit ? `, on ${e.commit}` : ""}`).join("\n");
+}
+
 function asText(value) {
   let text = typeof value === "string" ? value : JSON.stringify(value, null, 1);
   if (text === undefined) text = "OK";
@@ -187,6 +204,11 @@ async function callTool(name, args) {
     return { content: [{ type: "text", text }] };
   }
   if ((name === VERSION_TOOL || name === UPDATE_TOOL) && !offered.some(t => t.name === name)) return { content: [{ type: "text", text: "Only an app on the computer SuperSuit runs on may do that." }], isError: true };
+  if (name === PROBLEMS_TOOL) {
+    const out = await api("GET", "/api/bridge/problems");
+    if (out.error) return { content: [{ type: "text", text: out.error }], isError: true };
+    return { content: [{ type: "text", text: problemLines(out.problems || []) }] };
+  }
   if (name === VERSION_TOOL) {
     const v = await api("GET", `/api/bridge/version${args && args.check ? "?check=1" : ""}`);
     if (v.error && !v.version) return { content: [{ type: "text", text: v.error }], isError: true };
