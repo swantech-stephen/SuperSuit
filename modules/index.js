@@ -325,8 +325,12 @@ import "./open-testify.js";
 import "./testify-fields.js";
 import "./field-sources.js";
 import "./field-source-pins.js";
+<<<<<<< HEAD
 import "./inbox-folder.js";
 import "./inbox-folder-panel.js";
+=======
+import "./draft-sources.js";
+>>>>>>> origin/main
 import "./open-testify-phone.js";
 import "./date-input.js";
 import "./experts.js";

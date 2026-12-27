@@ -477,6 +477,10 @@ on the box shows the page, like `Exhibit 3, Pg 1`, each time the window opens; c
 another, or unpin. A box with no pin was typed by hand. Boxes inside a table of rows don't offer a pin. The assistant
 can list the pins and set one (`pin_source`), in Agent mode.
 
+If you change the number after pinning, the box shows what it said before and asks you to check the page. A letter
+drafted from that window keeps the pinned pages: the editor lists them above the paper, a click opens each, and
+**List them as enclosures** writes them at the end of the letter so you know what to attach.
+
 ## Testify
 
 **Testify** (on the toolbar) is the one notebook and journal for a matter. Jot what happened, what someone said, an idea or a to-do, with #tags and photos or files attached. Each note is time-stamped and fingerprinted when written, and an edit keeps the earlier version, so a note's history shows.

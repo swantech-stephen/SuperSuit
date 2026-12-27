@@ -37,3 +37,15 @@ test("a pin made for one value is stale once the box holds another", () => {
   assert.strictEqual(F.stale({ ref: "Exhibit 1" }, "431.50"), false);   // pinned with no value recorded
   assert.strictEqual(F.stale({ ref: "Exhibit 1", value: "2026-03-02" }, "2026-03-09"), true);
 });
+
+test("the pins of one window, for a draft made from it", () => {
+  const c = {};
+  F.set(c, "Airline refunds and delays: Fare paid", { ref: "Exhibit 1", page: 1, value: "412.00" }, docs);
+  F.set(c, "Airline refunds and delays: Flight date", { ref: "Exhibit 1", page: 2 }, docs);
+  F.set(c, "Loans and debts: Balance ($)", { ref: "Answer" }, docs);
+  assert.deepStrictEqual(F.forWindow(c, "Airline refunds and delays"), [
+    { key: "Airline refunds and delays: Fare paid", label: "Fare paid", source: "Exhibit 1, Pg 1", value: "412.00" },
+    { key: "Airline refunds and delays: Flight date", label: "Flight date", source: "Exhibit 1, Pg 2" }]);
+  assert.deepStrictEqual(F.forWindow(c, ""), []);
+  assert.deepStrictEqual(F.forWindow(c, "Airline"), []);   // a title is matched whole
+});
