@@ -73,7 +73,7 @@ window.testifyRowBox = function testifyRowBox(button) {
   if (!button || !button.closest || !button.closest("dialog") || button.closest("dialog").querySelector(".tf, .ts")) return null;
   let at = button.parentElement;
   for (let up = 0; at && up < 3 && at.tagName !== "DIALOG"; up++, at = at.parentElement) {
-    const boxes = [...at.querySelectorAll('input:not([type]), input[type="text"]')].filter(el => el.dataset.testify !== "off" && /^what happened/i.test(testifyFieldLabel(el)));
+    const boxes = [...at.querySelectorAll('input:not([type]), input[type="text"]')].filter(el => el.dataset.testify !== "off" && (el.dataset.testify || /^what happened/i.test(testifyFieldLabel(el))));
     if (boxes.length === 1) return { box: boxes[0], row: at };
     if (boxes.length > 1) return null;   // not clear which row the button adds
   }
@@ -98,6 +98,8 @@ window.keepRowInTestify = async function keepRowInTestify(ref, text, day) {
 // or the window redrew).
 document.addEventListener("click", e => {
   const button = e.target.closest && e.target.closest("button");
+  // backing out of a form is not adding its row
+  if (button && /^(cancel|close|remove|delete|back|not now)$/i.test(button.textContent.trim())) return;
   const found = button && testifyRowBox(button);
   if (!found || !found.box.value.trim()) return;
   const { box, row } = found;
@@ -107,7 +109,8 @@ document.addEventListener("click", e => {
   const title = String((dialog.querySelector(".app-dialog-title") || {}).textContent || "").replace(/\s+/g, " ").trim();
   setTimeout(async () => {
     if (box.isConnected && box.value.trim() === text.trim()) return;   // the window didn't take it
-    const note = await keepRowInTestify(`${title ? `${title}: ` : ""}What happened`, text, day);
+    // a one-line box a window marks as the person's own account (data-testify="What was done") goes by that name
+    const note = await keepRowInTestify(`${title ? `${title}: ` : ""}${box.dataset.testify || "What happened"}`, text, day);
     if (note && window.notify) notify(`${tr("Kept in Testify too")} (${note.id})`);
   }, 60);
 }, true);
