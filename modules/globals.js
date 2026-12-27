@@ -271,6 +271,6 @@ window.screenDialect = "court";   // "records" on a matter that isn't a lawsuit:
 // Connectors (#1450): the outside MCP servers the person added, and the agent tools that come from them now.
 // The Claude Code link leaves those tools out: an outside app gets SuperSuit's tools, not a way through SuperSuit
 // to the person's other services.
-window.connectorState = { list: [], tools: [], problems: [], loaded: false };
+window.connectorState = { list: [], tools: [], problems: [], loaded: false, lastRun: null };
 window.connectorSignInWait = null;   // the sign-in a Connectors window is waiting on (#1466)
 window.connectorToolNames = new Set();

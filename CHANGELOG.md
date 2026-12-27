@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Keep a connector's answer in the case.** After you run a connector's tool in Settings → Connectors (a mail search, a records lookup), **Keep this in the case** adds the answer to your documents, headed with where it came from, what was asked and the day. The assistant can do it too in Agent mode, from a connector's read-only tools only.
+
 - **Connectors you sign in to.** A connector that asks for a sign-in instead of a key (most hosted mail, drive and calendar services) now shows **Sign in** in Settings → Connectors. The service's own sign-in page opens in a new tab, you are sent back, and its tools are there. SuperSuit never sees your password; the sign-in is kept encrypted, renewed by itself, and forgotten with **Sign out**.
 
 - **Undo beside each change an AI app makes.** Settings → Claude Code → Recent calls now has **Undo** next to every call that changed the case. It puts the case back as it was before that change (later changes go back with it), and the version you leave stays in History.

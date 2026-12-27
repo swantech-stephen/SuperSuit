@@ -207,3 +207,52 @@ test("a connector that needs a sign-in: Sign in opens the service's page, and it
     expect(await stale.text()).toContain("started too long ago, or already finished");
   } finally { svc.close(); }
 });
+
+test("a connector's answer is kept in the case as a document, by the button and by the agent (#1468)", async ({ page }) => {
+  const stand = await standIn();
+  try {
+    await openApp(page);
+    await page.evaluate(() => { startEmptyCase(); normalizeCaseData(); saveCaseState(); renderAll(); openConnectors(); });
+    const box = page.locator("#connectorsBox");
+    await box.locator("#connectorName").fill("State records");
+    await box.locator("#connectorUrl").fill(stand.url);
+    await box.locator("#connectorHeader").fill("X-Stand-Key");
+    await box.locator("#connectorKey").fill("sesame");
+    await box.locator("button", { hasText: /^Add$/ }).click();
+    await expect(box.locator(".cn-item .cn-status")).toContainText("1 tool offered");
+
+    // By hand: Run, then Keep this in the case
+    await expect(box.locator(".cn-keep")).toBeHidden();
+    await box.locator("#connectorArgs").fill('{"name": "Meadow Lane HOA"}');
+    await box.locator(".cn-try button", { hasText: "Run" }).click();
+    await expect(box.locator(".cn-try-out")).toContainText("Meadow Lane HOA: active");
+    await box.getByRole("button", { name: "Keep this in the case" }).click();
+    await expect(box.locator(".cn-keep-msg")).toContainText(/Kept as Exhibit 1\. It is in the documents now\./);
+    const doc = await page.evaluate(() => { const ex = CaseDocs.exhibits(caseData)[0]; return { name: ex.name || ex.pages[0].sourceFile, text: ex.pages[0].rawText }; });
+    expect(doc.name).toMatch(/^State records - look_up - \d{4}-\d{2}-\d{2}\.txt$/);
+    expect(doc.text).toContain(`From: State records (${stand.url}), a connector outside SuperSuit`);
+    expect(doc.text).toContain("Tool: look_up");
+    expect(doc.text).toContain('Asked: {"name":"Meadow Lane HOA"}');
+    expect(doc.text).toMatch(/Fetched: \d{4}-\d{2}-\d{2}\n\nMeadow Lane HOA: active/);
+    // the same answer again is one document
+    await box.getByRole("button", { name: "Keep this in the case" }).click();
+    await expect(box.locator(".cn-keep-msg")).toContainText("Already in the case as Exhibit 1");
+    expect(await page.evaluate(() => CaseDocs.exhibits(caseData).length)).toBe(1);
+
+    // The agent: lists what it can keep from, is refused in Ask mode, and keeps in Agent mode
+    const call = (mode, args) => page.evaluate(async ([mode, args]) => {
+      const run = ChatAgent.createRun(mode, { ...agentLimits() });
+      return AgentTools.call("keep_from_connector", args, { run, caseData, subagent: null, inPool: false, claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) });
+    }, [mode, args]);
+    expect((await call("ask", {})).result.tools.map(t => t.tool)).toEqual(["state_records__look_up"]);
+    const before = stand.calls.length;
+    const refused = await call("ask", { tool: "state_records__look_up", arguments: { name: "Harbor Storage LLC" } });
+    expect(refused.result.error).toBeTruthy();
+    expect(stand.calls.length).toBe(before);
+    expect((await call("agent", { tool: "state_records__send_letter", arguments: {} })).result.error).toContain("No connector offers a read-only tool called state_records__send_letter");
+    const kept = await call("agent", { tool: "state_records__look_up", arguments: { name: "Harbor Storage LLC" } });
+    expect(kept.result).toMatchObject({ kept: true, documents: [{ ref: "Exhibit 2", pages: 1 }], from: "State records (a connector outside SuperSuit)" });
+    expect(kept.step.text).toBe("Kept the answer from look_up as Exhibit 2");
+    expect(await page.evaluate(() => CaseDocs.exhibits(caseData)[1].pages[0].rawText)).toContain("Harbor Storage LLC: active");
+  } finally { stand.close(); }
+});
