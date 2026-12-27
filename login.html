@@ -216,7 +216,7 @@
     <form id="auth-form" onsubmit="handleAuthSubmit(event)">
       <div class="form-group">
         <label for="email">Email Address</label>
-        <input type="email" id="email" required placeholder="name@firm.com" autocomplete="email">
+        <input type="email" id="email" required placeholder="you@example.com" autocomplete="email">
       </div>
 
       <div class="form-group">
@@ -245,6 +245,7 @@
 
   <script>
     let isRegisterMode = false;
+    let firstRun = false;
 
     function toggleAuthMode(event) {
       if (event) event.preventDefault();
@@ -260,7 +261,7 @@
       document.getElementById('notice-box').style.display = 'none';
 
       if (isRegisterMode) {
-        subHeading.innerText = 'Create your account to start managing cases';
+        subHeading.innerText = firstRun ? 'Set up SuperSuit: create the account for this computer' : 'Create your account';
         btnText.innerText = 'Create Account';
         toggleText.innerText = 'Already have an account?';
         toggleBtn.innerText = 'Sign In';
@@ -346,6 +347,17 @@
 
     // Links such as the demo's "Create an account" open straight on the register form
     if (location.hash === '#register') toggleAuthMode();
+    // A fresh install has no account yet: open on creating the first one, and say what it is
+    fetch('/api/auth/first-run').then(r => r.json()).then(d => {
+      if (!d.firstRun) return;
+      firstRun = true;
+      if (!isRegisterMode) toggleAuthMode();
+      else document.getElementById('sub-heading').innerText = 'Set up SuperSuit: create the account for this computer';
+      const notice = document.getElementById('notice-box');
+      notice.innerText = 'This is the first account here, so it is the owner: it is signed in right away, and it approves anyone else who registers later. The password is kept only on this computer; write it down, because nobody can reset it for you.';
+      notice.style.display = 'block';
+      document.querySelector('.toggle-mode').style.display = 'none';
+    }).catch(() => {});
   </script>
 </body>
 </html>

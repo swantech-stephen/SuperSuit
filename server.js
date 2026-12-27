@@ -337,6 +337,11 @@ app.get('/login.html', (req, res) => {
 app.use('/public', express.static(path.join(__dirname, 'public')));
 
 // --- 3. AUTHENTICATION API ENDPOINTS ---
+// A fresh install has no account yet: the sign-in page opens on "create the first account" (says only yes or no)
+app.get('/api/auth/first-run', (req, res) => {
+  db.get(`SELECT COUNT(*) as count FROM users`, (err, row) => res.json({ firstRun: !err && !!row && row.count === 0 }));
+});
+
 app.post('/api/auth/register', async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'Missing fields' });
@@ -1392,6 +1397,10 @@ app.get('/', (req, res) => {
   }
   if (req.cookies.token){
     res.sendFile(path.join(__dirname, 'opencase.html'));
+  }
+  // The desktop app is already installed: its first page is the sign-in, not the page that offers the download
+  else if (process.env.SUPERSUIT_DESKTOP === '1') {
+    res.redirect('/login.html');
   }
   else{
     res.sendFile(path.join(__dirname, 'index.html'));
