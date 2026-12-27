@@ -83,3 +83,23 @@ test("a window that keeps many records makes one Testify note per record, dated 
   await expect(page.getByText("Kept in Testify too (T3)")).toBeVisible();
   expect(await page.evaluate(() => { const n = caseData.testify[2]; return [n.ref, n.at, n.from]; })).toEqual(["Correspondence and conferences: What was said or agreed (2026-04-10, Dana Reed)", "2026-04-10", "window"]);
 });
+
+test("a one-line box a window marks as your own account makes a Testify note when the row is added, not when you back out (#1428)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); normalizeCaseData(); saveCaseState(); renderAll(); setPack("disputes", true); openCareVisits(); });
+  const care = page.locator("dialog.app-dialog", { hasText: "Care visits" });
+  // Backing out keeps nothing
+  await care.getByRole("button", { name: "Log a visit" }).click();
+  await care.getByLabel("What was done").fill("Physical therapy for the shoulder, forty minutes.");
+  await care.getByRole("button", { name: "Cancel" }).click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (caseData.testify || []).length)).toBe(0);
+  // Adding the visit keeps what was done, dated the visit's day
+  await care.getByRole("button", { name: "Log a visit" }).click();
+  await care.getByLabel("Day").fill("2026-05-04");
+  await care.getByLabel("Provider").fill("Riverside PT");
+  await care.getByLabel("What was done").fill("Physical therapy for the shoulder, forty minutes.");
+  await care.getByRole("button", { name: "Add the visit" }).click();
+  await expect(page.getByText("Kept in Testify too (T1)")).toBeVisible();
+  expect(await page.evaluate(() => caseData.testify.map(n => [n.text, n.ref, n.at, n.from]))).toEqual([["Physical therapy for the shoulder, forty minutes.", "Care visits: What was done", "2026-05-04", "window-row"]]);
+});

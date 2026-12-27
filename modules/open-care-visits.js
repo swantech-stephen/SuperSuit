@@ -54,7 +54,7 @@ window.openCareVisits = function openCareVisits() {
           <label>Provider <input class="field-input" name="provider" list="cvProviderList" required autocomplete="off"></label>
           <datalist id="cvProviderList">${CareVisits.providers(caseData).map(n => `<option value="${cvEsc(n)}"></option>`).join("")}</datalist>
           <label>Care <select class="field-input" name="kind">${kinds}</select></label>
-          <label class="cv-wide">What was done <input class="field-input" name="what"></label>
+          <label class="cv-wide">What was done <input class="field-input" name="what" data-testify="What was done"></label>
           <label>Next appointment <input type="date" class="field-input" name="nextOn"></label>
           <label>Time <input type="time" class="field-input" name="nextTime"></label>
           <label>Paid <input class="field-input" name="paid" inputmode="decimal" placeholder="40.00"></label>
