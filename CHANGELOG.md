@@ -53,6 +53,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Fixed
 
+- **Records matters.** A few windows still said "case" and "exhibits" in a household, business or farm matter (the interview's choices, saved court opinions, the filings library, Before you send); they use records words now.
+
 - **Evening dates, the last places.** A comment in the deadline digest, a public-records finding handed to the AI and a document's custody line in the mock trial are dated the day it was where you are, not the next day (from late afternoon on in US time zones).
 
 - **Evening dates.** In US time zones, from late afternoon on, several tools took tomorrow as today: the countdowns and "has passed" warnings in fourteen everyday-dispute tools, the parenting plan and Enforce an order, the month and year reviews, the day shown beside a statement, and a backup's file name. They now use the day where you are.
