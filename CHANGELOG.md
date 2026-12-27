@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Packs can follow where the case is.** In Case → More → Packs, a lawsuit can tick **Hide what the case hasn't reached yet**: the Trial and After judgment tools stay out of the menus (and out of the AI's tools) until there is a trial or pretrial date on the calendar, a judgment or verdict, or one of those tools is already in use. When one comes on by itself you are told once, with where to turn it back off. Off unless you tick it; a pack you switch yourself stays as you set it, and nothing a pack saved is hidden.
+
 - **Undo beside each change an AI app makes.** Settings → Claude Code → Recent calls now has **Undo** next to every call that changed the case. It puts the case back as it was before that change (later changes go back with it), and the version you leave stays in History.
 
 - **A link of its own for each AI app.** Settings → Claude Code → Another AI app → **A link of its own for one app** gives one app its own token and name. Tick **Read only** and it can never change the case; remove it and your other apps stay connected.

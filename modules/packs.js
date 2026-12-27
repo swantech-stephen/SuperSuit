@@ -22,6 +22,45 @@
   };
   const matter = c => (MatterType ? MatterType.of(c || {}) : "lawsuit");
 
+  // --- Packs that follow the stage of the case (#1437) ----------------------------------------------------------
+  // A lawsuit that asks for it (caseData.packs.byStage) keeps the Trial and After judgment tools out of the menus
+  // until the case gets there: a trial or pretrial date on the calendar, a judgment or verdict, or one of those
+  // tools already in use. The person's own choice for a pack still wins.
+  const TRIAL_DATE = /\b(trial|pre-?trial|jury|voir dire|calendar call)\b/i;
+  const JUDGMENT_DATE = /\b(final judgment|judgment entered|entry of judgment|verdict|notice of appeal|order of dismissal|case dismissed)\b/i;
+  const TRIAL_DATA = ["jurySelection", "trialExhibits", "verdictForm", "liveTrial", "mockTrial", "trialNotebook", "pretrialOrder", "pretrialDisclosures", "examOutlines", "speeches", "juryInstructions", "witnessLogistics", "exhibitStickers", "offersOfProof"];
+  const JUDGMENT_DATA = ["appeal", "billOfCosts", "verdictAmount", "judgmentCollection", "reconsideration", "feeMotion", "satisfaction", "trialErrors", "stayAppeal", "registerJudgment"];
+  const dated = (c, re) => (Array.isArray(c && c.clerkCalendarEvents) ? c.clerkCalendarEvents : []).find(e => e && re.test(`${e.title || ""} ${e.type || ""}`));
+  /** Where the case has got to: { trial, judgment }, each "" or the reason in plain words */
+  function stage(caseData) {
+    const c = caseData || {};
+    const t = dated(c, TRIAL_DATE), j = dated(c, JUDGMENT_DATE);
+    const closed = !!(c.endCase && (c.endCase.closed || c.endCase.outcome));
+    return {
+      trial: t ? `A trial date is on the calendar (${String(t.title || t.type).slice(0, 80)})` : TRIAL_DATA.some(k => has(c[k])) ? "A trial tool is already in use" : "",
+      judgment: j ? `The calendar has a judgment or verdict (${String(j.title || j.type).slice(0, 80)})` : closed ? "The case has an outcome" : JUDGMENT_DATA.some(k => has(c[k])) ? "An after-judgment tool is already in use" : ""
+    };
+  }
+  const STAGED = ["trial", "judgment"];
+  const followsStage = c => !!(c && c.packs && typeof c.packs === "object" && c.packs.byStage === true);
+  const reached = (c, id) => !followsStage(c) || !!stage(c)[id];
+  function setFollowStage(caseData, on) {
+    if (!caseData.packs || typeof caseData.packs !== "object" || Array.isArray(caseData.packs)) caseData.packs = {};
+    if (on) caseData.packs.byStage = true; else { delete caseData.packs.byStage; delete caseData.packs.said; }
+    return { ok: true, byStage: !!on };
+  }
+  /**
+   * Packs that came on because the case got there and haven't been announced: [{ id, label, why }]. Calling it
+   * marks them said, so each is announced once.
+   */
+  function cameOn(caseData) {
+    if (!followsStage(caseData) || matter(caseData) !== "lawsuit") return [];
+    const st = stage(caseData), said = caseData.packs.said && typeof caseData.packs.said === "object" ? caseData.packs.said : {};
+    const out = STAGED.filter(id => st[id] && !said[id] && typeof caseData.packs[id] !== "boolean").map(id => ({ id, label: find(id).label, why: st[id] }));
+    if (out.length) caseData.packs.said = { ...said, ...Object.fromEntries(out.map(o => [o.id, true])) };
+    return out;
+  }
+
   // Windows every kind of matter uses, whatever heading their button is under: letters and calls, asking for records,
   // the court's rules and orders. They are the core's and never go off with a pack.
   const CORE_OPENS = ["openCorrespondence", "openOutgoingCheck", "openRecordsRequests", "openDataRequests", "openPoliceReport", "openPreservationLetters",
@@ -42,10 +81,10 @@
       auto: c => matter(c) === "lawsuit" },
     { id: "trial", label: "Trial", detail: "Getting ready for trial, exhibits, and what happens at trial: mock trial, jury selection, outlines, the trial notebook, live trial.",
       where: [{ menu: "Motions & trial", heading: "Getting ready for trial" }, { menu: "Motions & trial", heading: "Exhibits" }, { menu: "Motions & trial", heading: "At trial" }],
-      auto: c => matter(c) === "lawsuit" },
+      auto: c => matter(c) === "lawsuit" && reached(c, "trial") },
     { id: "judgment", label: "After judgment", detail: "After a ruling or verdict: new trial and reconsideration, appeals, costs and fees, collecting or answering a judgment.",
       where: [{ menu: "Motions & trial", heading: "After a ruling or verdict" }, { menu: "Case", heading: "After judgment" }],
-      auto: c => matter(c) === "lawsuit" },
+      auto: c => matter(c) === "lawsuit" && reached(c, "judgment") },
     { id: "business", label: "Business records", detail: "Payroll, contracts and the records a small business keeps.",
       where: [{ menu: "Records", heading: "Business" }],
       auto: c => ["business", "farm"].includes(matter(c)) || has(c && c.payroll) || has(c && c.contracts) || has(c && c.businessRecords) },
@@ -75,6 +114,8 @@
   function list(caseData) {
     return PACKS.map(p => ({ id: p.id, label: p.label, detail: p.detail, on: isOn(caseData, p.id),
       chosen: !!(caseData && caseData.packs && typeof caseData.packs[p.id] === "boolean"),
+      // held back until the case gets there (#1437)
+      waiting: STAGED.includes(p.id) && matter(caseData) === "lawsuit" && followsStage(caseData) && !stage(caseData)[p.id] && !(caseData.packs && typeof caseData.packs[p.id] === "boolean"),
       windows: ((PackMap || {})[p.id] || { opens: [] }).opens.length, tools: ((PackMap || {})[p.id] || { tools: [] }).tools.length }));
   }
 
@@ -105,5 +146,5 @@
     return off.size ? (tools || []).filter(t => !off.has(t && t.function ? t.function.name : t && t.name)) : tools || [];
   }
 
-  return { CORE_OPENS, PACKS, find, isOn, set, list, packsOfTool, packsOfOpen, offPackOfOpen, offTools, filterTools };
+  return { CORE_OPENS, PACKS, STAGED, stage, followsStage, setFollowStage, cameOn, find, isOn, set, list, packsOfTool, packsOfOpen, offPackOfOpen, offTools, filterTools };
 });
