@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node start.js",
     "test": "node --test \"test/*.test.js\"",
     "screenshots": "node \"dev tools/readme-screenshots.js\" && node \"dev tools/social-card.js\"",
     "agent-gif": "node \"dev tools/agent-run-gif.js\"",

@@ -194,3 +194,30 @@ test("an event stream hears when the tools or the skills change, and nothing whe
   await new Promise(r => setTimeout(r, 40));
   assert.equal(got.length, 5, "stopped");
 });
+
+// The version tools (#1484): what is running, and loading new code without a new sign-in
+test("supersuit_version for any app; update_supersuit only for one on this computer whose link may change things", async () => {
+  const asked = [];
+  const update = {
+    info: () => ({ version: "1.2.0", commit: "54c9e71", branch: "main", serverStale: true, supervised: true, behind: null }),
+    check: async () => ({ version: "1.2.0", commit: "54c9e71", branch: "main", behind: 2, incoming: ["Inbox folder"], checkedAt: 1, supervised: true }),
+    update: async want => { asked.push(want); return { restarting: true, summary: "The server is starting again with the new code." }; }
+  };
+  const post = (mcp, body, remoteAddress, bridgeLink) => mcp.post({ body, headers: {}, socket: { remoteAddress }, bridgeLink }, 1);
+  const names = async (remoteAddress, bridgeLink) => (await post(McpHttp.create({ bridge: fakeBridge([tool("list_documents")]), update }), rpc(1, "tools/list"), remoteAddress, bridgeLink)).body.result.tools.map(t => t.name);
+  assert.deepEqual(await names("127.0.0.1"), ["supersuit_status", "supersuit_version", "update_supersuit", "list_documents"]);
+  assert.deepEqual(await names("192.168.1.20"), ["supersuit_status", "supersuit_version", "list_documents"]);
+  assert.deepEqual(await names("127.0.0.1", { id: 1, name: "Reader", readOnly: true }), ["supersuit_status", "supersuit_version", "list_documents"]);
+
+  const mcp = McpHttp.create({ bridge: fakeBridge([tool("list_documents")]), update });
+  const text = async (name, args, from = "127.0.0.1") => (await post(mcp, rpc(2, "tools/call", { name, arguments: args }), from)).body.result;
+  assert.match((await text("supersuit_version", {})).content[0].text, /v1\.2\.0, commit 54c9e71 on main.*older code than is on its computer.*restart by itself/);
+  assert.match((await text("supersuit_version", { check: true })).content[0].text, /2 newer commits.*pull: true.*Inbox folder/);
+  assert.match((await text("update_supersuit", { pull: true })).content[0].text, /starting again/);
+  assert.deepEqual(asked, [{ pull: true }]);
+  // from another computer it is refused before anything is asked of the server
+  const far = McpHttp.create({ bridge: fakeBridge([tool("list_documents")]), update });
+  const refused = (await post(far, rpc(3, "tools/call", { name: "update_supersuit", arguments: {} }), "10.0.0.9")).body.result;
+  assert.strictEqual(refused.isError, true);
+  assert.deepEqual(asked, [{ pull: true }]);
+});

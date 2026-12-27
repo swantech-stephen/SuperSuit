@@ -2,6 +2,7 @@
   {"text": "which packs of tools are turned on for this matter", "tools": ["manage_packs"]},
   {"text": "pin the fare amount to the receipt page that proves it", "tools": ["pin_source"]},
   {"text": "add the scans waiting in my inbox folder from the scanner", "tools": ["check_inbox_folder"]},
+  {"text": "which version of SuperSuit is running and is there an update to install", "tools": ["app_version"]},
   {"text": "save that email from my connected mail service into the case", "tools": ["keep_from_connector"]},
   {"text": "turn on the farm records pack", "tools": ["manage_packs"]},
   {"text": "what happened this month on the farm, money in and out and what is due next month", "tools": ["month_review"]},
