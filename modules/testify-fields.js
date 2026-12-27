@@ -73,7 +73,8 @@ window.testifyRowBox = function testifyRowBox(button) {
   if (!button || !button.closest || !button.closest("dialog") || button.closest("dialog").querySelector(".tf, .ts")) return null;
   let at = button.parentElement;
   for (let up = 0; at && up < 3 && at.tagName !== "DIALOG"; up++, at = at.parentElement) {
-    const boxes = [...at.querySelectorAll('input:not([type]), input[type="text"]')].filter(el => el.dataset.testify !== "off" && (el.dataset.testify || /^what happened/i.test(testifyFieldLabel(el))));
+    // a one-line box, or a bigger box a window marks as one row's account (data-testify-row="What the jury saw")
+    const boxes = [...at.querySelectorAll('input:not([type]), input[type="text"], textarea[data-testify-row]')].filter(el => el.dataset.testify !== "off" && (el.dataset.testifyRow || el.dataset.testify || /^what happened/i.test(testifyFieldLabel(el))));
     if (boxes.length === 1) return { box: boxes[0], row: at };
     if (boxes.length > 1) return null;   // not clear which row the button adds
   }
@@ -110,7 +111,7 @@ document.addEventListener("click", e => {
   setTimeout(async () => {
     if (box.isConnected && box.value.trim() === text.trim()) return;   // the window didn't take it
     // a one-line box a window marks as the person's own account (data-testify="What was done") goes by that name
-    const note = await keepRowInTestify(`${title ? `${title}: ` : ""}${box.dataset.testify || "What happened"}`, text, day);
+    const note = await keepRowInTestify(`${title ? `${title}: ` : ""}${box.dataset.testifyRow || box.dataset.testify || "What happened"}`, text, day);
     if (note && window.notify) notify(`${tr("Kept in Testify too")} (${note.id})`);
   }, 60);
 }, true);

@@ -103,3 +103,22 @@ test("a one-line box a window marks as your own account makes a Testify note whe
   await expect(page.getByText("Kept in Testify too (T1)")).toBeVisible();
   expect(await page.evaluate(() => caseData.testify.map(n => [n.text, n.ref, n.at, n.from]))).toEqual([["Physical therapy for the shoulder, forty minutes.", "Care visits: What was done", "2026-05-04", "window-row"]]);
 });
+
+test("what the jury saw (mistrial) and a witness-rule violation are Testify notes when logged (#1428)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); normalizeCaseData(); saveCaseState(); renderAll(); setPack("trial", true); openMistrial(); });
+  const mi = page.locator("dialog.app-dialog", { hasText: "Ask for a mistrial" });
+  await mi.locator("[data-mi-new-day]").fill("2026-06-09");
+  await mi.locator("[data-mi-new-what]").fill("Their lawyer told the jury my insurance already paid for the repairs.");
+  await mi.locator("[data-mi-add]").click();
+  await expect(page.getByText("Kept in Testify too (T1)")).toBeVisible();
+  await mi.getByRole("button", { name: "Close" }).click();
+  await page.evaluate(() => { openRuleOfWitnesses(); });
+  const rw = page.locator("dialog.app-dialog", { hasText: "Exclude witnesses from the courtroom" });
+  await rw.locator("[data-rw-new]").fill("Their witness sat in the gallery during my testimony.");
+  await rw.locator("[data-rw-add]").click();
+  await expect(page.getByText("Kept in Testify too (T2)")).toBeVisible();
+  expect(await page.evaluate(() => caseData.testify.map(n => [n.text, n.ref, n.at || null, n.from]))).toEqual([
+    ["Their lawyer told the jury my insurance already paid for the repairs.", "Ask for a mistrial: What the jury saw or heard", "2026-06-09", "window-row"],
+    ["Their witness sat in the gallery during my testimony.", "Exclude witnesses from the courtroom: What happened", null, "window-row"]]);
+});

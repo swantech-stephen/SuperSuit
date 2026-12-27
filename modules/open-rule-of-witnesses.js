@@ -36,11 +36,11 @@ window.renderRuleOfWitnesses = function renderRuleOfWitnesses(wrap) {
         <label>Who <select class="field-input" data-rw-vf="who"><option value="">—</option>${v.people.map(p => `<option value="${e(p.id)}"${x.who === p.id ? " selected" : ""}>${e(p.name)}</option>`).join("")}</select></label>
         <label>On <input type="date" class="field-input" data-rw-vf="on" value="${e(x.on)}"></label>
       </div>
-      <label>What happened <textarea class="field-input" data-rw-vf="what">${e(x.what)}</textarea></label>
+      <label>What happened <textarea class="field-input" data-rw-vf="what" data-testify-id="${e(x.id)}">${e(x.what)}</textarea></label>
       <label>What we did / the ruling <select class="field-input" data-rw-vf="action">${opts(R.ACTIONS, x.action)}</select></label>
       <button type="button" class="btn btn-small" data-rw-remove>Remove</button>
     </div>`).join("")}
-    <div class="rw-add"><input class="field-input" data-rw-new placeholder="e.g. Their witness sat in the gallery during the plaintiff's testimony"><button type="button" class="btn btn-small" data-rw-add>Log it</button></div>
+    <div class="rw-add"><input class="field-input" data-rw-new data-testify="What happened" placeholder="e.g. Their witness sat in the gallery during the plaintiff's testimony"><button type="button" class="btn btn-small" data-rw-add>Log it</button></div>
     <p class="field-hint">Object right away, outside the jury's hearing; you can ask the court to exclude the testimony, or to tell the jury about the violation.</p>
     <div class="rw-warn">${R.warnings(caseData, o).map(t => `<p>${e(t)}</p>`).join("")}</div>
     <div class="rw-actions"><button type="button" class="btn btn-primary" data-rw-draft>Draft the written request</button><button type="button" class="btn btn-small" data-rw-copy>Copy the script</button><button type="button" class="btn btn-small" data-rw-people>Open People</button></div>`;
