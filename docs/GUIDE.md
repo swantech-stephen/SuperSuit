@@ -173,6 +173,11 @@ restarts by itself when it was started with `npm run start`; started another way
 with a window open, or a box being typed in, waits and says so instead of reloading under you. Updating is done on
 the computer SuperSuit runs on, or by an administrator; the desktop app keeps its own updater in the File menu.
 
+**Problems.** If something goes wrong in SuperSuit itself, the tag shows a red dot. Its window's **Problems** button
+lists what happened on this page and on the server, newest first, with **Copy** (for a bug report) and **Clear**.
+The list holds only what the code said about itself, never your documents' words or what you typed, and it is kept
+in memory: a restart empties it. A linked AI app reads it with `supersuit_problems`.
+
 An AI app on the computer can do the same through the link: `supersuit_version` says what is running, and
 `update_supersuit` loads new code, for instance after Claude Code changed SuperSuit's own files while working with
 you. The chat's assistant has `app_version`.

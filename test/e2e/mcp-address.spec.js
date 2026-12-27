@@ -48,7 +48,7 @@ test("an app with only the address and the token reads the case, and changes it 
   expect(init.body.result.serverInfo.name).toBe("supersuit");
   expect(sid).toMatch(/^[0-9a-f]{32}$/);
   expect((await mcp("notifications/initialized", undefined, 0)).status).toBe(202);
-  expect((await mcp("tools/list")).body.result.tools.map(t => t.name)).toEqual(["supersuit_status", "supersuit_version", "update_supersuit"]);   // the version tools need no tab (#1484)
+  expect((await mcp("tools/list")).body.result.tools.map(t => t.name)).toEqual(["supersuit_status", "supersuit_version", "supersuit_problems", "update_supersuit"]);   // the version tools need no tab (#1484)
 
   // Link on, read-only
   await page.locator("#claudeCodeOn").check();

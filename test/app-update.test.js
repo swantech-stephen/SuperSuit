@@ -185,7 +185,9 @@ test("a restart under the supervisor keeps the sign-in", { timeout: 90_000 }, as
     // someone else's request, and one with no sign-in, are refused
     assert.strictEqual((await fetch(`${base}/api/version`)).status, 401);
   } finally {
-    sup.kill("SIGTERM");
+    // Windows has no signal to pass on: end the supervisor and the server under it together
+    if (process.platform === "win32") require("child_process").spawnSync("taskkill", ["/pid", String(sup.pid), "/T", "/F"]);
+    else sup.kill("SIGTERM");
     await new Promise(r => { sup.once("exit", r); setTimeout(r, 5000); });
   }
 });

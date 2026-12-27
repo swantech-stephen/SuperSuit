@@ -233,6 +233,10 @@ const citationsJson = express.json({ limit: '20mb' });
 const CASE_IMAGES_PATH = /^\/api\/(case\/images(\/missing|\/get)?|shared\/[0-9a-f]{32}\/images)$/;
 app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call', '/mcp', '/api/connectors', '/api/connectors/test', '/api/connectors/call'].includes(req.path) || CASE_IMAGES_PATH.test(req.path) ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
+// The problems log (#1486): notes each request answered with a 5xx, and errors nothing caught
+const appProblems = require('./modules/problems-server').create();
+appProblems.watch(app);
+appProblems.watchProcess();
 
 // --- 1. AUTH MIDDLEWARES ---
 const requireAuth = (req, res, next) => {
@@ -3037,6 +3041,8 @@ require('./modules/mcp-connectors-server').create({
 }).mount(app, { requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 // The version tag and update in place (#1484): which code is running, and pull, restart and reload without a new sign-in
 const appUpdate = require('./modules/app-update-server').create({ root: __dirname, version: require('./package.json').version });
+appProblems.mount(app, { requireAuth, json: bridgeJson, bridgeAuth });
+appProblems.setCommit(() => appUpdate.info().commit || '');
 appUpdate.mount(app, { requireAuth, json: bridgeJson, bridgeAuth, fromThisComputer, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 // The inbox folder (#1481): a folder on this computer whose new files the workspace offers to the matter
 require('./modules/backup-folder-server').mount(app, { db, dbRun, dbGet, requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
@@ -3047,7 +3053,7 @@ app.get('/api/bridge/claude-desktop.mcpb', requireAuth, (req, res) => {
   res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="supersuit.mcpb"', 'Cache-Control': 'no-store' }).send(file);
 });
 // The same tools for an AI app that connects by address instead of running the script (#1442)
-require('./modules/mcp-http').create({ bridge: claudeBridge, update: appUpdate }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
+require('./modules/mcp-http').create({ bridge: claudeBridge, update: appUpdate, problems: appProblems }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
 
 app.listen(PORT, HOST, () => {
   console.log(`SuperSuit running at http://localhost:${PORT}`);

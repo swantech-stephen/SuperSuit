@@ -275,6 +275,8 @@ window.screenDialect = "court";   // "records" on a matter that isn't a lawsuit:
 window.versionState = { loaded: null, info: null, updating: false, told: false };
 // Backups to a folder (#1488): the folder's settings and files as last read
 window.backupFolderState = { info: null, running: false, failedAt: 0 };
+// The problems log (#1486): what this page has still to send, the list last read, and when the page opened
+window.problemsState = { waiting: [], timer: 0, list: [], openedAt: Date.now() };
 // The inbox folder (#1481): what the server last said is in it, and whether files are being added now
 window.inboxFolderState = { info: null, adding: false };
 window.connectorState = { list: [], tools: [], problems: [], loaded: false, lastRun: null };

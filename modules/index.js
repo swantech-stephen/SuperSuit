@@ -329,6 +329,8 @@ import "./app-version.js";
 import "./version-tag.js";
 import "./backup-schedule.js";
 import "./backup-folder-panel.js";
+import "./problems.js";
+import "./problems-panel.js";
 import "./inbox-folder.js";
 import "./inbox-folder-panel.js";
 import "./draft-sources.js";
