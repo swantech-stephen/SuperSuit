@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Pin the page a number came from.** In any window, an amount or a date box offers **Pin its page** while you are in it. Pick the document and page (the receipt, the statement, the letter) and the box shows it from then on, like `Exhibit 3, Pg 1`; click it to open the page, change it or unpin. The assistant can list and set the same pins.
+
 - **Trial incidents are kept in Testify.** What the jury saw or heard, logged under Ask for a mistrial, and a violation of the witness rule each become a Testify note when you log them.
 
 - **More of what you type is kept in Testify.** What was done at a care visit, the note on a parenting-time exchange and what you saw on a repair visit each become a Testify note when you add the row, dated that day. Backing out of the form keeps nothing.
