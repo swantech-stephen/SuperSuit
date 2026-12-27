@@ -501,7 +501,8 @@ A phone link is a secret address: anyone who has it can send to your inbox until
 Any amount or date you type in a window (a fare, a deposit, the day a notice came) can be pinned to the page that
 proves it. While you are in the box, **Pin its page** appears under it: choose the document and the page. From then
 on the box shows the page, like `Exhibit 3, Pg 1`, each time the window opens; click it to open the page, pick
-another, or unpin. A box with no pin was typed by hand. Boxes inside a table of rows don't offer a pin. The assistant
+another, or unpin. A box with no pin was typed by hand. In some lists (bag items, losses after a crash, payments) each row's
+amount has its own chip; that pin follows the row and goes when the row is removed. The assistant
 can list the pins and set one (`pin_source`), in Agent mode.
 
 If you change the number after pinning, the box shows what it said before and asks you to check the page. A letter
