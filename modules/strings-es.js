@@ -383,6 +383,8 @@
     "Kind of matter": "Tipo de asunto",
     "Matter": "Asunto",
     "Start with your papers": "Empiece con sus papeles",
+    "Already in SuperSuit on another computer or in a browser? Download a full backup there (File menu), then:": "¿Ya lo tiene en SuperSuit en otra computadora o en un navegador? Descargue allí una copia de seguridad completa (menú Archivo) y luego:",
+    "Open a backup": "Abrir una copia de seguridad",
     "Pick the papers, photos and scans you already have. They are read, then sorted by kind with the dates found on them.": "Elija los papeles, fotos y escaneos que ya tiene. Se leen y luego se ordenan por tipo, con las fechas que contienen.",
     "Sort my papers": "Ordenar mis papeles",
     "Name it": "Nombrarlo",
