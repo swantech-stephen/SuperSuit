@@ -12,6 +12,7 @@ window.openDraft = function openDraft(id) {
   injectPleadingToolbar(paper);
   paper.oninput = () => flushActiveDraft();
   document.getElementById("pleadingTitle").textContent = draft.title;
+  renderDraftSources(draft);
 
   if (!dialog.open) dialog.showModal();
   dialog.querySelector(".editor-body").scrollTop = 0;

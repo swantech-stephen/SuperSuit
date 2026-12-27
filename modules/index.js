@@ -325,6 +325,7 @@ import "./open-testify.js";
 import "./testify-fields.js";
 import "./field-sources.js";
 import "./field-source-pins.js";
+import "./draft-sources.js";
 import "./open-testify-phone.js";
 import "./date-input.js";
 import "./experts.js";
