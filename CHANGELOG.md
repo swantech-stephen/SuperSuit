@@ -8,6 +8,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 
+- **Pin the page a number came from.** In any window, an amount or a date box offers **Pin its page** while you are in it. Pick the document and page (the receipt, the statement, the letter) and the box shows it from then on, like `Exhibit 3, Pg 1`; click it to open the page, change it or unpin. The assistant can list and set the same pins.
+
 - **Trial incidents are kept in Testify.** What the jury saw or heard, logged under Ask for a mistrial, and a violation of the witness rule each become a Testify note when you log them.
 
 - **More of what you type is kept in Testify.** What was done at a care visit, the note on a parenting-time exchange and what you saw on a repair visit each become a Testify note when you add the row, dated that day. Backing out of the form keeps nothing.
@@ -54,6 +56,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ### Fixed
 
 - **Records matters.** A few windows still said "case" and "exhibits" in a household, business or farm matter (the interview's choices, saved court opinions, the filings library, Before you send); they use records words now.
+- **Discovery deficiencies.** When the AI can't rate any response, the message says so and points to the connection, where it used to say it had suggested ratings for 0 and asked you to accept them.
 
 - **Evening dates, the last places.** A comment in the deadline digest, a public-records finding handed to the AI and a document's custody line in the mock trial are dated the day it was where you are, not the next day (from late afternoon on in US time zones).
 
