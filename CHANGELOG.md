@@ -53,6 +53,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Fixed
 
+- **Discovery deficiencies.** When the AI can't rate any response, the message says so and points to the connection, where it used to say it had suggested ratings for 0 and asked you to accept them.
+
 - **Evening dates, the last places.** A comment in the deadline digest, a public-records finding handed to the AI and a document's custody line in the mock trial are dated the day it was where you are, not the next day (from late afternoon on in US time zones).
 
 - **Evening dates.** In US time zones, from late afternoon on, several tools took tomorrow as today: the countdowns and "has passed" warnings in fourteen everyday-dispute tools, the parenting plan and Enforce an order, the month and year reviews, the day shown beside a statement, and a backup's file name. They now use the day where you are.
