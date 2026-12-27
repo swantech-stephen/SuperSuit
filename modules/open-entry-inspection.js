@@ -41,7 +41,7 @@ window.renderEntryInspection = function renderEntryInspection(wrap) {
           ${i.response === "counter" || i.counterDate ? field(i, "counterDate", "Date they offered", "date") : ""}
           ${field(i, "doneOn", "Visit done", "date")}
         </div>
-        ${i.doneOn ? `<label>What you saw and measured <textarea class="field-input" rows="3" data-ei="notes">${e(i.notes || "")}</textarea></label>
+        ${i.doneOn ? `<label>What you saw and measured <textarea class="field-input" rows="3" data-ei="notes" data-testify="What you saw and measured" data-testify-id="${e(i.id)}">${e(i.notes || "")}</textarea></label>
           <fieldset class="ei-exhibits"><legend>Photos, video and files from the visit</legend>${exhibits.length ? exhibits.map(x => `<label class="ei-check"><input type="checkbox" data-ei-ex="${e(x.key)}"${i.exhibits.includes(x.key) ? " checked" : ""}> ${e(x.label)}</label>`).join("") : `<p class="field-hint">Upload them as evidence first, then tick them here.</p>`}</fieldset>` : ""}
         ${i.servedOn && !i.doneOn ? `<p class="field-hint">Their answer is due ${e(E.answerDue(i))}.</p>` : ""}
         <div class="ei-warn">${E.warnings(caseData, i, { law, today }).map(t => `<p>${e(t)}</p>`).join("")}</div>

@@ -45,3 +45,41 @@ test("a dated row added from a one-line What happened box is a Testify note of i
   expect(out.notes.slice(0, 2)).toEqual([["He walked in while I was asleep and left the door open.", "2026-03-02", "window-row", true], ["He came in again with a contractor, no notice at all.", "2026-03-09", "window-row", true]]);
   expect(out.notes.length).toBe(out.rows === 3 ? 3 : 2);
 });
+
+test("a window that keeps many records makes one Testify note per record, dated the record's day (#1428)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); normalizeCaseData(); saveCaseState(); renderAll(); openRecoveryDiary(); });
+  const diary = page.locator("dialog.app-dialog", { hasText: "Recovery diary" });
+  const form = diary.getByRole("group", { name: "New entry" });
+  // Two days in the diary: two notes, each dated its day
+  await form.getByLabel("Day").fill("2026-03-02");
+  await form.getByLabel("What I couldn't do").fill("Could not lift my daughter or carry the groceries in.");
+  await form.getByLabel("Pain (0 to 10)").click();
+  await expect(page.getByText("Kept in Testify too (T1)")).toBeVisible();
+  await form.getByRole("button", { name: "Add the day" }).click();
+  await diary.getByText("New day", { exact: true }).click();
+  await diary.getByRole("group", { name: "New entry" }).getByLabel("Day").fill("2026-03-03");
+  await diary.getByRole("group", { name: "New entry" }).getByLabel("What I couldn't do").fill("Could not drive to work; my sister took me.");
+  await diary.getByRole("group", { name: "New entry" }).getByLabel("Pain (0 to 10)").click();
+  await expect(page.getByText("Kept in Testify too (T2)")).toBeVisible();
+  let notes = await page.evaluate(() => caseData.testify.map(n => ({ text: n.text, ref: n.ref, at: n.at })));
+  expect(notes).toEqual([
+    { text: "Could not lift my daughter or carry the groceries in.", ref: "Recovery diary: What I couldn't do (2026-03-02)", at: "2026-03-02" },
+    { text: "Could not drive to work; my sister took me.", ref: "Recovery diary: What I couldn't do (2026-03-03)", at: "2026-03-03" }]);
+  // Writing more for the same day changes that day's note
+  await diary.getByRole("group", { name: "New entry" }).getByLabel("What I couldn't do").fill("Could not drive to work; my sister took me both ways.");
+  await diary.getByRole("group", { name: "New entry" }).getByLabel("Pain (0 to 10)").click();
+  await expect.poll(() => page.evaluate(() => caseData.testify[1].text)).toContain("both ways");
+  expect(await page.evaluate(() => caseData.testify.length)).toBe(2);
+  await page.evaluate(() => document.querySelector("dialog[open]").close());
+
+  // A call in Correspondence: the note is named for the day and who it was with
+  await page.evaluate(() => { openCorrespondence(); });
+  const corr = page.locator("dialog.app-dialog", { hasText: "Correspondence and conferences" });
+  await corr.getByLabel("Date").fill("2026-04-10");
+  await corr.getByLabel("With").fill("Dana Reed");
+  await corr.getByLabel("What was said or agreed").fill("She agreed to send the missing bank statements by Friday.");
+  await corr.getByLabel("Topic").click();
+  await expect(page.getByText("Kept in Testify too (T3)")).toBeVisible();
+  expect(await page.evaluate(() => { const n = caseData.testify[2]; return [n.ref, n.at, n.from]; })).toEqual(["Correspondence and conferences: What was said or agreed (2026-04-10, Dana Reed)", "2026-04-10", "window"]);
+});
