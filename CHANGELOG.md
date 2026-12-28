@@ -6,6 +6,9 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ## Unreleased
 
+### Changed
+- **The front page and the README point at the download.** With 1.2.0 published, "Download the app" goes straight to the newest installers.
+
 ## 1.2.0
 
 SuperSuit works with the AI app you already use: Claude Code, Claude Desktop or any app that connects by address can read the matter, use SuperSuit's own tools and show its work on your screen, with an Undo beside each change. Numbers can be pinned to the page they came from, documents show as a list, a grid or pages, tools you don't need stay out of the way in packs, and SuperSuit updates in place without signing you out.

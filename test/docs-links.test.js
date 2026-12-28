@@ -33,14 +33,15 @@ test("every relative link and picture in the documents points at a file that exi
   assert.deepEqual(broken, []);
 });
 
-test("links to this project use its name, and none promise a release download that may not exist", () => {
+test("links to this project use its name", () => {
   const wrong = [];
   for (const doc of [...docs, "index.html"]) {
     const text = fs.readFileSync(path.join(root, doc), "utf8");
     for (const [url] of text.matchAll(/https:\/\/github\.com\/swantech-stephen\/[\w.-]+[^\s)"'<]*/g)) {
       if (!url.startsWith("https://github.com/swantech-stephen/SuperSuit")) wrong.push(`${doc}: ${url}`);
-      // "releases/latest" is a 404 until a release is published; the releases page always answers
-      if (/\/releases\/latest/.test(url)) wrong.push(`${doc}: ${url}`);
+      // "releases/latest" answers now that a release is published (1.2.0, December 2026); a link to one file of
+      // a release would break with the next version, so none of those
+      if (/\/releases\/download\//.test(url)) wrong.push(`${doc}: ${url}`);
     }
   }
   assert.deepEqual(wrong, []);
