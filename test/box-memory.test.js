@@ -79,3 +79,15 @@ test("the person's say: off for the matter, forget all", () => {
   assert.ok(!("boxMemory" in c));
   assert.ok(!B.counts("Say it once: what is remembered"));
 });
+
+test("an email or a phone is never remembered, nor anything typed in a sharing window", () => {
+  const c = {};
+  assert.strictEqual(B.worth({ label: "Email address", value: "someone@example.test", kind: "text" }), false);
+  assert.strictEqual(B.worth({ label: "Landlord phone", value: "(404) 555-0100", kind: "text" }), false);
+  assert.strictEqual(B.worth({ label: "Contact", value: "someone@example.test", kind: "text", type: "email" }), false);
+  assert.ok(!B.counts("People with access"));
+  assert.ok(!B.counts("Cases shared with me"));
+  assert.ok(B.counts("Disability access"));
+  assert.strictEqual(B.remember(c, { label: "Employer", value: "Harbor Freight Lines LLC", kind: "text" }, "People with access"), "");
+  assert.ok(!("boxMemory" in c));
+});

@@ -20,7 +20,7 @@
   // Never spread around, whatever the window
   const PRIVATE = /pass(word|code|phrase)|\bpin\b|social security|\bssn\b|\bitin\b|card (number|no)|\bcvv\b|\bcvc\b|security code|routing|date of birth|\bdob\b|birth ?date|\bsecret\b|\btoken\b|api.?key/i;
   // Windows about the program, not the matter: what is typed there isn't the matter's
-  const NOT_THE_MATTER = /\b(settings?|connectors?|account|sign.?in|log.?in|password|two.factor|claude|backup|plugins?|update|language|say it once|packs)\b/i;
+  const NOT_THE_MATTER = /\b(settings?|connectors?|account|sign.?in|log.?in|password|two.factor|claude|backup|plugins?|update|language|people with access|shared with me|say it once|packs)\b/i;
 
   /** The label as its key: "Landlord's name:", "Landlord (who you pay)" and "Landlord or manager" are all "landlord";
    *  "Your name" stays "your name" */
@@ -44,6 +44,8 @@
     if (/^(number|search|password|url)$/.test(str(box.type))) return false;
     const k = key(box.label);
     // "Full name" and "First name" don't say whose
+    // an email or a phone is somebody's in each window, and one typed to invite a person isn't the matter's at all
+    if (box.type === "email" || box.type === "tel" || /\b(e-?mail|phone|telephone|mobile|cell|fax)\b/.test(k)) return false;
     return k.length >= 3 && k.length <= 60 && !VAGUE.has(k) && !/^(full|first|middle|last|their|his|her) name$/.test(k) && !PRIVATE.test(str(box.label));
   }
 
