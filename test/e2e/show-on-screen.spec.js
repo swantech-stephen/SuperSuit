@@ -81,3 +81,45 @@ test("show_on_screen opens a page, a window and a tab, in Ask mode too; demos an
   // nothing in the matter changed
   expect(await page.evaluate(() => JSON.stringify({ ...caseData, caseHash: "" }))).toBe(before);
 });
+
+// The assistant tidies up after itself: its earlier window closes when it opens another, unless the person typed in
+// it or its suggestions are waiting there. A window the person opened is never closed.
+test("show_on_screen closes the window it opened before, and leaves the person's alone", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { startEmptyCase(); normalizeCaseData(); renderAll(); setPack("disputes", true); saveCaseState(); });
+  const call = args => page.evaluate(async a => {
+    const run = ChatAgent.createRun("chat");
+    return (await AgentTools.call("show_on_screen", a, { run, caseData, subagent: null, inPool: false, claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) })).result;
+  }, args);
+  const open = () => page.evaluate(() => [...document.querySelectorAll("dialog.app-dialog[open] .app-dialog-title")].map(t => t.textContent.trim()));
+
+  // the person's own window stays whatever the assistant does
+  await page.evaluate(() => { openPeople(); });
+  await expect.poll(open).toEqual(["People"]);
+  expect(await call({ window: "Damages" })).toEqual({ showing: "Damages", under: "Money" });
+  await expect.poll(open).toEqual(["People", "Damages"]);
+  const second = await call({ window: "Unpaid wages and overtime" });
+  expect(second.closed).toEqual(["Damages"]);
+  await expect.poll(open).toEqual(["People", "Unpaid wages and overtime"]);
+
+  // typed in: it stays, and the assistant is told
+  const wages = page.locator("dialog.app-dialog", { hasText: "Unpaid wages and overtime" });
+  await wages.getByLabel("Employer", { exact: true }).fill("Harbor Freight Lines LLC");
+  await wages.getByLabel("Employer", { exact: true }).dispatchEvent("change");
+  const third = await call({ window: "Severance agreement" });
+  expect(third.closed).toBeUndefined();
+  expect(third.stillOpenBehind).toEqual(["Unpaid wages and overtime"]);
+  await expect.poll(open).toEqual(["People", "Unpaid wages and overtime", "Severance agreement"]);
+
+  // suggestions waiting (here, what was typed a moment ago): it stays too
+  const sev = page.locator("dialog.app-dialog", { hasText: "Severance agreement" });
+  await expect(sev.locator(".bx-sug")).toHaveCount(1);
+  const fourth = await call({ window: "Damages" });
+  expect(fourth.stillOpenBehind).toEqual(["Severance agreement", "Unpaid wages and overtime"]);
+  // dismissed and untouched: it goes with the next one
+  await page.evaluate(() => { document.querySelectorAll("dialog.app-dialog[open]").forEach(d => { if (/Damages/.test(d.querySelector(".app-dialog-title").textContent)) d.close(); }); });
+  await sev.getByRole("button", { name: "Dismiss all" }).click();
+  const fifth = await call({ window: "Damages" });
+  expect(fifth.closed).toEqual(["Severance agreement"]);
+  await expect.poll(open).toEqual(["People", "Unpaid wages and overtime", "Damages"]);
+});

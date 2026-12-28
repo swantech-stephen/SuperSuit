@@ -283,3 +283,6 @@ window.inboxFolderState = { info: null, adding: false };
 window.connectorState = { list: [], tools: [], problems: [], loaded: false, lastRun: null };
 window.connectorSignInWait = null;   // the sign-in a Connectors window is waiting on (#1466)
 window.connectorToolNames = new Set();
+
+// Until when the next window to open counts as one the assistant opened (agent-tool-show-screen.js)
+window.assistantOpensUntil = 0;

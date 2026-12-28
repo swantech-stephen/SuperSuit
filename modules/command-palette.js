@@ -36,6 +36,7 @@ window.commandPaletteCommands = function commandPaletteCommands() {
   [
     ...(Packs.isOn(window.caseData, "disputes") ? [["Situations: tools for your kind of problem", () => openSituationLibrary()]] : []),
     ["Packs: turn sets of tools on or off", () => openPacks()],
+    ["Say it once: what is remembered from your windows", () => openSayItOnce()],
     ["Open case board", () => openCaseBoard()],
     ["Open proof chart", () => openCaseBoard("chart")],
     ["People", () => openPeople()],

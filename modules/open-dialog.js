@@ -55,6 +55,7 @@ window.openDialog = function openDialog({ title, message = "", content = null, a
 
     document.body.appendChild(dialog);
     dialog.showModal();
+    if (window.claimAssistantWindow) claimAssistantWindow(dialog);   // one the assistant opened is closed when it opens the next
     if (window.watchRememberedBoxes) watchRememberedBoxes(dialog);   // what was typed in another window, offered here (#1513)
     // Focus the primary action; for destructive confirmations that's Cancel (the first button)
     // Without scrolling to it: a long window whose main button is halfway down opened past its own first boxes

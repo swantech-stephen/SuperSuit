@@ -104,7 +104,52 @@
       return `${text.replace(/(^|[\s"'“(])undefined(?=$|[\s"'”).,:;])/g, "$1(not given)")}${tool ? ` An argument was left out.${names.length ? ` This tool takes: ${names.slice(0, 12).join(", ")}.` : ""}` : ""}`;
     }
 
-    /** An argument the tool doesn't have ("words" for "query") is dropped without a word: say so in the result */
+    // Names a model reaches for that mean the same argument (list_documents answers with "ref", read_pages takes
+    // "document"). Small models miss these often.
+    const SAME_ARGUMENT = [
+      ["document", "doc", "ref", "exhibit", "file", "source"],
+      ["query", "q", "words", "search", "find", "terms", "term", "keywords"],
+      ["date", "day", "on", "when", "due"],
+      ["qty", "quantity", "count", "how_many"],
+      ["title", "name", "label"]
+    ];
+
+    /** "Unknown action." names the action given and the ones the tool has */
+    function nameActions(text, args, tool) {
+      const action = tool && tool.parameters && tool.parameters.properties && tool.parameters.properties.action;
+      if (!/^Unknown action\.?$/.test(String(text).trim()) || !action || !Array.isArray(action.enum) || !action.enum.length) return text;
+      const given = args && typeof args.action === "string" && args.action.trim() ? ` "${args.action.trim().slice(0, 40)}"` : "";
+      return `Unknown action${given}. The actions are: ${action.enum.join(", ")}.`;
+    }
+
+    /** An argument under another name for one the tool has, when the tool's own wasn't given, is read as it.
+     *  → { args, readAs: ["ref was read as document"] } (args is a copy when anything moved) */
+    function adoptArgs(args, parameters) {
+      const known = parameters && parameters.properties ? Object.keys(parameters.properties) : [];
+      if (!known.length || !args || typeof args !== "object" || Array.isArray(args)) return { args, readAs: [] };
+      const out = { ...args }, readAs = [];
+      Object.keys(args).forEach(k => {
+        if (known.includes(k)) return;
+        const group = SAME_ARGUMENT.find(g => g.includes(k));
+        const to = group && known.find(n => group.includes(n) && (out[n] === undefined || out[n] === null || out[n] === ""));
+        if (!to) return;
+        out[to] = out[k];
+        delete out[k];
+        readAs.push(`${k} was read as ${to}`);
+      });
+      // and inside an argument that is itself a set of named values (add: { name, date } for { title, due })
+      known.forEach(k => {
+        const inner = parameters.properties[k];
+        if (!inner || !inner.properties || !out[k] || typeof out[k] !== "object" || Array.isArray(out[k])) return;
+        const sub = adoptArgs(out[k], inner);
+        if (!sub.readAs.length) return;
+        out[k] = sub.args;
+        sub.readAs.forEach(r => readAs.push(`${k}.${r.replace(" was read as ", ` was read as ${k}.`)}`));
+      });
+      return { args: readAs.length ? out : args, readAs };
+    }
+
+    /** An argument the tool doesn't have ("page" for a tool with none) is dropped without a word: say so in the result */
     function noteArgs(result, args, parameters) {
       const known = parameters && parameters.properties ? Object.keys(parameters.properties) : null;
       // A tool that lists no arguments may simply not have written them down
@@ -113,7 +158,14 @@
       if (!extra.length) return result;
       const takes = `This tool takes: ${known.slice(0, 12).join(", ")}.`;
       if (typeof result.error === "string") { if (!result.error.includes("This tool takes")) result.error = `${result.error} ${takes} (Not one of them: ${extra.slice(0, 6).join(", ")}.)`; }
-      else result.ignoredArguments = `${extra.slice(0, 6).join(", ")} ${extra.length === 1 ? "isn't an argument" : "aren't arguments"} of this tool, so ${extra.length === 1 ? "it was" : "they were"} left out. ${takes}`;
+      else {
+        // first in the answer, where it is read: a call that meant to add something and named the wrong arguments
+        // otherwise looks like it worked
+        const rest = { ...result };
+        Object.keys(result).forEach(k => { delete result[k]; });
+        result.ignoredArguments = `${extra.slice(0, 6).join(", ")} ${extra.length === 1 ? "isn't an argument" : "aren't arguments"} of this tool, so ${extra.length === 1 ? "it was" : "they were"} left out. ${takes}`;
+        Object.assign(result, rest);
+      }
       return result;
     }
 
@@ -127,6 +179,8 @@
       if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { return { result: { error: "The arguments weren't valid JSON." } }; } }
       const badDate = unrealDate(args);
       if (badDate) return { result: { error: badDate } };
+      const adopted = adoptArgs(args, tool.parameters);
+      args = adopted.args;
       try {
         const out = await tool.run(args && typeof args === "object" ? args : {}, ctx);
         if (!out || typeof out !== "object") return { result: { ok: true } };
@@ -141,19 +195,20 @@
         }
         const shaped = "result" in out || "step" in out ? out : { result: out };
         if (shaped.result && typeof shaped.result === "object" && typeof shaped.result.error === "string") {
-          shaped.result.error = missingArg(shaped.result.error, tool);
-          if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = missingArg(shaped.step.text);
+          shaped.result.error = nameActions(missingArg(shaped.result.error, tool), args, tool);
+          if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = nameActions(missingArg(shaped.step.text), args, tool);
         }
         noteArgs(shaped.result, args, tool.parameters);
+        if (adopted.readAs.length && shaped.result && typeof shaped.result === "object" && !Array.isArray(shaped.result)) shaped.result.readAs = `${adopted.readAs.join("; ")}.`;
         return shaped;
       } catch (err) {
         return { result: { error: err && err.message ? err.message : String(err) } };
       }
     }
 
-    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs };
+    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs, adoptArgs };
   }
 
   const shared = create();
-  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs };
+  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs, adoptArgs: shared.adoptArgs };
 });

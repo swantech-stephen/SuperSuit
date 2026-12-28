@@ -64,6 +64,22 @@ test("the newest value wins and the oldest are dropped past the limit", () => {
   assert.strictEqual(c.boxMemory.employer.window, "B");
 });
 
+test("the person's say: off for the matter, forget all", () => {
+  const c = {};
+  const box = (label, value = "") => ({ label, value, kind: "text" });
+  B.remember(c, box("Employer", "Harbor Freight Lines LLC"), "Unpaid wages");
+  assert.strictEqual(B.setOff(c, true), true);
+  assert.strictEqual(B.remember(c, box("Landlord", "Harbor Homes LLC"), "Security deposit"), "");
+  assert.deepStrictEqual(B.recall(c, [box("Employer")], { window: "Severance" }), []);
+  assert.strictEqual(B.list(c).length, 1);   // what was remembered stays until forgotten
+  assert.strictEqual(B.setOff(c, false), false);
+  assert.ok(!("sayItOnceOff" in c));
+  assert.strictEqual(B.recall(c, [box("Employer")], { window: "Severance" }).length, 1);
+  assert.strictEqual(B.forgetAll(c), 1);
+  assert.ok(!("boxMemory" in c));
+  assert.ok(!B.counts("Say it once: what is remembered"));
+});
+
 test("an email or a phone is never remembered, nor anything typed in a sharing window", () => {
   const c = {};
   assert.strictEqual(B.worth({ label: "Email address", value: "someone@example.test", kind: "text" }), false);

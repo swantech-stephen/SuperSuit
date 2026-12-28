@@ -64,9 +64,16 @@ window.addBoxSuggestionRow = function addBoxSuggestionRow(dialog, { label, value
   row.dataset.bxBox = label;
   row.dataset.bxValue = value;
   if (cite) row.dataset.bxFrom = cite;
-  if (why) row.dataset.bxWhy = why;
-  row.innerHTML = `<span class="bx-sug-text"><span class="bx-sug-box" data-no-translate>${esc(label)}</span>: <strong data-no-translate>${esc(value.length > 90 ? `${value.slice(0, 90)}…` : value)}</strong>${why ? ` <span class="bx-sug-why" data-no-translate>${esc(why)}</span>` : ""}</span>
-    <span class="bx-sug-btns">${cite ? `<button type="button" class="bx-sug-from" data-no-translate title="Open the page">${esc(cite)}</button>` : ""}
+  if (why) {
+    row.dataset.bxWhy = why;
+    // remembered from another window (#1513): the tray says where to see and clear what is remembered
+    const tray = list.closest(".bx-tray");
+    if (!tray.querySelector(".bx-remembered")) tray.querySelector(".bx-clear").insertAdjacentHTML("beforebegin", '<button type="button" class="bx-remembered">What\'s remembered</button>');
+  }
+  // a date reads as a date (the box still gets 2027-05-24)
+  const shown = /^\d{4}-\d{2}-\d{2}$/.test(value) ? ClerkDates.formatDate(value) : value;
+  row.innerHTML = `<span class="bx-sug-text"><span class="bx-sug-box" data-no-translate>${esc(label)}</span>: <strong data-no-translate>${esc(shown.length > 90 ? `${shown.slice(0, 90)}…` : shown)}</strong>${why ? ` <span class="bx-sug-why" data-no-translate>${esc(why)}</span>` : ""}</span>
+    <span class="bx-sug-btns">${cite ? `<button type="button" class="bx-sug-from" data-no-translate title="Open the page">${esc(window.screenDialect === "records" ? RecordsWording.words(cite) : cite)}</button>` : ""}
     <button type="button" class="bx-sug-use" aria-label="Use ${esc(value)} for ${esc(label)}">Use</button>
     <button type="button" class="bx-sug-no" aria-label="Dismiss the suggestion for ${esc(label)}" title="Dismiss">✕</button></span>`;
   list.appendChild(row);
@@ -146,6 +153,7 @@ window.initBoxSuggestions = function initBoxSuggestions() {
     event.preventDefault();
     const dialog = btn.closest("dialog");
     const dismissed = dialog.__bxDismissed || (dialog.__bxDismissed = new Set());
+    if (btn.classList.contains("bx-remembered")) { openSayItOnce(); return; }
     if (btn.classList.contains("bx-clear")) { dialog.querySelectorAll(".bx-sug").forEach(r => dismissed.add(r.dataset.bxBox)); clearBoxSuggestions(dialog); return; }
     const row = btn.closest(".bx-sug");
     if (!row) return;

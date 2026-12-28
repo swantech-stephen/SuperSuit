@@ -44,3 +44,38 @@ window.initSayItOnce = function initSayItOnce() {
     if (BoxMemory.remember(caseData, box, sayItOnceWindow(dialog))) saveCaseState();
   }, true);   // before the window's own handler, which may draw the window again and take the box away
 };
+
+/** The window that shows what is remembered: forget one, forget all, or turn the offers off for this matter.
+ *  Reached from the tray ("What's remembered") and Ctrl+K. */
+window.openSayItOnce = async function openSayItOnce() {
+  const wrap = document.createElement("div");
+  wrap.className = "sio";
+  const draw = () => {
+    const items = BoxMemory.list(caseData), off = BoxMemory.isOff(caseData);
+    wrap.innerHTML = `
+      <p class="field-hint">What you type in a labelled box of one window (an employer, a landlord, a claim number) is kept here with this matter and offered when another window asks for the same thing. Nothing is filled in until you press Use. No AI is involved. Dates, amounts, long text and passwords are never kept.</p>
+      <label class="sio-switch"><input type="checkbox" id="sioOn"${off ? "" : " checked"}> <strong>Offer what I typed before</strong></label>
+      ${items.length ? `<table class="sio-table"><thead><tr><th>Box</th><th>What you typed</th><th>In</th><th></th></tr></thead><tbody>${items.map(m => `
+        <tr><td data-no-translate>${esc(m.label)}</td><td data-no-translate><strong>${esc(m.value)}</strong></td><td data-no-translate>${esc(m.window)}</td>
+          <td><button type="button" class="btn btn-small sio-forget" data-label="${esc(m.label)}" aria-label="Forget ${esc(m.label)}">Forget</button></td></tr>`).join("")}</tbody></table>
+        <button type="button" class="btn btn-small sio-all">Forget all ${items.length}</button>`
+        : '<p class="muted">Nothing is remembered yet.</p>'}`;
+  };
+  wrap.addEventListener("change", ev => {
+    if (ev.target.id !== "sioOn") return;
+    BoxMemory.setOff(caseData, !ev.target.checked);
+    if (!ev.target.checked) document.querySelectorAll(".bx-sug[data-bx-why]").forEach(r => r.querySelector(".bx-sug-no")?.click());
+    saveCaseState();
+    draw();
+    wrap.querySelector("#sioOn")?.focus();
+  });
+  wrap.addEventListener("click", ev => {
+    const one = ev.target.closest(".sio-forget"), all = ev.target.closest(".sio-all");
+    if (!one && !all) return;
+    if (one) BoxMemory.forget(caseData, one.dataset.label); else BoxMemory.forgetAll(caseData);
+    saveCaseState();
+    draw();
+  });
+  draw();
+  await openDialog({ title: "Say it once: what is remembered", content: wrap, actions: [{ label: "Done", value: null, variant: "primary" }] });
+};
