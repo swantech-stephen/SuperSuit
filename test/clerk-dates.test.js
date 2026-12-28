@@ -317,3 +317,11 @@ test("formatDate gives nothing for a blank or malformed date instead of failing"
   assert.equal(formatDate("2026-09-14"), "Sep 14, 2026");
   for (const bad of ["", null, undefined, "soon", "2026-13-01", "2026-09", 20260914]) assert.equal(formatDate(bad), "", String(bad));
 });
+
+test("readable: the dates in a sentence, as a person reads them", () => {
+  const C = require("../modules/clerk-dates");
+  assert.strictEqual(C.readable("Farmers market stall permit: due 2027-01-21."), "Farmers market stall permit: due Jan 21, 2027.");
+  assert.strictEqual(C.readable("starting 2027-05-24, the notice has to be received by 2027-02-23 (In writing)"), "starting May 24, 2027, the notice has to be received by Feb 23, 2027 (In writing)");
+  assert.strictEqual(C.readable("invoice 2027-13-40 and 12027-01-215"), "invoice 2027-13-40 and 12027-01-215");
+  assert.strictEqual(C.readable(null), "");
+});

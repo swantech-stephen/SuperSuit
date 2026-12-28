@@ -1,7 +1,8 @@
 /* Title + case hash stack in the app bar (issue #79) */
 .app-bar .matter-heading {
   flex: 1;
-  min-width: 0;
+  /* A floor, so a row of status chips can't squeeze the matter's name to nothing (the chips wrap instead) */
+  min-width: min(240px, 20vw);
   display: flex;
   flex-direction: column;
   line-height: 1.2;
