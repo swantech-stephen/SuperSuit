@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **Say it once.** What you type in a labelled box of one window (the employer, the landlord, a claim number) is remembered with the matter and offered when another window asks for the same thing: *Employer: Harbor Freight Lines LLC, as in Unpaid wages*. One press fills it; nothing is filled in by itself. No AI and no network. Dates, amounts, lists, long text, passwords and settings windows are never remembered, nor labels that mean something different in every window (Name, To, Notes).
 - **Suggestions for a window's boxes** (#1509). With a window open, the assistant (or Claude, through the plugin) can suggest what goes in each box from your documents. The suggestions wait at the top of the window, each with the page it came from; nothing is typed until you press **Use**, which also pins that page as the amount's source. In the skills list: *Help me fill in this window*.
 - **Help filling a window in.** `look_at_screen` now also gives the boxes of the window you have open: each one's label, what is typed in it or that it is empty, a list's choices, and the page an amount is pinned to. Ask Claude "what am I missing here?" with a window open. Passwords and keys are never listed.
 - **For maintainers: `npm run dogfood`.** Starts SuperSuit on a throwaway folder with a demo matter open and the Claude Code link on, and calls tools through the plugin's real script (`npm run dogfood -- call whats_next`). Using the tools by hand this way found six bugs in one sitting.
@@ -86,6 +87,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - In Spanish, Next steps and the situations list stayed half in English ("Responder their 1 interrogatory"): a sentence with a marked legal term in it was never matched. Those sentences are now translated whole, and the five "Where you are" lines have Spanish.
 - Next steps said "Answer their 1 interrogatory by Nov 13" weeks after Nov 13. A response date that has gone by now reads "due Nov 13, 2026, now passed", and the step points at Ask for more time.
 - A new test calls every one of the assistant's tools (about 500) with nothing and with every argument filled, on an empty matter and a sample one, and fails if any answers with a code error instead of words.
+- A long window whose main button is halfway down opened scrolled to that button, past its own first boxes. Windows open at the top.
 - The assistant could pin a page to an amount no window has, where nobody would see it. `pin_source` now pins only a box or a list row that is on the screen, says which those are, and takes a row by the name a person would say ("Bag item: Suit").
 - Claude Code's `supersuit_problems` got a server error instead of the list: the plugin's route looked for a signed-in person where there is only the link. Found by using the plugin on a demo matter.
 - `show_on_screen` can press a next step's button for you (`step: 1`) when the button only opens a window or a tab; `whats_next` marks those steps. A button that drafts or adds something stays yours.

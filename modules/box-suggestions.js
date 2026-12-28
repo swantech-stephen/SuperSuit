@@ -21,7 +21,7 @@ window.screenBoxes = function screenBoxes(dialog = topAppWindow()) {
       const kind = el.tagName === "SELECT" ? "choice" : el.tagName === "TEXTAREA" ? "long text" : el.type === "checkbox" || el.type === "radio" ? "tick"
         : el.type === "date" ? "date" : el.inputMode === "decimal" || el.getAttribute("inputmode") === "decimal" ? "amount" : "text";
       return {
-        el, kind, label: testifyFieldLabel(el),
+        el, kind, type: el.type || "", label: testifyFieldLabel(el),
         secret: el.type === "password" || /password|token|secret|api.?key/i.test(`${el.name} ${el.id} ${el.autocomplete}`),
         value: kind === "tick" ? (el.checked ? "ticked" : "not ticked") : el.tagName === "SELECT" ? text(el.selectedOptions[0]) : el.value,
         choices: el.tagName === "SELECT" ? [...el.options].map(o => text(o)) : null,
@@ -54,6 +54,25 @@ function boxSuggestionTray(dialog, make) {
   return tray;
 }
 
+/** One suggestion in a window's tray, in place of any already waiting for that box. cite: the page it came from
+ *  (a button that opens it); why: where else it comes from, in words ("as in Security deposit", #1513). */
+window.addBoxSuggestionRow = function addBoxSuggestionRow(dialog, { label, value, cite = "", why = "" }) {
+  const list = boxSuggestionTray(dialog, true).querySelector(".bx-list");
+  [...list.children].filter(li => li.dataset.bxBox === label).forEach(li => li.remove());
+  const row = document.createElement("li");
+  row.className = "bx-sug";
+  row.dataset.bxBox = label;
+  row.dataset.bxValue = value;
+  if (cite) row.dataset.bxFrom = cite;
+  if (why) row.dataset.bxWhy = why;
+  row.innerHTML = `<span class="bx-sug-text"><span class="bx-sug-box" data-no-translate>${esc(label)}</span>: <strong data-no-translate>${esc(value.length > 90 ? `${value.slice(0, 90)}…` : value)}</strong>${why ? ` <span class="bx-sug-why" data-no-translate>${esc(why)}</span>` : ""}</span>
+    <span class="bx-sug-btns">${cite ? `<button type="button" class="bx-sug-from" data-no-translate title="Open the page">${esc(cite)}</button>` : ""}
+    <button type="button" class="bx-sug-use" aria-label="Use ${esc(value)} for ${esc(label)}">Use</button>
+    <button type="button" class="bx-sug-no" aria-label="Dismiss the suggestion for ${esc(label)}" title="Dismiss">✕</button></span>`;
+  list.appendChild(row);
+  return row;
+};
+
 /** The box a suggestion is for, found again by its label (the window may have drawn itself since) */
 function boxOfSuggestion(row) {
   const dialog = row.closest("dialog");
@@ -78,18 +97,7 @@ window.offerBoxSuggestions = function offerBoxSuggestions(suggestions) {
     const cite = doc && parts.page >= 1 && parts.page <= (doc.pages || 1) ? `${doc.ref}, Pg ${parts.page}` : "";
     if (box.value && box.value === s.value && box.kind !== "tick") { skipped.push({ box: s.label, why: "The box already says that." }); continue; }
     if (s.from && !cite) skipped.push({ box: s.label, why: `"${s.from}" isn't a page in this matter, so the suggestion is offered without a source.` });
-    const list = boxSuggestionTray(dialog, true).querySelector(".bx-list");
-    [...list.children].filter(li => li.dataset.bxBox === s.label).forEach(li => li.remove());
-    const row = document.createElement("li");
-    row.className = "bx-sug";
-    row.dataset.bxBox = s.label;
-    row.dataset.bxValue = s.value;
-    if (cite) row.dataset.bxFrom = cite;
-    row.innerHTML = `<span class="bx-sug-text"><span class="bx-sug-box" data-no-translate>${esc(s.label)}</span>: <strong data-no-translate>${esc(s.value.length > 90 ? `${s.value.slice(0, 90)}…` : s.value)}</strong></span>
-      <span class="bx-sug-btns">${cite ? `<button type="button" class="bx-sug-from" data-no-translate title="Open the page">${esc(cite)}</button>` : ""}
-      <button type="button" class="bx-sug-use" aria-label="Use ${esc(s.value)} for ${esc(s.label)}">Use</button>
-      <button type="button" class="bx-sug-no" aria-label="Dismiss the suggestion for ${esc(s.label)}" title="Dismiss">✕</button></span>`;
-    list.appendChild(row);
+    addBoxSuggestionRow(dialog, { label: s.label, value: s.value, cite });
     offered.push({ box: s.label, value: s.value, ...(cite ? { from: cite } : {}) });
   }
   return { window: String((dialog.querySelector(".app-dialog-title") || {}).textContent || "").replace(/\s+/g, " ").trim(), offered, skipped };
@@ -136,11 +144,13 @@ window.initBoxSuggestions = function initBoxSuggestions() {
     const btn = event.target.closest && event.target.closest(".bx-tray button");
     if (!btn) return;
     event.preventDefault();
-    if (btn.classList.contains("bx-clear")) { clearBoxSuggestions(btn.closest("dialog")); return; }
+    const dialog = btn.closest("dialog");
+    const dismissed = dialog.__bxDismissed || (dialog.__bxDismissed = new Set());
+    if (btn.classList.contains("bx-clear")) { dialog.querySelectorAll(".bx-sug").forEach(r => dismissed.add(r.dataset.bxBox)); clearBoxSuggestions(dialog); return; }
     const row = btn.closest(".bx-sug");
     if (!row) return;
     if (btn.classList.contains("bx-sug-use")) useBoxSuggestion(row);
-    else if (btn.classList.contains("bx-sug-no")) dropBoxSuggestion(row);
+    else if (btn.classList.contains("bx-sug-no")) { dismissed.add(row.dataset.bxBox); dropBoxSuggestion(row); }
     else if (btn.classList.contains("bx-sug-from")) {
       const target = ExhibitRef.resolve(caseData, row.dataset.bxFrom);
       if (target) openPageViewer(target.kind, target.index, target.page || 0, btn);

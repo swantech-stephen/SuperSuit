@@ -95,7 +95,16 @@
       const box = at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== "password" ? testifyFieldLabel(at) : "";
       // The boxes of the window on top, with what is in each: what an assistant needs to help fill the window in
       const top = topAppWindow();
-      const filled = top && top !== pleading ? ShowScreen.boxes(screenBoxes(top)) : null;
+      const raw = top && top !== pleading ? screenBoxes(top) : null;
+      const filled = raw ? ShowScreen.boxes(raw) : null;
+      // What the person typed for the same label in another window (#1513): suggest that, not a new spelling
+      if (filled) {
+        const title = text(top.querySelector(".app-dialog-title"));
+        BoxMemory.recall(caseData, raw, { window: title, names: ShowScreen.boxNames(raw) }).forEach(r => {
+          const b = filled.boxes.find(x => x.label === r.box);
+          if (b) b.typedBefore = `${r.value} (${r.why})`;
+        });
+      }
       const waiting = top ? top.querySelectorAll(".bx-sug").length : 0;
       return { result: {
         matter: text((document.getElementById("matterTitle") || {}).firstChild) || (caseData.caseInfo && caseData.caseInfo.caseTitle) || "",
