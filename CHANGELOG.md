@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **Show it on the screen** (#1496): the assistant, or Claude connected through the plugin, can open the page it is citing, a window by name (as Ctrl+K does) or a tab, so you look at it instead of hunting for it. It can also see which page and window you have open and what you selected (`look_at_screen`), so "what does this page say?" works. It changes nothing, and can't open what replaces or sends the matter (demos, another case, import, export, undo).
 
 - **Go back a version.** After an update, the version tag's window offers **Go back a version**: SuperSuit returns to the version from before the last update, restarts if it has to and reloads, for when an update breaks something. Your matters aren't touched and nothing is deleted; **Update now** brings the newest back. When an update is refused because files were changed on the computer, it now names them. The restart without signing in again is now also tested on Windows.
 
