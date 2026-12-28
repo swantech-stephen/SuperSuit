@@ -92,6 +92,17 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     const noSuchRenewal = await client.ask("tools/call", { name: "renewals", arguments: { add: { title: "Policy", due: "2027-02-30" } } });
     expect(noSuchRenewal.result.content[0].text).toContain("February 2027 has 28 days");
     expect(await page.evaluate(() => (caseData.timeline || []).length + (caseData.renewals || []).length)).toBe(0);
+    // A pack that is off keeps its tools out of the list, as in the chat; a call to one says which pack to turn
+    // on, and turning it on brings them
+    const names = async () => (await client.ask("tools/list")).result.tools.map(t => t.name);
+    await page.evaluate(() => setPack("trial", false));
+    await expect.poll(names).not.toContain("jury_notes");
+    expect(await names()).toContain("manage_packs");
+    const packOff = await client.ask("tools/call", { name: "jury_notes", arguments: {} });
+    expect(packOff.result.content[0].text).toContain("jury_notes is in the Trial pack, which is off for this matter. Turn it on first: manage_packs with turn_on");
+    const turned = await client.ask("tools/call", { name: "manage_packs", arguments: { turn_on: "trial" } });
+    expect(turned.result.content[0].text).toContain("Trial");
+    await expect.poll(names).toContain("jury_notes");
     const added = await client.ask("tools/call", { name: "add_timeline_event", arguments: { date: "Mar 3, 2026", event: "The unit was emptied without notice." } });
     expect(added.result.isError).toBeFalsy();
     await expect.poll(() => page.evaluate(() => caseData.timeline.some(e => /emptied without notice/.test(e.event)))).toBe(true);

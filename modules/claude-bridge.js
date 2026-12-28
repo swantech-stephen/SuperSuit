@@ -28,6 +28,16 @@
       }));
   }
 
+  /** The tools a matter's off packs put away, from a tab: { tool_name: { id, label } } */
+  function cleanPacksOff(map) {
+    const out = {};
+    Object.entries(map && typeof map === "object" && !Array.isArray(map) ? map : {}).slice(0, MAX_TOOLS).forEach(([name, p]) => {
+      const id = str(p && p.id).replace(/[^a-z0-9-]/g, "").slice(0, 30), label = str(p && p.label).replace(/[^\w ,'&-]/g, "").trim().slice(0, 60);
+      if (/^[a-z][a-z0-9_]{1,63}$/.test(name) && id && label) out[name] = { id, label };
+    });
+    return out;
+  }
+
   /** An app's own name, as plain short text */
   const cleanApp = v => str(v).replace(/[^\w .()/-]/g, "").trim().slice(0, 40);
 
@@ -52,9 +62,10 @@
     const forTab = c => ({ id: c.id, name: c.name, arguments: c.arguments, ...(c.app ? { app: c.app } : {}) });
 
     /** The tab says it's open and what it offers */
-    function hello(userId, { tools, caseTitle, allowEdits, prompts } = {}) {
+    function hello(userId, { tools, caseTitle, allowEdits, prompts, packsOff } = {}) {
       const u = user(userId);
       u.tools = cleanTools(tools);
+      u.packsOff = cleanPacksOff(packsOff);
       u.prompts = cleanPrompts(prompts);
       u.caseTitle = str(caseTitle).slice(0, 200);
       u.allowEdits = !!allowEdits;
@@ -145,6 +156,9 @@
       if (!connected(u)) return Promise.resolve({ error: "SuperSuit isn't connected. Open SuperSuit in your browser and turn on AI settings → Connect Claude Code." });
       const tool = u.tools.find(t => t.name === name);
       if (tool && readOnly && (tool.edits || tool.internal)) return Promise.resolve({ error: `This app's link to SuperSuit is read only, and ${str(name)} changes the case or its files. The person can make it a link that may change the case in SuperSuit (Settings → Claude Code → Another AI app).` });
+      // A tool the matter has put away with its pack: say which, and how to get it
+      const pack = !tool && u.packsOff && u.packsOff[name];
+      if (pack) return Promise.resolve({ error: `${str(name)} is in the ${pack.label} pack, which is off for this matter. Turn it on first: manage_packs with turn_on "${pack.id}"${u.allowEdits ? "" : " (the person has to allow changes, or turn it on in Case → More → Packs)"}.` });
       if (!tool) return Promise.resolve({ error: `SuperSuit has no tool called ${str(name)}${u.allowEdits ? "" : " (or it changes the case, and SuperSuit allows Claude Code to read only: turn on \"Let Claude Code change the case\")"}.` });
       return new Promise(resolve => {
         // app: the name the AI app gave itself ("claude-code", "cursor"), shown beside the call in the tab (#1445)
@@ -165,5 +179,5 @@
     return { hello, bye, status, tools, prompts, next, result, call, drop, giveBack };
   }
 
-  return { create, cleanTools, cleanPrompts, cleanApp, TAB_GONE_MS, POLL_MS, CALL_MS };
+  return { create, cleanTools, cleanPrompts, cleanPacksOff, cleanApp, TAB_GONE_MS, POLL_MS, CALL_MS };
 });

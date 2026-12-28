@@ -16,3 +16,4 @@
 .lim-line .btn-link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font: inherit; }
 .lim-line.is-90 .btn-link { color: var(--warning); }
 .lim-line.is-30 .btn-link, .lim-line.is-7 .btn-link, .lim-line.is-passed .btn-link { color: var(--danger); font-weight: 600; }
+.lim .lim-mentioned .btn { min-height: 32px; }

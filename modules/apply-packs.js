@@ -18,6 +18,7 @@ window.applyPacks = function applyPacks() {
   }
   if (document.body.dataset.packs === key) return;
   document.body.dataset.packs = key;
+  if (window.claudeCodeToolsMayHaveChanged) claudeCodeToolsMayHaveChanged();   // a connected AI app's list follows
   document.querySelectorAll("#workspace details.menu .menu-item[onclick], #situationLibrary .slib-item[onclick]").forEach(btn => {
     const off = Packs.offPackOfOpen(window.caseData, packFnOf(btn));
     btn.classList.toggle("pack-off", !!off);

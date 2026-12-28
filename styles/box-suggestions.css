@@ -1,0 +1,37 @@
+/* Values an assistant suggests for a window's boxes (#1509): a tray at the top of the window; each waits there
+   until the person presses Use */
+dialog.app-dialog .bx-tray {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent, var(--border-strong));
+  border-radius: var(--radius);
+}
+dialog.app-dialog .bx-tray-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+dialog.app-dialog .bx-tray-hint { margin: 0; font-size: 0.85rem; color: var(--text-muted, var(--text)); }
+dialog.app-dialog .bx-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 32vh; overflow: auto; }
+dialog.app-dialog .bx-sug { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 0.9rem; }
+dialog.app-dialog .bx-sug-text { min-width: 0; overflow-wrap: anywhere; }
+dialog.app-dialog .bx-sug-box { color: var(--text-muted, var(--text)); }
+dialog.app-dialog .bx-sug-btns { display: flex; align-items: center; gap: 4px; }
+dialog.app-dialog .bx-tray button {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+dialog.app-dialog .bx-tray button:hover, dialog.app-dialog .bx-tray button:focus-visible { border-color: var(--text); }
+dialog.app-dialog .bx-tray .bx-sug-use { font-weight: 600; background: var(--surface-2, var(--surface)); }
+dialog.app-dialog .bx-tray .bx-sug-no, dialog.app-dialog .bx-tray .bx-clear { border-color: transparent; color: var(--text-muted, var(--text)); }
+/* The box a suggestion is for, while the person points at the suggestion */
+dialog.app-dialog .bx-target { outline: 2px solid var(--accent, var(--border-strong)); outline-offset: 2px; }
+@media (max-width: 520px) { dialog.app-dialog .bx-sug { grid-template-columns: minmax(0, 1fr); } }
+dialog.app-dialog .bx-sug-why { color: var(--text-muted, var(--text)); font-size: 0.85em; }

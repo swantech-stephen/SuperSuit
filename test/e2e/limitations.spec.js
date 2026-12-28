@@ -51,3 +51,24 @@ test("time limits: typed chronology dates are offered", async ({ page }) => {
   await expect(pick.locator("option")).toHaveCount(2);
   await expect(pick.locator("option").nth(1)).toHaveText("2026-04-04: The wall fell");
 });
+
+// The dates a claim's own words give are offered when the date it arose is missing: a press uses one, nothing sets itself
+test("time limits: a date in the claim's own words is one press away", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase();
+    caseData.caseInfo.jurisdiction = "GA";
+    caseData.counts = [{ id: "c1", title: "Damage to property (fence)", description: "On April 6, 2026, Defendant drove through the fence. He came back on April 9, 2026.", answer: "", servedBy: "PLAINTIFF" }];
+    normalizeCaseData(); saveCaseState(); renderAll(); openLimitations();
+  });
+  const sec = page.locator(".lim .lim-count").first();
+  await expect(sec.locator(".lim-use")).toHaveText(["Apr 6, 2026", "Apr 9, 2026"]);
+  expect(await page.evaluate(() => caseData.counts[0].limitations)).toBeUndefined();
+  const told = await page.evaluate(() => AgentTools.get("limitations_check").run({}, { claimEdit: () => "", fail: e => ({ result: { error: e } }) }));
+  expect(told.result.counts[0].datesTheCountMentions).toEqual(["2026-04-06", "2026-04-09"]);
+  if (process.env.SHOT) await page.locator(".lim").screenshot({ path: process.env.SHOT });
+  await sec.locator(".lim-use").first().click();
+  await expect(sec.locator(".lim-arose")).toHaveValue("2026-04-06");
+  await expect(sec.locator(".lim-use")).toHaveCount(0);
+  await expect(sec.locator(".lim-last")).toContainText("Last day to file, as counted here");
+});

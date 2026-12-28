@@ -40,7 +40,7 @@
         return { result: { showing: shown || String(a.page) }, step: { text: `Opened ${shown || a.page} on the screen` } };
       }
       if (a.step) {
-        const steps = ProSeGuide.nextSteps(caseData, { limit: 0 });
+        const steps = currentNextSteps().steps;
         const s = steps[Number(a.step) - 1];
         if (!s) return ctx.fail(`whats_next has ${steps.length} step${steps.length === 1 ? "" : "s"}; ${a.step} isn't one of them.`);
         if (!s.action) return ctx.fail(`"${s.title}" has no button: it is something to do outside SuperSuit, or in the window it names.`);
@@ -76,7 +76,7 @@
   // that isn't looking at the screen (Claude through the plugin). Reads the screen; reads nothing new of the case.
   AgentTools.register({
     name: "look_at_screen",
-    description: "What the person has on their screen in SuperSuit right now: the workspace tab, the windows open (the top one last), the document page open in the page viewer (\"Exhibit 3, Pg 2\"), the text they have selected, and the box they are typing in. Use it when they say \"this page\", \"this window\", \"what I have open\" or \"what I selected\", then read the page with read_pages. It reads the screen only and changes nothing.",
+    description: "What the person has on their screen in SuperSuit right now: the workspace tab, the windows open (the top one last), the document page open in the page viewer (\"Exhibit 3, Pg 2\"), the boxes of the window on top with what is typed in each (and the page an amount is pinned to), the text they have selected, and the box they are typing in. Use it when they say \"this page\", \"this window\", \"what I have open\" or \"what I selected\", then read the page with read_pages. It reads the screen only and changes nothing.",
     parameters: { type: "object", properties: {} },
     edits: false,
     subagents: false,
@@ -93,6 +93,19 @@
       const selected = String(window.getSelection ? window.getSelection() : "").replace(/\s+/g, " ").trim().slice(0, 600);
       const at = document.activeElement;
       const box = at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== "password" ? testifyFieldLabel(at) : "";
+      // The boxes of the window on top, with what is in each: what an assistant needs to help fill the window in
+      const top = topAppWindow();
+      const raw = top && top !== pleading ? screenBoxes(top) : null;
+      const filled = raw ? ShowScreen.boxes(raw) : null;
+      // What the person typed for the same label in another window (#1513): suggest that, not a new spelling
+      if (filled) {
+        const title = text(top.querySelector(".app-dialog-title"));
+        BoxMemory.recall(caseData, raw, { window: title, names: ShowScreen.boxNames(raw) }).forEach(r => {
+          const b = filled.boxes.find(x => x.label === r.box);
+          if (b) b.typedBefore = `${r.value} (${r.why})`;
+        });
+      }
+      const waiting = top ? top.querySelectorAll(".bx-sug").length : 0;
       return { result: {
         matter: text((document.getElementById("matterTitle") || {}).firstChild) || (caseData.caseInfo && caseData.caseInfo.caseTitle) || "",
         tab: tab ? tab.label : "",
@@ -101,6 +114,8 @@
         ...(draft ? { draft } : {}),
         ...(selected ? { selected } : {}),
         ...(box ? { typingIn: box } : {}),
+        ...(filled && filled.boxes.length ? { topWindow: windows[windows.length - 1] || "", ...filled } : {}),
+        ...(waiting ? { suggestionsWaiting: waiting } : {}),
         ...(windows.length || page || draft ? {} : { note: "No window or page is open: the person is looking at the workspace." }) } };
     }
   });

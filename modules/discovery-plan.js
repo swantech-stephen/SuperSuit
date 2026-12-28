@@ -39,15 +39,18 @@
   };
 
   /** Updates the plan's fields (conference, with, method, months, esi, privilege, limits, notes, dates) */
+  /** A date that is on the calendar (not 2026-13-45, which would be counted from as if it were one) */
+  const realDay = v => { const s = str(v); if (!ISO.test(s)) return false; const t = new Date(`${s}T00:00:00Z`); return !isNaN(t) && t.toISOString().slice(0, 10) === s; };
+
   function set(caseData, fields = {}) {
     const p = plan(caseData);
     for (const k of ["with", "method", "esi", "privilege", "limits", "notes"]) if (fields[k] != null) p[k] = str(fields[k]).trim();
-    if (fields.conference != null) p.conference = ISO.test(str(fields.conference)) ? str(fields.conference) : "";
+    if (fields.conference != null) p.conference = realDay(fields.conference) ? str(fields.conference) : "";
     if (fields.months != null) { const m = Math.round(Number(fields.months)); p.months = m >= 1 && m <= 36 ? m : DEFAULT_MONTHS; }
     if (fields.dates && typeof fields.dates === "object") {
       for (const [id, v] of Object.entries(fields.dates)) {
         if (!DATES.some(d => d.id === id)) continue;
-        if (ISO.test(str(v))) p.dates[id] = str(v); else delete p.dates[id];
+        if (realDay(v)) p.dates[id] = str(v); else delete p.dates[id];
       }
     }
     return p;
@@ -67,7 +70,9 @@
     const C = need("ClerkDates", "./clerk-dates");
     const roll = iso => (iso ? C.rollToCourtDay(iso).date : "");
     const counted = {};
-    const conf = ISO.test(str(p.conference)) ? p.conference : "";
+    const conf = realDay(p.conference) ? p.conference : "";
+    // A federal rule is cited only in a federal court: a state court's dates come from its own rules or its order
+    const fed = federal(caseData);
     const close = conf ? roll(C.addMonths(conf, p.months || DEFAULT_MONTHS)) : "";
     counted.close = close;
     const base = { conference: conf, close: p.dates.close || close };
@@ -75,7 +80,7 @@
       if (d.id === "close") continue;
       counted[d.id] = base[d.from] ? roll(C.addDays(base[d.from], d.days)) : "";
     }
-    return DATES.map(d => ({ id: d.id, label: d.label, rule: d.rule || "", counted: counted[d.id], date: p.dates[d.id] || counted[d.id], changed: !!p.dates[d.id] }))
+    return DATES.map(d => ({ id: d.id, label: d.label, rule: fed ? d.rule || "" : "", counted: counted[d.id], date: p.dates[d.id] || counted[d.id], changed: !!p.dates[d.id] }))
       .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
   }
 
@@ -157,5 +162,5 @@
     return added;
   }
 
-  return { DATES, DEFAULT_MONTHS, ESI, PRIVILEGE, plan, set, federal, dates, needs, claims, missing, bodyHtml, logConference, toCalendar };
+  return { DATES, DEFAULT_MONTHS, ESI, PRIVILEGE, plan, set, realDay, federal, dates, needs, claims, missing, bodyHtml, logConference, toCalendar };
 });
