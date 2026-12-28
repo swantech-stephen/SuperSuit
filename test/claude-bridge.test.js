@@ -266,6 +266,9 @@ test("an argument the tool doesn't have is named in the result (#1326)", async (
   assert.deepStrictEqual((await T.call("find_words", { query: "goose", search: "duck" })).result.ignoredArguments.slice(0, 6), "search");
   assert.deepStrictEqual(T.adoptArgs({ ref: "Exhibit 2", pages: "1" }, { properties: { document: {}, pages: {} } }), { args: { document: "Exhibit 2", pages: "1" }, readAs: ["ref was read as document"] });
   assert.deepStrictEqual(T.adoptArgs({ exhibit: "1" }, { properties: { exhibit: {}, document: {} } }).readAs, []);
+  // inside an argument that is a set of named values too
+  assert.deepStrictEqual(T.adoptArgs({ add: { name: "Truck registration", date: "2027-03-01" } }, { properties: { add: { type: "object", properties: { title: {}, due: {} } } } }),
+    { args: { add: { title: "Truck registration", due: "2027-03-01" } }, readAs: ["add.name was read as add.title", "add.date was read as add.due"] });
   // what was left out is said first, where it is read
   assert.strictEqual(Object.keys((await T.call("find_words", { query: "goose", page: 2 })).result)[0], "ignoredArguments");
   // "Unknown action." names the action and the ones there are

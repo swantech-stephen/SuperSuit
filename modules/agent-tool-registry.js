@@ -109,8 +109,9 @@
     const SAME_ARGUMENT = [
       ["document", "doc", "ref", "exhibit", "file", "source"],
       ["query", "q", "words", "search", "find", "terms", "term", "keywords"],
-      ["date", "day", "on", "when"],
-      ["qty", "quantity", "count", "how_many"]
+      ["date", "day", "on", "when", "due"],
+      ["qty", "quantity", "count", "how_many"],
+      ["title", "name", "label"]
     ];
 
     /** "Unknown action." names the action given and the ones the tool has */
@@ -135,6 +136,15 @@
         out[to] = out[k];
         delete out[k];
         readAs.push(`${k} was read as ${to}`);
+      });
+      // and inside an argument that is itself a set of named values (add: { name, date } for { title, due })
+      known.forEach(k => {
+        const inner = parameters.properties[k];
+        if (!inner || !inner.properties || !out[k] || typeof out[k] !== "object" || Array.isArray(out[k])) return;
+        const sub = adoptArgs(out[k], inner);
+        if (!sub.readAs.length) return;
+        out[k] = sub.args;
+        sub.readAs.forEach(r => readAs.push(`${k}.${r.replace(" was read as ", ` was read as ${k}.`)}`));
       });
       return { args: readAs.length ? out : args, readAs };
     }
