@@ -335,7 +335,8 @@ window.executeChatTool = async function executeChatTool(name, rawArgs = {}) {
       return {
         partyRole: caseData.partyRole || "PLAINTIFF",
         caseInfo: caseData.caseInfo || {},
-        claimSummary: caseData.claimSummary || "",
+        // The claim lives in the counts now (migrate-claim-to-counts.js); claimSummary is only in older cases
+        claimSummary: caseData.claimSummary || (Array.isArray(caseData.counts) ? caseData.counts.map((c, i) => `Count ${i + 1}: ${String((c && c.title) || "").trim()}`).filter(t => !/: $/.test(t)).join("; ") : ""),
         relief: caseData.relief || "",
         counts: {
           exhibits: (CaseDocs.exhibits(caseData) || []).length,

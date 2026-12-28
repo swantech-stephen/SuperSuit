@@ -71,11 +71,14 @@ window.reimportExhibit = async function reimportExhibit(index, question = null, 
     stage: caseData.stage,
     timeline: caseData.timeline || [],
     counts: countsForAi(),
-    exhibits: CaseDocs.exhibits(caseData).map(e => ({
+    // The other exhibits by a short label only: their full AI descriptions led the model to
+    // describe the wrong exhibit ("The provided text for Exhibit 10 contains no content")
+    exhibits: CaseDocs.exhibits(caseData).filter(e => e !== ex).map(e => ({
       id: e.id,
-      description: e.description
+      description: String(e.userDescription || e.description || "").slice(0, 160)
     }))
   };
+  const courtName = String(caseData.caseInfo?.courtType || "").trim() || "court";
 
   const MAX_PAGES_PER_CHUNK = 2; 
   const chunkedDescriptions = [];
@@ -94,8 +97,8 @@ window.reimportExhibit = async function reimportExhibit(index, question = null, 
         },
         {
           type: "text",
-          text: `You are a Magistrate Court evidence analyzer inspecting ${ex.id} (${pageRangeLabel} of ${allPages.length}). 
-CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual summary of what this document segment physically is (dates, sender/receiver, photos, verbatim text, details). DO NOT summarize your task in the description field.`
+          text: `You are a ${courtName} evidence analyzer inspecting ${ex.id} (${pageRangeLabel} of ${allPages.length}). The pages below are ${ex.id} and no other exhibit.
+CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual summary of what this document segment physically is (dates, sender/receiver, photos, verbatim text, details). Describe what the page image shows even when its extracted text is empty or garbled. DO NOT summarize your task in the description field, and do not ask for the content.`
         }
       ];
 
@@ -119,9 +122,11 @@ CRITICAL REQUIREMENT: In the 'description' field, provide a complete factual sum
         const pg = pItem.pageData;
         const cleanOCRText = sanitizePromptText(pg.rawText || pg.extractedText || "");
         
+        // OCR run over a photograph gives noise ("WENN SE 4"), which the model otherwise describes as a "block of
+        // garbled text" on the page. The text is marked as a machine reading, with the image as what the page is.
         contentBlocks.push({
           type: "text",
-          text: `\n--- PAGE ${pageNum} ---\nText: ${cleanOCRText || "[No extracted text]"}`
+          text: `\n--- PAGE ${pageNum} ---\n${pg.imageBase64 ? "Text read from the image below by OCR (on a photograph this is noise: the image is the page, so leave garbled text out of the description)" : "Text"}: ${cleanOCRText || "[No extracted text]"}`
         });
 
         if (pg.imageBase64) {

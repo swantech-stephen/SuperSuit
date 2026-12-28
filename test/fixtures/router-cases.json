@@ -524,5 +524,8 @@
   {"text": "put eggs at 5 dollars a dozen on the price list for the stand screen", "tools": ["channel_board"]},
   {"text": "post on the waiting room tv that we're closed friday", "tools": ["channel_board"]},
   {"text": "how much did we sell at the stand today", "tools": ["sales_log"]},
-  {"text": "record a sale of two dozen eggs paid in cash", "tools": ["sales_log"]}
+  {"text": "record a sale of two dozen eggs paid in cash", "tools": ["sales_log"]},
+  {"text": "fix the exhibit descriptions that are wrong or still say imported document", "tools": ["describe_document"]},
+  {"text": "label this discovery document with a description", "tools": ["describe_document"]},
+  {"text": "fill in the judge and the case number in the case details", "tools": ["set_case_details"]}
 ]

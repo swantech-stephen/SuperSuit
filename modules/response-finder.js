@@ -61,7 +61,7 @@
    * { side: null } when the title doesn't say.
    */
   function docSide(doc, caseData) {
-    const head = [doc && doc.id, doc && doc.userDesc, doc && doc.description, doc && doc.fileName,
+    const head = [doc && doc.id, doc && (doc.userDescription || doc.userDesc), doc && doc.description, doc && doc.fileName,
       pageText(doc && Array.isArray(doc.pages) ? doc.pages[0] : null).slice(0, 1500)].map(str).join("\n");
     const info = (caseData && caseData.caseInfo) || {};
     const who = [["PLAINTIFF", "plaintiffs?"], ["DEFENDANT", "defendants?"]].map(([sd, word]) => {
