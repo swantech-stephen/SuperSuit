@@ -1290,6 +1290,7 @@
     "Each document you create is kept here. Creating a new one never overwrites an earlier draft.": "Cada documento que crea se guarda aquí. Crear uno nuevo nunca reemplaza un borrador anterior.",
     "Case details": "Datos del caso",
     "Facts in date order. Statuses track the other side's admissions.": "Hechos en orden de fecha. Los estados muestran lo que la otra parte admitió.",
+    "What happened, in date order, each with the page that shows it.": "Lo que pasó, en orden de fecha, cada cosa con la página que lo muestra.",
     "Counts": "Reclamos (counts)",
     "Each claim in the case, with the answer or defense to it. The complaint and the answer list the counts in this order.": "Cada reclamo del caso, con su respuesta o defensa. La demanda y la contestación los enumeran en este orden.",
     "Prayer for relief": "Petición de remedios",

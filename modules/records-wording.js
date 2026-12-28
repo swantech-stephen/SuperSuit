@@ -24,6 +24,8 @@
   // Sentences and parts of paragraphs, each long enough to mean one thing only
   const FRAGMENTS = [
     ["to review before filing or producing.", "to review before sharing."],
+    ["facts cite a document or an admission", "facts cite a document"],
+    ["fact cites a document or an admission", "fact cites a document"],
     ["A playbook works through the whole case in a set order", "A playbook works through your records in a set order"],
     ["Playbooks: where things stand, fill in what's missing, check before filing", "Playbooks: where your records stand, close out the month, get ready for tax time"],
     ["The screenshots stay as the evidence; each message points to the one it came from.", "The screenshots stay as they are; each message points to the one it came from."],
