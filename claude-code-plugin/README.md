@@ -46,6 +46,7 @@ With **Let it add and save files on this computer** on, the `add_file` tool take
 - `/supersuit:check-facts [focus]`: check the chronology and discovery against the filed documents, with pages
 - `/supersuit:find-responses [which]`: find the other side's responses to our requests (left as suggestions in SuperSuit)
 - `/supersuit:next-steps`: what to do next, most pressing first
+- `/supersuit:fill-in [window]`: suggestions for the boxes of the window you have open, each with the page it came from; you press Use on the ones you want
 
 SuperSuit's own skills (the buttons in its chat: Check deadlines, What's next?, Compare two versions and the rest) are offered as prompts too, so they show up as slash commands in Claude Code (`/mcp__supersuit__whats-next`) and as prompt choices in other apps. Only the ones this matter can use are listed: a pack of tools that is off, or a skill that changes the case while the link is read-only, is left out.
 
