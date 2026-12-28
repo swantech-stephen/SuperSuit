@@ -64,3 +64,18 @@ test("a tool that can change the case but asks first also reads in Ask mode; its
   assert.deepEqual(r.guideLines("chat"), ["- notes: notes lists or adds notes."]);
   assert.equal(r.guideLines("agent").length, 2);
 });
+
+test("a date the calendar doesn't have is refused before the tool runs, wherever it is in the arguments", async () => {
+  const r = create();
+  let ran = 0;
+  r.register({ name: "renewals", description: "Dates.", edits: false, run: async a => { ran++; return { result: { got: a } }; } });
+  assert.equal((await r.call("renewals", { add: { title: "Policy", due: "2027-02-30" } })).result.error, '"2027-02-30" isn\'t a real date: February 2027 has 28 days. Give the date again, as YYYY-MM-DD.');
+  assert.match((await r.call("renewals", { dates: ["2026-01-05", "2026-13-01"] })).result.error, /there is no month 13/);
+  assert.match((await r.call("renewals", '{"at":"2026-04-31T09:30"}')).result.error, /April 2026 has 30 days/);
+  assert.equal(ran, 0);
+  // real dates, a leap day, and text that only mentions a date go through
+  for (const ok of [{ due: "2028-02-29" }, { at: "2026-12-27T18:10" }, { text: "They said 2026-02-30 in the letter." }, { n: 20260230 }, {}]) {
+    assert.ok(!(await r.call("renewals", ok)).result.error, JSON.stringify(ok));
+  }
+  assert.equal(ran, 5);
+});

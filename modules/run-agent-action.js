@@ -5,6 +5,9 @@
 window.runAgentAction = async function runAgentAction(name, rawArgs, run) {
   const args = ChatAgent.parseArgs(rawArgs);
   const fail = error => ({ result: { error }, step: null });
+  // A date the calendar doesn't have (February 30) is refused for these tools as it is for the registered ones
+  const badDate = AgentTools.unrealDate(args);
+  if (badDate) return fail(badDate);
 
   const exhibits = CaseDocs.exhibits(caseData);
   // Finds the exhibit a tool call names, or explains why it can't

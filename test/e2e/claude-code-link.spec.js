@@ -85,10 +85,17 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     await page.locator("#claudeCodeEdits").check();
     await expect.poll(async () => (await client.ask("tools/list")).result.tools.map(t => t.name)).toContain("add_timeline_event");
     await expect.poll(async () => (await client.ask("prompts/list")).result.prompts.map(p => p.name)).toContain("packs");
+    // a date the calendar doesn't have is refused, for the older tools and the registered ones alike
+    const noSuchDay = await client.ask("tools/call", { name: "add_timeline_event", arguments: { date: "2026-02-30", event: "Nothing happened." } });
+    expect(noSuchDay.result.isError).toBe(true);
+    expect(noSuchDay.result.content[0].text).toContain("February 2026 has 28 days");
+    const noSuchRenewal = await client.ask("tools/call", { name: "renewals", arguments: { add: { title: "Policy", due: "2027-02-30" } } });
+    expect(noSuchRenewal.result.content[0].text).toContain("February 2027 has 28 days");
+    expect(await page.evaluate(() => (caseData.timeline || []).length + (caseData.renewals || []).length)).toBe(0);
     const added = await client.ask("tools/call", { name: "add_timeline_event", arguments: { date: "Mar 3, 2026", event: "The unit was emptied without notice." } });
     expect(added.result.isError).toBeFalsy();
     await expect.poll(() => page.evaluate(() => caseData.timeline.some(e => /emptied without notice/.test(e.event)))).toBe(true);
-    await expect(page.locator("#claudeCodeBox .cc-call", { hasText: "add_timeline_event" })).toHaveClass(/is-done/);
+    await expect(page.locator("#claudeCodeBox .cc-call", { hasText: "Added to the chronology" })).toHaveClass(/is-done/);
     const history = await page.evaluate(() => (caseHistory && caseHistory.entries || []).map(e => e.label).join(" | "));
     expect(history).toMatch(/Claude Code: add timeline event/);
     if (process.env.SHOT) await page.locator(".app-dialog").screenshot({ path: process.env.SHOT });
