@@ -74,6 +74,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+- An assistant could save a date the calendar doesn't have (a renewal due February 30). Every tool now refuses one before it runs and says why, so the assistant gives the date again.
 - The assistant could pin a page to an amount no window has, where nobody would see it. `pin_source` now pins only a box or a list row that is on the screen, says which those are, and takes a row by the name a person would say ("Bag item: Suit").
 - Claude Code's `supersuit_problems` got a server error instead of the list: the plugin's route looked for a signed-in person where there is only the link. Found by using the plugin on a demo matter.
 - `show_on_screen` can press a next step's button for you (`step: 1`) when the button only opens a window or a tab; `whats_next` marks those steps. A button that drafts or adds something stays yours.

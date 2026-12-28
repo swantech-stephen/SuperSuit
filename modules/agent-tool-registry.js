@@ -80,6 +80,24 @@
      * the model rather than ending the run. Returns { result, step? }.
      */
     /** "No notice undefined." means an argument was left out: say so, and which ones the tool takes */
+    // A date a model or an outside AI app gives is text, not a date box's choice, so it can be one the calendar
+    // doesn't have (February 30). The tools take a date by its shape, so it is refused here, for every tool.
+    const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    function unrealDate(value, depth = 0) {
+      if (typeof value === "string") {
+        const m = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ]\d{2}:\d{2})/.exec(value.trim());
+        if (!m) return "";
+        const y = +m[1], mo = +m[2], d = +m[3];
+        if (mo < 1 || mo > 12) return `"${value}" isn't a real date: there is no month ${m[2]}. Give the date again, as YYYY-MM-DD.`;
+        const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+        if (d < 1 || d > days) return `"${value}" isn't a real date: ${MONTH_NAMES[mo - 1]} ${y} has ${days} days. Give the date again, as YYYY-MM-DD.`;
+        return "";
+      }
+      if (!value || typeof value !== "object" || depth > 4) return "";
+      for (const v of Array.isArray(value) ? value : Object.values(value)) { const bad = unrealDate(v, depth + 1); if (bad) return bad; }
+      return "";
+    }
+
     function missingArg(text, tool) {
       if (!/(^|[\s"'“(])undefined($|[\s"'”).,:;])/.test(text)) return text;
       const names = tool && tool.parameters && tool.parameters.properties ? Object.keys(tool.parameters.properties) : [];
@@ -107,6 +125,8 @@
       }
       let args = rawArgs;
       if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { return { result: { error: "The arguments weren't valid JSON." } }; } }
+      const badDate = unrealDate(args);
+      if (badDate) return { result: { error: badDate } };
       try {
         const out = await tool.run(args && typeof args === "object" ? args : {}, ctx);
         if (!out || typeof out !== "object") return { result: { ok: true } };
@@ -131,9 +151,9 @@
       }
     }
 
-    return { register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs };
+    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs };
   }
 
   const shared = create();
-  return { create, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs };
+  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs };
 });
