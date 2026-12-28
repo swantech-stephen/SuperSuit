@@ -104,7 +104,33 @@
       return `${text.replace(/(^|[\s"'“(])undefined(?=$|[\s"'”).,:;])/g, "$1(not given)")}${tool ? ` An argument was left out.${names.length ? ` This tool takes: ${names.slice(0, 12).join(", ")}.` : ""}` : ""}`;
     }
 
-    /** An argument the tool doesn't have ("words" for "query") is dropped without a word: say so in the result */
+    // Names a model reaches for that mean the same argument (list_documents answers with "ref", read_pages takes
+    // "document"). Small models miss these often.
+    const SAME_ARGUMENT = [
+      ["document", "doc", "ref", "exhibit", "file", "source"],
+      ["query", "q", "words", "search", "find", "terms", "term", "keywords"],
+      ["date", "day", "on", "when"]
+    ];
+
+    /** An argument under another name for one the tool has, when the tool's own wasn't given, is read as it.
+     *  → { args, readAs: ["ref was read as document"] } (args is a copy when anything moved) */
+    function adoptArgs(args, parameters) {
+      const known = parameters && parameters.properties ? Object.keys(parameters.properties) : [];
+      if (!known.length || !args || typeof args !== "object" || Array.isArray(args)) return { args, readAs: [] };
+      const out = { ...args }, readAs = [];
+      Object.keys(args).forEach(k => {
+        if (known.includes(k)) return;
+        const group = SAME_ARGUMENT.find(g => g.includes(k));
+        const to = group && known.find(n => group.includes(n) && (out[n] === undefined || out[n] === null || out[n] === ""));
+        if (!to) return;
+        out[to] = out[k];
+        delete out[k];
+        readAs.push(`${k} was read as ${to}`);
+      });
+      return { args: readAs.length ? out : args, readAs };
+    }
+
+    /** An argument the tool doesn't have ("page" for a tool with none) is dropped without a word: say so in the result */
     function noteArgs(result, args, parameters) {
       const known = parameters && parameters.properties ? Object.keys(parameters.properties) : null;
       // A tool that lists no arguments may simply not have written them down
@@ -127,6 +153,8 @@
       if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { return { result: { error: "The arguments weren't valid JSON." } }; } }
       const badDate = unrealDate(args);
       if (badDate) return { result: { error: badDate } };
+      const adopted = adoptArgs(args, tool.parameters);
+      args = adopted.args;
       try {
         const out = await tool.run(args && typeof args === "object" ? args : {}, ctx);
         if (!out || typeof out !== "object") return { result: { ok: true } };
@@ -145,15 +173,16 @@
           if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = missingArg(shaped.step.text);
         }
         noteArgs(shaped.result, args, tool.parameters);
+        if (adopted.readAs.length && shaped.result && typeof shaped.result === "object" && !Array.isArray(shaped.result)) shaped.result.readAs = `${adopted.readAs.join("; ")}.`;
         return shaped;
       } catch (err) {
         return { result: { error: err && err.message ? err.message : String(err) } };
       }
     }
 
-    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs };
+    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs, adoptArgs };
   }
 
   const shared = create();
-  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs };
+  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs, adoptArgs: shared.adoptArgs };
 });

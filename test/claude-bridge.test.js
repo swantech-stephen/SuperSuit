@@ -260,7 +260,12 @@ test("an argument the tool doesn't have is named in the result (#1326)", async (
   const T = makeTools();
   T.register({ name: "find_words", description: "x", parameters: { type: "object", properties: { query: { type: "string" } } }, run: async args => (args.query ? { hits: 2 } : { error: "Give the words to look for." }) });
   T.register({ name: "no_args", description: "x", parameters: { type: "object", properties: {} }, run: async () => ({ ok: true }) });
-  assert.strictEqual((await T.call("find_words", { words: "goose" })).result.error, "Give the words to look for. This tool takes: query. (Not one of them: words.)");
+  assert.strictEqual((await T.call("find_words", { wordz: "goose" })).result.error, "Give the words to look for. This tool takes: query. (Not one of them: wordz.)");
+  // another name for the same argument is read as it, and the result says so
+  assert.deepStrictEqual((await T.call("find_words", { words: "goose" })).result, { hits: 2, readAs: "words was read as query." });
+  assert.deepStrictEqual((await T.call("find_words", { query: "goose", search: "duck" })).result.ignoredArguments.slice(0, 6), "search");
+  assert.deepStrictEqual(T.adoptArgs({ ref: "Exhibit 2", pages: "1" }, { properties: { document: {}, pages: {} } }), { args: { document: "Exhibit 2", pages: "1" }, readAs: ["ref was read as document"] });
+  assert.deepStrictEqual(T.adoptArgs({ exhibit: "1" }, { properties: { exhibit: {}, document: {} } }).readAs, []);
   assert.deepStrictEqual((await T.call("find_words", { query: "goose", page: 2, exhibit: "1" })).result, { hits: 2, ignoredArguments: "page, exhibit aren't arguments of this tool, so they were left out. This tool takes: query." });
   assert.deepStrictEqual((await T.call("find_words", { query: "goose" })).result, { hits: 2 });
   assert.deepStrictEqual((await T.call("no_args", { x: 1 })).result, { ok: true });
