@@ -79,6 +79,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+- **Fields and animals by name.** The assistant can log field work on "the kitchen garden" and a treatment for "Bessie" without first looking up ids, and "harvest", "spray" or "plant" are read as the work they mean. A name that matches nothing answers with the names there are.
 - **Equipment by name.** The assistant can log a service or mark something sold by the item's name ("the utility tractor") instead of its id, and work described in its own words ("250-hour service") is kept as written.
 - **A tool call that named the wrong arguments no longer looks like it worked.** What was left out is now the first thing in the answer, "Unknown action" names the action given and the ones there are, and the sales log takes a sale given flat (`item`, `quantity`, `price`, `date`) instead of answering with unchanged totals.
 - **A tool understands an argument under its other name.** `list_documents` answers with `ref` and `read_pages` takes `document`; an assistant that passed `ref` (or `words` for `query`, `when` for `date`) got an error and had to try again. Now it is read as the argument it means, and the answer says so (`readAs`). Small models trip on this most.

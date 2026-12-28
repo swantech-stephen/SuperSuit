@@ -1,5 +1,20 @@
 // Agent tool: field and animal records (#1071). Calls the same functions as the Fields and animals dialog.
 (function () {
+  // One of a list by its id, or by the name a person would say ("the kitchen garden", "Bessie") → { id } or { error }
+  function pick(list, given, nameOf, kind) {
+    const all = list.map(nameOf).join(", ");
+    const want = String(given || "").toLowerCase().replace(/^the\s+/, "").trim();
+    if (!want) return { error: `Say which ${kind}, by id or name.${all ? ` There ${list.length === 1 ? "is" : "are"}: ${all}.` : ""}` };
+    const byId = list.find(x => x.id === given);
+    if (byId) return { id: byId.id };
+    const exact = list.filter(x => nameOf(x).toLowerCase() === want);
+    const near = exact.length ? exact : list.filter(x => nameOf(x).toLowerCase().includes(want) || want.includes(nameOf(x).toLowerCase().replace(/\s*\(.*\)\s*$/, "")));
+    if (near.length === 1) return { id: near[0].id };
+    return { error: near.length ? `More than one ${kind} matches "${want}": ${near.map(x => `${nameOf(x)} [id ${x.id}]`).join(", ")}. Give the id.` : `No ${kind} called "${want}".${all ? ` There ${list.length === 1 ? "is" : "are"}: ${all}.` : ""}` };
+  }
+  // "harvest", "sprayed", "plant" are the work a person would name
+  const WORK = { harvest: "harvested", harvesting: "harvested", plant: "planted", planting: "planted", seeded: "planted", spray: "applied", sprayed: "applied", spraying: "applied", apply: "applied", fertilize: "fertilized", fertilizer: "fertilized", till: "tilled", tillage: "tilled", irrigate: "irrigated", watered: "irrigated", scout: "scouted", damaged: "damage" };
+
   AgentTools.register({
     name: "farm_logs",
     description: "Farm field and animal records (farm log): list fields, field work, the herd or flock and withdrawal times; find entries by field, kind or dates, or a season's records by field; add a field; log planting, spraying, fertilizer or harvest; add an animal; log a treatment (vaccine, antibiotic, wormer) with meat or milk withdrawal days; mark an animal sold or dead.",
@@ -10,6 +25,9 @@
         year: { type: "string", description: "Year (season)" }, to_date: { type: "string", description: "Last day, YYYY-MM-DD (entries; date is the first day)" },
         name: { type: "string", description: "Field name (add_field)" }, acres: { type: "string" }, fsa: { type: "string", description: "FSA farm, tract and field numbers" },
         fieldId: { type: "string", description: "Field id from list (log_field)" },
+        field: { type: "string", description: "Or the field by its name (log_field, entries)" },
+        animals: { type: "array", items: { type: "string" }, description: "Or the animals by tag or name (treat)" },
+        animal: { type: "string", description: "One animal by tag or name (treat, gone)" },
         what: { type: "string", enum: ["planted", "applied", "fertilized", "tilled", "irrigated", "scouted", "harvested", "damage", "note"] },
         date: { type: "string", description: "YYYY-MM-DD" }, crop: { type: "string" }, product: { type: "string" }, epaReg: { type: "string" },
         amount: { type: "string" }, rate: { type: "string" }, area: { type: "string" }, applicator: { type: "string" }, cert: { type: "string" }, yieldText: { type: "string" },
@@ -23,8 +41,28 @@
     },
     edits: true,
     guide: "farm_logs keeps field work and the herd's treatments; withdrawal days come from the product label, so ask rather than guess.",
-    run: async (args, ctx) => {
+    run: async (given, ctx) => {
+      const args = { ...given };
       const a = args.action || "list";
+      // read without making the record: this runs in Ask mode too
+      const farm = caseData.farm && typeof caseData.farm === "object" ? caseData.farm : {};
+      const st = { fields: Array.isArray(farm.fields) ? farm.fields : [], animals: Array.isArray(farm.animals) ? farm.animals : [] };
+      if (typeof args.what === "string" && WORK[args.what.toLowerCase()]) args.what = WORK[args.what.toLowerCase()];
+      // the field and the animals by name
+      if ((a === "log_field" || a === "entries") && (args.field || (a === "log_field" && (args.fieldId || args.name)))) {
+        const f = pick(st.fields, args.field || args.fieldId || args.name, x => x.name, "field");
+        if (f.error) return ctx.fail(f.error);
+        args.fieldId = f.id;
+      }
+      if (a === "treat" || a === "gone") {
+        const herd = st.animals.filter(x => !x.gone);
+        const named = [...(Array.isArray(args.animalIds) ? args.animalIds : []), ...(Array.isArray(args.animals) ? args.animals : []), ...(args.animal ? [args.animal] : []), ...(a === "gone" && args.id ? [args.id] : [])];
+        if (named.length) {
+          const ids = [];
+          for (const n of named) { const p = pick(herd, n, x => x.tag, "animal"); if (p.error) return ctx.fail(p.error); ids.push(p.id); }
+          if (a === "treat") args.animalIds = [...new Set(ids)]; else args.id = ids[0];
+        }
+      }
       if (a === "list") return { result: { records: FarmLogs.summary(caseData) }, step: { text: "Read the field and animal records" } };
       const nameOf = id => (FarmLogs.fieldOf(caseData, id) || {}).name || "";
       const brief = e => ({ date: e.date, field: nameOf(e.fieldId), what: e.what, crop: e.crop || undefined, product: e.product || undefined, epaReg: e.epaReg || undefined, amount: e.amount || undefined, rate: e.rate || undefined, yieldText: e.yieldText || undefined, notes: e.notes || undefined, photos: (e.photos || []).length || undefined, phone: e.source === "phone" || undefined });

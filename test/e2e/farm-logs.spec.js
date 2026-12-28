@@ -62,3 +62,27 @@ test("animals: treat two, the withdrawal shows in Deadlines, selling one early w
   await expect(dlg.locator(".fl-note")).toContainText("meat withdrawal time runs until");
   await expect(dlg.locator(".fl-herd tbody tr")).toHaveCount(1);
 });
+
+// The assistant names the field and the animal the way a person would, and the work in its plain word
+test("the farm_logs tool takes a field and an animal by name", async ({ page }) => {
+  await openApp(page);
+  const out = await page.evaluate(async () => {
+    loadSampleMatter("farm");
+    await new Promise(r => setTimeout(r, 300));
+    const run = ChatAgent.createRun("agent");
+    const call = async a => (await AgentTools.call("farm_logs", a, { run, caseData, subagent: null, inPool: false, claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) })).result;
+    const logged = await call({ action: "log_field", field: "the kitchen garden", what: "harvest", date: "2026-12-20", crop: "Kale", yieldText: "40 lb" });
+    const none = await call({ action: "log_field", field: "back forty", what: "harvest", date: "2026-12-20" });
+    const treated = await call({ action: "treat", animal: "Bessie", product: "Example wormer", date: "2026-12-20", meatDays: 14 });
+    const noAnimal = await call({ action: "treat", animals: ["Daisy"], product: "Example wormer", date: "2026-12-20" });
+    const last = caseData.farm.fieldLog.find(e => e.id === logged.id);
+    const tx = caseData.farm.treatments.find(t => t.id === treated.id);
+    return { ok: logged.ok, field: FarmLogs.fieldOf(caseData, last.fieldId).name, what: last.what, none: none.error, tag: FarmLogs.animalOf(caseData, tx.animalIds[0]).tag, noAnimal: noAnimal.error };
+  });
+  expect(out.ok).toBe(true);
+  expect(out.field).toBe("Kitchen garden");
+  expect(out.what).toBe("harvested");
+  expect(out.none).toBe('No field called "back forty". There are: North field, Creek pasture (leased), Kitchen garden.');
+  expect(out.tag).toBe("Bessie");
+  expect(out.noAnimal).toContain('No animal called "daisy". There are: Bessie, Clover, Flock A.');
+});
