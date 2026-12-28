@@ -168,6 +168,10 @@ The small tag at the top (`v1.2.0 · 54c9e71`) is the version and commit that is
   (fast-forward only; a copy with changes that don't fit is left alone and says so), restarts the server if server
   code changed and reloads the open pages.
 
+**Go back a version.** If an update breaks something, the tag's window offers **Go back a version**: SuperSuit
+returns to the version from before the last update and says so in the window. Your matters aren't touched, and
+nothing is deleted: **Update now** brings the newest back. If an update is refused because files in SuperSuit's
+folder were changed on this computer, the message names them.
 After an update, a line at the bottom says which version the page is now on, with **What changed**: the changelog's
 entries that are new since the page was last open. The tag's window has **What changed** at any time.
 

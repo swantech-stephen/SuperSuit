@@ -51,6 +51,7 @@
     if (out.error) return out.error;
     const parts = [];
     if (out.pulled) parts.push(out.pulled.commits ? `Downloaded ${out.pulled.commits} new commit${out.pulled.commits === 1 ? "" : "s"} (${out.pulled.from} to ${out.pulled.to}).` : "Already had the newest commits.");
+    if (out.back) parts.push(`Went back to the version before the update (${out.back.to}). Update now returns to the newest.`);
     if (out.restarting) parts.push("The server is starting again with the new code; everyone stays signed in. Give it a few seconds.");
     else if (out.restartNeeded) parts.push(`The server has to be started again to load the new code: ${out.how}`);
     if (out.reload) parts.push("Open pages reload by themselves.");
