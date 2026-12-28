@@ -3045,6 +3045,7 @@ appProblems.mount(app, { requireAuth, json: bridgeJson, bridgeAuth });
 appProblems.setCommit(() => appUpdate.info().commit || '');
 appUpdate.mount(app, { requireAuth, json: bridgeJson, bridgeAuth, fromThisComputer, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 // The inbox folder (#1481): a folder on this computer whose new files the workspace offers to the matter
+require('./modules/backup-folder-server').mount(app, { db, dbRun, dbGet, requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 require('./modules/inbox-folder-server').mount(app, { db, dbRun, dbGet, requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
 // Claude Desktop installs the link from an extension file with a double-click (#1453): the manifest and the plugin's script
 app.get('/api/bridge/claude-desktop.mcpb', requireAuth, (req, res) => {

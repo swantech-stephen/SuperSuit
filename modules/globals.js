@@ -272,6 +272,9 @@ window.screenDialect = "court";   // "records" on a matter that isn't a lawsuit:
 // The Claude Code link leaves those tools out: an outside app gets SuperSuit's tools, not a way through SuperSuit
 // to the person's other services.
 // The version tag (#1484): what the server said when this page opened, and what it says now
+window.versionState = { loaded: null, info: null, updating: false, told: false };
+// Backups to a folder (#1488): the folder's settings and files as last read
+window.backupFolderState = { info: null, running: false, failedAt: 0 };
 window.versionState = { loaded: null, info: null, updating: false, told: false, changelog: null, changes: [] };
 // The problems log (#1486): what this page has still to send, the list last read, and when the page opened
 window.problemsState = { waiting: [], timer: 0, list: [], openedAt: Date.now() };
