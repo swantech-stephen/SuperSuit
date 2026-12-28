@@ -71,6 +71,7 @@ test("an email or a phone is never remembered, nor anything typed in a sharing w
   assert.strictEqual(B.worth({ label: "Contact", value: "someone@example.test", kind: "text", type: "email" }), false);
   assert.ok(!B.counts("People with access"));
   assert.ok(!B.counts("Cases shared with me"));
+  assert.ok(B.counts("Disability access"));
   assert.strictEqual(B.remember(c, { label: "Employer", value: "Harbor Freight Lines LLC", kind: "text" }, "People with access"), "");
   assert.ok(!("boxMemory" in c));
 });

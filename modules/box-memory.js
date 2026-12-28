@@ -20,7 +20,7 @@
   // Never spread around, whatever the window
   const PRIVATE = /pass(word|code|phrase)|\bpin\b|social security|\bssn\b|\bitin\b|card (number|no)|\bcvv\b|\bcvc\b|security code|routing|date of birth|\bdob\b|birth ?date|\bsecret\b|\btoken\b|api.?key/i;
   // Windows about the program, not the matter: what is typed there isn't the matter's
-  const NOT_THE_MATTER = /\b(settings?|connectors?|account|sign.?in|log.?in|password|two.factor|claude|backup|plugins?|update|language|access|shared with me|invite|members?)\b/i;
+  const NOT_THE_MATTER = /\b(settings?|connectors?|account|sign.?in|log.?in|password|two.factor|claude|backup|plugins?|update|language|people with access|shared with me)\b/i;
 
   /** The label as its key: "Landlord's name:", "Landlord (who you pay)" and "Landlord or manager" are all "landlord";
    *  "Your name" stays "your name" */
