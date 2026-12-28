@@ -232,7 +232,7 @@ test("with a real repository: update, go back a version, return to the newest; a
   assert.deepStrictEqual(back.back, { from: second.slice(0, 7), to: first.slice(0, 7) });
   assert.match(back.summary, /Went back to the version before the update/);
   assert.strictEqual(g(clone, "rev-parse", "HEAD"), first);
-  assert.strictEqual(fs.readFileSync(path.join(clone, "server.js"), "utf8"), "// one\n");
+  assert.strictEqual(fs.readFileSync(path.join(clone, "server.js"), "utf8").trim(), "// one");   // git on Windows checks out CRLF
   assert.deepStrictEqual([back.heldBack, back.canGoBack, back.branch], [true, false, "supersuit-before-update"]);
   assert.strictEqual(g(clone, "rev-parse", "main"), second);   // nothing thrown away: main still has the update
   assert.match((await u.update({ back: true })).error, /already the version from before/);
