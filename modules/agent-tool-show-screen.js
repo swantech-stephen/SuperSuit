@@ -76,7 +76,7 @@
   // that isn't looking at the screen (Claude through the plugin). Reads the screen; reads nothing new of the case.
   AgentTools.register({
     name: "look_at_screen",
-    description: "What the person has on their screen in SuperSuit right now: the workspace tab, the windows open (the top one last), the document page open in the page viewer (\"Exhibit 3, Pg 2\"), the text they have selected, and the box they are typing in. Use it when they say \"this page\", \"this window\", \"what I have open\" or \"what I selected\", then read the page with read_pages. It reads the screen only and changes nothing.",
+    description: "What the person has on their screen in SuperSuit right now: the workspace tab, the windows open (the top one last), the document page open in the page viewer (\"Exhibit 3, Pg 2\"), the boxes of the window on top with what is typed in each (and the page an amount is pinned to), the text they have selected, and the box they are typing in. Use it when they say \"this page\", \"this window\", \"what I have open\" or \"what I selected\", then read the page with read_pages. It reads the screen only and changes nothing.",
     parameters: { type: "object", properties: {} },
     edits: false,
     subagents: false,
@@ -93,6 +93,17 @@
       const selected = String(window.getSelection ? window.getSelection() : "").replace(/\s+/g, " ").trim().slice(0, 600);
       const at = document.activeElement;
       const box = at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== "password" ? testifyFieldLabel(at) : "";
+      // The boxes of the window on top, with what is in each: what an assistant needs to help fill the window in
+      const top = open.filter(d => d !== viewer && d !== pleading && d.classList.contains("app-dialog")).pop();
+      const filled = top ? ShowScreen.boxes([...top.querySelectorAll("input, textarea, select")].filter(el => el.offsetParent !== null && !el.disabled && !/^(hidden|file|button|submit|range|color)$/.test(el.type)).map(el => {
+        const key = typeof fieldSourceKey === "function" ? fieldSourceKey(el) : "";
+        const pin = key ? FieldSources.get(caseData, key) : null;
+        const kind = el.tagName === "SELECT" ? "choice" : el.tagName === "TEXTAREA" ? "long text" : el.type === "checkbox" || el.type === "radio" ? "tick" : el.type === "date" ? "date" : el.inputMode === "decimal" || el.getAttribute("inputmode") === "decimal" ? "amount" : "text";
+        return {
+          label: testifyFieldLabel(el), secret: el.type === "password" || el.autocomplete === "off" && /password|token|key|secret/i.test(el.name + el.id),
+          value: kind === "tick" ? (el.checked ? "ticked" : "not ticked") : el.tagName === "SELECT" ? text(el.selectedOptions[0]) : el.value,
+          kind, choices: el.tagName === "SELECT" ? [...el.options].map(o => text(o)) : null, from: pin ? FieldSources.cite(pin) : "" };
+      })) : null;
       return { result: {
         matter: text((document.getElementById("matterTitle") || {}).firstChild) || (caseData.caseInfo && caseData.caseInfo.caseTitle) || "",
         tab: tab ? tab.label : "",
@@ -101,6 +112,7 @@
         ...(draft ? { draft } : {}),
         ...(selected ? { selected } : {}),
         ...(box ? { typingIn: box } : {}),
+        ...(filled && filled.boxes.length ? { topWindow: windows[windows.length - 1] || "", ...filled } : {}),
         ...(windows.length || page || draft ? {} : { note: "No window or page is open: the person is looking at the workspace." }) } };
     }
   });
