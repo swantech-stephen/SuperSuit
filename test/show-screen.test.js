@@ -85,3 +85,54 @@ test("the top window's boxes: labelled ones only, secrets left out, long values 
   assert.strictEqual(many.moreBoxes, 10);
   assert.deepStrictEqual(S.boxes([]), { boxes: [] });
 });
+
+test("suggestions for a window's boxes are put in each box's own form, or skipped with the reason", () => {
+  const boxes = [
+    { label: "Fare paid", kind: "amount" }, { label: "Flight date:", kind: "date" },
+    { label: "Paid with", kind: "choice", choices: ["—", "Credit or debit card", "Cash or check"] },
+    { label: "International trip?", kind: "tick" }, { label: "Airline", kind: "text" },
+    { label: "Notes", kind: "text" }, { label: "Notes", kind: "text" }, { label: "Portal password", kind: "text", secret: true }
+  ];
+  const out = S.suggestFor(boxes, [
+    { box: "fare paid", value: "$1,412.50", from: "Exhibit 1, Pg 1" },
+    { box: "Flight date", value: "March 3, 2026" },
+    { box: "Paid with", value: "credit or debit card" },
+    { box: "International trip?", value: "yes" },
+    { box: "Airline", value: "  Meadow   Air " },
+    { box: "Fare paid", value: "9" },
+    { box: "Flight date", value: "2026-02-30" },
+    { box: "Paid with", value: "Bitcoin" },
+    { box: "Paid with", value: "—" },
+    { box: "Hours late", value: "3" },
+    { box: "Notes", value: "x" },
+    { box: "Portal password", value: "hunter2" },
+    { box: "Airline", value: "" },
+    { box: "", value: "x" }
+  ]);
+  assert.deepStrictEqual(out.ok, [
+    { index: 0, label: "Fare paid", value: "1412.50", from: "Exhibit 1, Pg 1" },
+    { index: 1, label: "Flight date", value: "2026-03-03" },
+    { index: 2, label: "Paid with", value: "Credit or debit card" },
+    { index: 3, label: "International trip?", value: "ticked" },
+    { index: 4, label: "Airline", value: "Meadow Air" }
+  ]);
+  const why = Object.fromEntries(out.skipped.map(s => [`${s.box}`, s.why]));
+  assert.match(out.skipped[0].why, /Already suggested/);
+  assert.match(S.suggestFor(boxes, [{ box: "Flight date", value: "2026-02-30" }]).skipped[0].why, /isn't a date/);
+  assert.match(S.suggestFor(boxes, [{ box: "Paid with", value: "Bitcoin" }]).skipped[0].why, /That list offers: Credit or debit card; Cash or check\./);
+  assert.match(S.suggestFor(boxes, [{ box: "Paid with", value: "—" }]).skipped[0].why, /That list offers/);
+  assert.match(why["Hours late"], /No box in the open window/);
+  assert.match(why.Notes, /More than one box/);
+  assert.match(why["Portal password"], /not one to fill in/);
+  assert.strictEqual(out.skipped.length, 9);
+  assert.match(S.suggestFor(boxes, [{ box: "Fare paid", value: "about forty" }]).skipped[0].why, /takes a number/);
+  assert.match(S.suggestFor(boxes, [{ box: "International trip?", value: "maybe" }]).skipped[0].why, /ticked or not ticked/);
+  assert.deepStrictEqual(S.suggestFor(boxes, null), { ok: [], skipped: [] });
+});
+
+test("a citation is split into its document and page", () => {
+  assert.deepStrictEqual(S.citeParts("Exhibit 3, Pg 2"), { ref: "Exhibit 3", page: 2 });
+  assert.deepStrictEqual(S.citeParts("Answer page 10"), { ref: "Answer", page: 10 });
+  assert.strictEqual(S.citeParts("Exhibit 3"), null);
+  assert.strictEqual(S.citeParts(""), null);
+});

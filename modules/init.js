@@ -15,7 +15,7 @@ document.addEventListener("DOMContentLoaded", () => { window.caseStateReady = Pr
 document.addEventListener("DOMContentLoaded", () => { window.caseStateReady.then(() => { if (typeof caseChannelMarkDay === "function") caseChannelMarkDay(); }); });
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
 document.addEventListener("DOMContentLoaded", () => watchUnlabeledFields());
-document.addEventListener("DOMContentLoaded", () => initFieldSourcePins());
+document.addEventListener("DOMContentLoaded", () => { initFieldSourcePins(); initBoxSuggestions(); });
 document.addEventListener("DOMContentLoaded", () => initInboxFolder());
 document.addEventListener("DOMContentLoaded", () => initBackupFolder());
 document.addEventListener("DOMContentLoaded", () => initVersionTag());

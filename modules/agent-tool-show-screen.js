@@ -76,16 +76,9 @@
       const at = document.activeElement;
       const box = at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== "password" ? testifyFieldLabel(at) : "";
       // The boxes of the window on top, with what is in each: what an assistant needs to help fill the window in
-      const top = open.filter(d => d !== viewer && d !== pleading && d.classList.contains("app-dialog")).pop();
-      const filled = top ? ShowScreen.boxes([...top.querySelectorAll("input, textarea, select")].filter(el => el.offsetParent !== null && !el.disabled && !/^(hidden|file|button|submit|range|color)$/.test(el.type)).map(el => {
-        const key = typeof fieldSourceKey === "function" ? fieldSourceKey(el) : "";
-        const pin = key ? FieldSources.get(caseData, key) : null;
-        const kind = el.tagName === "SELECT" ? "choice" : el.tagName === "TEXTAREA" ? "long text" : el.type === "checkbox" || el.type === "radio" ? "tick" : el.type === "date" ? "date" : el.inputMode === "decimal" || el.getAttribute("inputmode") === "decimal" ? "amount" : "text";
-        return {
-          label: testifyFieldLabel(el), secret: el.type === "password" || el.autocomplete === "off" && /password|token|key|secret/i.test(el.name + el.id),
-          value: kind === "tick" ? (el.checked ? "ticked" : "not ticked") : el.tagName === "SELECT" ? text(el.selectedOptions[0]) : el.value,
-          kind, choices: el.tagName === "SELECT" ? [...el.options].map(o => text(o)) : null, from: pin ? FieldSources.cite(pin) : "" };
-      })) : null;
+      const top = topAppWindow();
+      const filled = top && top !== pleading ? ShowScreen.boxes(screenBoxes(top)) : null;
+      const waiting = top ? top.querySelectorAll(".bx-sug").length : 0;
       return { result: {
         matter: text((document.getElementById("matterTitle") || {}).firstChild) || (caseData.caseInfo && caseData.caseInfo.caseTitle) || "",
         tab: tab ? tab.label : "",
@@ -95,6 +88,7 @@
         ...(selected ? { selected } : {}),
         ...(box ? { typingIn: box } : {}),
         ...(filled && filled.boxes.length ? { topWindow: windows[windows.length - 1] || "", ...filled } : {}),
+        ...(waiting ? { suggestionsWaiting: waiting } : {}),
         ...(windows.length || page || draft ? {} : { note: "No window or page is open: the person is looking at the workspace." }) } };
     }
   });

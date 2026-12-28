@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **Suggestions for a window's boxes** (#1509). With a window open, the assistant (or Claude, through the plugin) can suggest what goes in each box from your documents. The suggestions wait at the top of the window, each with the page it came from; nothing is typed until you press **Use**, which also pins that page as the amount's source. In the skills list: *Help me fill in this window*.
 - **Help filling a window in.** `look_at_screen` now also gives the boxes of the window you have open: each one's label, what is typed in it or that it is empty, a list's choices, and the page an amount is pinned to. Ask Claude "what am I missing here?" with a window open. Passwords and keys are never listed.
 - The save chip no longer warns when the matter has a current backup in the backups folder: it reads **Saved in this browser · backed up to a folder** (#1498).
 - **More rows can be pinned to their page** (#1477): each charge on a medical bill, each bounced payment after an account freeze, and each lost or damaged shipment now has its own **Pin its page** chip, like bag items and payments.

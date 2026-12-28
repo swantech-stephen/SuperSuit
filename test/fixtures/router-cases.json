@@ -3,6 +3,7 @@
   {"text": "pin the fare amount to the receipt page that proves it", "tools": ["pin_source"]},
   {"text": "show me that page on the screen and open the deadlines window", "tools": ["show_on_screen"]},
   {"text": "what does this page I have open say, and the text I selected", "tools": ["look_at_screen"]},
+  {"text": "help me fill in this form, what goes in these boxes", "tools": ["suggest_for_boxes"]},
   {"text": "add the scans waiting in my inbox folder from the scanner", "tools": ["check_inbox_folder"]},
   {"text": "when was this matter last backed up to my backup folder, make a backup now", "tools": ["case_backups"]},
   {"text": "which version of SuperSuit is running and is there an update to install", "tools": ["app_version"]},

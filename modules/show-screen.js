@@ -78,5 +78,56 @@
     return { boxes: out.slice(0, limit), ...(more > 0 ? { moreBoxes: more } : {}) };
   }
 
-  return { allowed, find, pick, listing, plain, view, off, boxes, opens };
+  const dates = () => (typeof module === "object" && module.exports ? require("./date-input") : self.DateInput);
+  const boxLabel = v => str(v).replace(/\s+/g, " ").replace(/[:*]+$/, "").trim().toLowerCase();
+
+  /** Values an assistant suggests for the window's boxes, made ready to offer (#1509). boxes: the window's, in
+   *  screen order [{ label, kind, choices }]; suggestions: [{ box, value, from }]. Each suggestion is matched to
+   *  one box by its label and its value put in the box's own form (a real date, a number, one of the list's
+   *  choices); what can't be is skipped with the reason. → { ok: [{ index, label, value, from }], skipped: [{ box, why }] } */
+  function suggestFor(boxes, suggestions, limit = 20) {
+    const ok = [], skipped = [], used = new Set();
+    for (const s of (Array.isArray(suggestions) ? suggestions : []).slice(0, 60)) {
+      const want = boxLabel(s && s.box);
+      const raw = s && s.value;
+      const skip = why => skipped.push({ box: str(s && s.box).slice(0, 80), why });
+      if (!want) { skip("No box named."); continue; }
+      const hits = (boxes || []).map((b, index) => ({ b, index })).filter(x => boxLabel(x.b.label) === want);
+      if (!hits.length) { skip("No box in the open window has that label."); continue; }
+      if (hits.length > 1) { skip("More than one box has that label."); continue; }
+      const { b, index } = hits[0];
+      if (b.secret) { skip("That box is not one to fill in for the person."); continue; }
+      if (used.has(index)) { skip("Already suggested for that box."); continue; }
+      let value = typeof raw === "boolean" ? (raw ? "ticked" : "not ticked") : str(raw).replace(/\s+/g, b.kind === "long text" ? " " : " ").trim();
+      if (!value) { skip("No value given."); continue; }
+      if (b.kind === "date") {
+        value = dates().iso(value);
+        if (!value) { skip("That isn't a date the box can take: give it as YYYY-MM-DD."); continue; }
+      } else if (b.kind === "amount") {
+        const n = value.replace(/[$,\s]/g, "");
+        if (!/^-?\d+(\.\d+)?$/.test(n)) { skip("That box takes a number."); continue; }
+        value = n;
+      } else if (b.kind === "choice") {
+        const hit = (b.choices || []).find(c => str(c).trim().toLowerCase() === value.toLowerCase());
+        if (!hit || /^[—–-]+$/.test(str(hit).trim())) { skip(`That list offers: ${(b.choices || []).filter(c => !/^[—–-]*$/.test(str(c).trim())).slice(0, 12).join("; ")}.`); continue; }
+        value = str(hit).trim();
+      } else if (b.kind === "tick") {
+        if (/^(ticked|yes|true|on|checked)$/i.test(value)) value = "ticked";
+        else if (/^(not ticked|no|false|off|unchecked)$/i.test(value)) value = "not ticked";
+        else { skip("A tick box is ticked or not ticked."); continue; }
+      } else if (value.length > 2000) { skip("Too long for a suggestion: 2,000 characters at most."); continue; }
+      if (ok.length >= limit) { skip(`Only ${limit} suggestions at a time.`); continue; }
+      used.add(index);
+      ok.push({ index, label: str(b.label).replace(/\s+/g, " ").replace(/[:*]+$/, "").trim(), value, ...(str(s.from).trim() ? { from: str(s.from).trim().slice(0, 80) } : {}) });
+    }
+    return { ok, skipped };
+  }
+
+  /** "Exhibit 3, Pg 2" → { ref: "Exhibit 3", page: 2 }, or null when it names no page */
+  function citeParts(cite) {
+    const m = /^(.*?)[,\s]+(?:pg|page|p)\.?\s*(\d+)\s*$/i.exec(str(cite).trim());
+    return m && m[1].trim() ? { ref: m[1].trim(), page: Number(m[2]) } : null;
+  }
+
+  return { allowed, find, pick, listing, plain, view, off, boxes, suggestFor, citeParts, opens };
 });
