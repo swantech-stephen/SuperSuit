@@ -72,3 +72,19 @@ test("supersuit_problems reads them through /mcp, with no tab open", async () =>
   const none = McpHttp.create({ bridge, problems: { list: () => [] } });
   assert.strictEqual((await none.post({ body: { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "supersuit_problems", arguments: {} } }, headers: {}, socket: { remoteAddress: "127.0.0.1" } }, 1)).body.result.content[0].text, "No problems recorded.");
 });
+
+test("the plugin's route answers for the link's person (it has no sign-in, only the link's token)", () => {
+  const { create } = require("../modules/problems-server");
+  const s = create({ commit: () => "abc1234" });
+  s.report(7, [{ kind: "error", message: "x is not defined", source: "http://x/modules/a.js", line: 3 }]);
+  const routes = {};
+  const app = { get: (p, ...h) => { routes[`GET ${p}`] = h; }, post: (p, ...h) => { routes[`POST ${p}`] = h; }, delete: (p, ...h) => { routes[`DELETE ${p}`] = h; } };
+  const pass = (req, res, next) => next();
+  s.mount(app, { requireAuth: pass, json: pass, bridgeAuth: (req, res, next) => { req.bridgeUser = 7; next(); } });
+  let sent;
+  const req = {}, res = { json: body => { sent = body; } };
+  const [auth, handler] = routes["GET /api/bridge/problems"];
+  auth(req, res, () => handler(req, res));
+  assert.strictEqual(sent.problems.length, 1);
+  assert.strictEqual(sent.problems[0].message, "x is not defined");
+});
