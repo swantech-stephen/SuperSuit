@@ -31,6 +31,18 @@ function create(opts = {}) {
   const reloadFile = path.join(dataDir, 'page-reload');
   let reloadAt = 0;
   try { reloadAt = Number(fs.readFileSync(reloadFile, 'utf8')) || 0; } catch {}
+  // Go back (#1489): the commit and branch an update came from, kept so the person can return to it
+  const HELD = 'supersuit-before-update';
+  const beforeFile = path.join(dataDir, 'update-before');
+  let before = null;
+  try { before = JSON.parse(fs.readFileSync(beforeFile, 'utf8')); } catch {}
+  const keepBefore = b => { before = b; try { fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(beforeFile, JSON.stringify(b)); } catch {} };
+  /** The tracked files with changes of the person's own, which is why git won't move: "server.js, modules/a.js and 3 more" */
+  const localChanges = async () => {
+    const st = await git(['status', '--porcelain', '--untracked-files=no'], root, 10000);
+    const files = st.ok && st.out ? st.out.split('\n').map(l => l.trim().replace(/^\S+\s+/, '')).filter(Boolean) : [];
+    return files.length ? `${files.slice(0, 4).join(', ')}${files.length > 4 ? ` and ${files.length - 4} more` : ''}` : '';
+  };
   let repo = { git: false, commit: '', branch: '', commitDate: '' };
   let behind = null, checkedAt = 0, incoming = [];
   let scan = { at: 0, assetsAt: 0, serverStale: false };
@@ -71,7 +83,11 @@ function create(opts = {}) {
   const info = () => {
     const s = look();
     return { version: opts.version || '', ...repo, boot, startedAt, reloadAt, assetsAt: s.assetsAt, serverStale: s.serverStale,
-      behind, checkedAt, incoming, supervised, desktop };
+      behind, checkedAt, incoming, supervised, desktop,
+      // heldBack: on the version before the last update. canGoBack: there is one to return to.
+      heldBack: repo.branch === HELD,
+      canGoBack: !!(before && before.commit && repo.branch !== HELD && !String(before.commit).startsWith(repo.commit || '-')),
+      ...(before && before.commit ? { before: { commit: String(before.commit).slice(0, 7), at: before.at || 0 } } : {}) };
   };
 
   /** Asks the repository whether there are newer commits (needs the network, so only when asked) */
@@ -81,11 +97,13 @@ function create(opts = {}) {
     if (!repo.git) return { ...info(), error: "This copy isn't a git checkout, so it can't look for newer commits. Download the new version and start it instead." };
     const fetched = await git(['fetch', '--quiet'], root);
     if (!fetched.ok) return { ...info(), error: `Couldn't reach the repository: ${fetched.err.split('\n')[0] || 'no answer'}` };
-    const count = await git(['rev-list', '--count', 'HEAD..@{u}'], root, 10000);
+    const held = repo.branch === HELD && before && before.branch;
+    const up = held ? `${before.branch}@{u}` : '@{u}';
+    const count = await git(['rev-list', '--count', `HEAD..${up}`], root, 10000);
     if (!count.ok) return { ...info(), error: `This branch (${repo.branch}) doesn't follow one in the repository, so there is nothing to compare it with.` };
     behind = Number(count.out) || 0;
     checkedAt = now();
-    const log = behind ? await git(['log', '--format=%s', '-n', '12', 'HEAD..@{u}'], root, 10000) : { ok: true, out: '' };
+    const log = behind ? await git(['log', '--format=%s', '-n', '12', `HEAD..${up}`], root, 10000) : { ok: true, out: '' };
     incoming = log.ok && log.out ? log.out.split('\n') : [];
     return info();
   }
@@ -99,20 +117,44 @@ function create(opts = {}) {
     if (desktop) return { error: 'The desktop app updates itself: File → Check for updates.' };
     const out = { reload: want.reload !== false };
     let changed = [];
-    if (want.pull) {
+    const head = async () => (await git(['rev-parse', 'HEAD'], root, 10000)).out;
+    const namesBetween = async (a, b) => { const n = await git(['diff', '--name-only', a, b], root, 20000); return n.ok && n.out ? n.out.split('\n') : ['server.js']; };
+    const why = async err => { const mine = await localChanges(); return mine ? `changes made on this computer are in the way (${mine}). Save them elsewhere or undo them, then try again.` : (err.split('\n').filter(Boolean).slice(-1)[0] || 'git refused'); };
+    if (want.back) {
+      // Go back (#1489): the commit the last update came from, on a branch of its own. Nothing is thrown away:
+      // the branch it left stays where it is, and Update now returns to it.
+      if (!repo.git) return { error: "This copy isn't a git checkout, so there is no earlier version to go back to." };
+      if (!before || !before.commit) return { error: 'No update has been made from here, so there is no version before it to go back to.' };
+      if (repo.branch === HELD) return { error: 'This is already the version from before the update. Update now returns to the newest.' };
+      const from = await head();
+      const moved = await git(['checkout', '--quiet', '-B', HELD, before.commit], root, 60000);
+      if (!moved.ok) return { error: `Going back didn't work, and nothing was changed: ${await why(moved.err)}` };
+      changed = await namesBetween(from, before.commit);
+      out.back = { from: from.slice(0, 7), to: String(before.commit).slice(0, 7) };
+      behind = null; incoming = [];
+      await readRepo();
+    } else if (want.pull) {
       if (!repo.git) return { error: "This copy isn't a git checkout, so there is nothing to pull." };
-      const before = (await git(['rev-parse', 'HEAD'], root, 10000)).out;
-      const pulled = await git(['pull', '--ff-only', '--quiet'], root);
-      if (!pulled.ok) return { error: `The pull didn't go through, and nothing was changed: ${pulled.err.split('\n').filter(Boolean).slice(-1)[0] || 'git refused'}` };
-      const after = (await git(['rev-parse', 'HEAD'], root, 10000)).out;
-      if (before !== after) {
-        const names = await git(['diff', '--name-only', before, after], root, 20000);
-        changed = names.ok && names.out ? names.out.split('\n') : ['server.js'];
+      const from = await head();
+      const fromBranch = repo.branch;
+      if (repo.branch === HELD && before && before.branch) {
+        const home = await git(['checkout', '--quiet', before.branch], root, 60000);
+        if (!home.ok) return { error: `Couldn't return to ${before.branch}, and nothing was changed: ${await why(home.err)}` };
       }
-      const count = before === after ? 0 : Number((await git(['rev-list', '--count', `${before}..${after}`], root, 10000)).out) || 1;
-      out.pulled = { from: before.slice(0, 7), to: after.slice(0, 7), commits: count, files: changed.length };
+      const pulled = await git(['pull', '--ff-only', '--quiet'], root);
+      if (!pulled.ok) {
+        const reason = await why(pulled.err);
+        if (fromBranch === HELD) await git(['checkout', '--quiet', HELD], root, 60000);
+        return { error: `The pull didn't go through, and nothing was changed: ${reason}` };
+      }
+      const after = await head();
+      if (from !== after) changed = await namesBetween(from, after);
+      const count = from === after ? 0 : Number((await git(['rev-list', '--count', `${from}..${after}`], root, 10000)).out) || 1;
+      out.pulled = { from: from.slice(0, 7), to: after.slice(0, 7), commits: count, files: changed.length };
       behind = 0; incoming = []; checkedAt = now();
       await readRepo();
+      // What to go back to: where this update started, unless it started from the held-back version itself
+      if (from !== after && fromBranch !== HELD) keepBefore({ commit: from, branch: repo.branch, at: now() });
     }
     scan.at = 0;
     const need = want.restart === true || (want.restart !== false && (AppVersion.needsRestart(changed) || look().serverStale));
