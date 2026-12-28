@@ -53,3 +53,11 @@ test("a window named with the words comes before one that only mentions them", (
   assert.deepStrictEqual(S.find(list, "bills").map(c => c.label), ["Roommate dispute"]);   // only in a description: still found
   assert.strictEqual(S.listing(list).best, undefined);
 });
+
+test("a next step's button is pressed for the person only when it opens something", () => {
+  assert.strictEqual(S.opens({ label: "Case board", fn: "openCaseBoard" }), true);
+  assert.strictEqual(S.opens({ label: "Open the chronology", fn: "setWorkspaceTab", arg: "timeline" }), true);
+  assert.strictEqual(S.opens({ label: "Draft the letter", fn: "generateGoodFaithLetter" }), false);
+  assert.strictEqual(S.opens({ label: "x", fn: "opener" }), false);
+  assert.strictEqual(S.opens(null), false);
+});

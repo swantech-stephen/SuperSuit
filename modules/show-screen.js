@@ -45,6 +45,9 @@
     if (exact.length === 1 || found.length === 1) return { command: exact[0] || found[0] };
     return { choices: found.map(view) };
   }
+  /** A next step's button only opens something (a window, a tab): an assistant may press it. One that drafts or
+   *  adds is the person's, or a tool that changes the case. action: { label, fn, arg } */
+  const opens = action => !!(action && /^(open[A-Z]\w*|setWorkspaceTab)$/.test(str(action.fn)));
   const off = c => / pack \(off\)$/i.test(str(c.group));
   const view = c => ({ window: plain(c.label), under: str(c.group), ...(off(c) ? { packOff: true } : {}) });
   /** What can be opened, by menu heading, for the tool's list: { groups: { heading: [labels] }, count } */
@@ -55,5 +58,5 @@
     return { count: list.length, ...(str(query) && list.length ? { best: list.slice(0, 5).map(c => plain(c.label)) } : {}), groups };
   }
 
-  return { allowed, find, pick, listing, plain, view, off };
+  return { allowed, find, pick, listing, plain, view, off, opens };
 });

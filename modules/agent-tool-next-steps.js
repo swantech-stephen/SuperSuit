@@ -3,7 +3,7 @@
 (function () {
   AgentTools.register({
     name: "whats_next",
-    description: "Lists what to do next in the case, most pressing first, each with why and the button that does it: deadlines, discovery " +
+    description: "Lists what to do next in the case, most pressing first, each with why and the button that does it (opens: true means show_on_screen with step: its rank presses it for the person): deadlines, discovery " +
       "to answer or chase, new docket entries, follow-ups due and elements of the claims with no proof. The same list as Overview → Next steps.",
     parameters: { type: "object", properties: { all: { type: "boolean", description: "Every step, not just the first six." } } },
     edits: false,
@@ -14,7 +14,7 @@
       return {
         result: {
           stage: stage.label,
-          steps: steps.map((s, i) => ({ rank: i + 1, step: s.title, why: s.detail, due: s.due || undefined, urgent: s.urgent || undefined, button: s.action ? s.action.label : undefined }))
+          steps: steps.map((s, i) => ({ rank: i + 1, step: s.title, why: s.detail, due: s.due || undefined, urgent: s.urgent || undefined, button: s.action ? s.action.label : undefined, opens: s.action && ShowScreen.opens(s.action) ? true : undefined }))
         },
         step: { text: `Next steps: ${steps.length ? steps.slice(0, 3).map(s => s.title).join("; ") : "nothing pressing"}` }
       };

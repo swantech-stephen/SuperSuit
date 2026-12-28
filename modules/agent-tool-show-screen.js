@@ -4,11 +4,12 @@
 (function () {
   AgentTools.register({
     name: "show_on_screen",
-    description: "Show the person something on their screen in SuperSuit: open a page of a document (page: \"Exhibit 3, Pg 2\"), open one of the app's windows by name the way Ctrl+K does (window: \"Deadlines\", \"Security deposit\", \"Damages\", \"Case board\"), or go to a workspace tab (tab: \"Chronology\"). Use it to point at the page that proves something or to bring up the tool the person should use next. find lists the windows that match some words; no arguments lists every window. It opens, it never changes the case, and it can't open what replaces or sends the matter (demos, another case, import, export, undo).",
+    description: "Show the person something on their screen in SuperSuit: open a page of a document (page: \"Exhibit 3, Pg 2\"), open one of the app's windows by name the way Ctrl+K does (window: \"Deadlines\", \"Security deposit\", \"Damages\", \"Case board\"), go to a workspace tab (tab: \"Chronology\"), or press the button of a step from whats_next when it only opens something (step: 1). Use it to point at the page that proves something or to bring up the tool the person should use next. find lists the windows that match some words; no arguments lists every window. It opens, it never changes the case, and it can't open what replaces or sends the matter (demos, another case, import, export, undo).",
     parameters: { type: "object", properties: {
       page: { type: "string", description: "A document's page, as cited: \"Exhibit 3, Pg 2\", \"Answer, Pg 1\"" },
       window: { type: "string", description: "The window's name as its menu or Ctrl+K shows it" },
       tab: { type: "string", description: "A workspace tab: Overview, Chronology, Claims & relief, Discovery, Court & clerk, All" },
+      step: { type: "integer", description: "A step's rank from whats_next: presses that step's button when it only opens a window or a tab" },
       find: { type: "string", description: "Words to list matching windows for, without opening anything" } } },
     edits: false,
     subagents: false,
@@ -21,6 +22,15 @@
         if (!target) return ctx.fail(`No page here is cited as "${a.page}". list_documents gives each document's name and page count.`);
         openPageViewer(target.kind, target.index, target.page || 0);
         return { result: { showing: String(a.page) }, step: { text: `Opened ${a.page} on the screen` } };
+      }
+      if (a.step) {
+        const steps = ProSeGuide.nextSteps(caseData, { limit: 0 });
+        const s = steps[Number(a.step) - 1];
+        if (!s) return ctx.fail(`whats_next has ${steps.length} step${steps.length === 1 ? "" : "s"}; ${a.step} isn't one of them.`);
+        if (!s.action) return ctx.fail(`"${s.title}" has no button: it is something to do outside SuperSuit, or in the window it names.`);
+        if (!ShowScreen.opens(s.action)) return ctx.fail(`The button for "${s.title}" (${s.action.label}) drafts or adds something, so it is the person's to press, or use the tool that drafts it.`);
+        setTimeout(() => { try { runGuideAction(s.action.fn, s.action.arg); } catch (err) { notify(err.message, "error"); } }, 0);
+        return { result: { showing: s.action.label, for: s.title }, step: { text: `Opened ${s.action.label} on the screen` } };
       }
       if (a.tab) {
         const want = String(a.tab).toLowerCase().trim();
