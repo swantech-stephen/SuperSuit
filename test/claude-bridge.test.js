@@ -266,6 +266,11 @@ test("an argument the tool doesn't have is named in the result (#1326)", async (
   assert.deepStrictEqual((await T.call("find_words", { query: "goose", search: "duck" })).result.ignoredArguments.slice(0, 6), "search");
   assert.deepStrictEqual(T.adoptArgs({ ref: "Exhibit 2", pages: "1" }, { properties: { document: {}, pages: {} } }), { args: { document: "Exhibit 2", pages: "1" }, readAs: ["ref was read as document"] });
   assert.deepStrictEqual(T.adoptArgs({ exhibit: "1" }, { properties: { exhibit: {}, document: {} } }).readAs, []);
+  // what was left out is said first, where it is read
+  assert.strictEqual(Object.keys((await T.call("find_words", { query: "goose", page: 2 })).result)[0], "ignoredArguments");
+  // "Unknown action." names the action and the ones there are
+  T.register({ name: "things", description: "x", parameters: { type: "object", properties: { action: { type: "string", enum: ["list", "add"] } } }, run: async (a, ctx) => (a.action === "list" ? { n: 0 } : ctx.fail("Unknown action.")) });
+  assert.strictEqual((await T.call("things", { action: "add_service" }, { fail: error => ({ result: { error } }) })).result.error, 'Unknown action "add_service". The actions are: list, add.');
   assert.deepStrictEqual((await T.call("find_words", { query: "goose", page: 2, exhibit: "1" })).result, { hits: 2, ignoredArguments: "page, exhibit aren't arguments of this tool, so they were left out. This tool takes: query." });
   assert.deepStrictEqual((await T.call("find_words", { query: "goose" })).result, { hits: 2 });
   assert.deepStrictEqual((await T.call("no_args", { x: 1 })).result, { ok: true });

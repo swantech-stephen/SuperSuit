@@ -109,8 +109,17 @@
     const SAME_ARGUMENT = [
       ["document", "doc", "ref", "exhibit", "file", "source"],
       ["query", "q", "words", "search", "find", "terms", "term", "keywords"],
-      ["date", "day", "on", "when"]
+      ["date", "day", "on", "when"],
+      ["qty", "quantity", "count", "how_many"]
     ];
+
+    /** "Unknown action." names the action given and the ones the tool has */
+    function nameActions(text, args, tool) {
+      const action = tool && tool.parameters && tool.parameters.properties && tool.parameters.properties.action;
+      if (!/^Unknown action\.?$/.test(String(text).trim()) || !action || !Array.isArray(action.enum) || !action.enum.length) return text;
+      const given = args && typeof args.action === "string" && args.action.trim() ? ` "${args.action.trim().slice(0, 40)}"` : "";
+      return `Unknown action${given}. The actions are: ${action.enum.join(", ")}.`;
+    }
 
     /** An argument under another name for one the tool has, when the tool's own wasn't given, is read as it.
      *  → { args, readAs: ["ref was read as document"] } (args is a copy when anything moved) */
@@ -139,7 +148,14 @@
       if (!extra.length) return result;
       const takes = `This tool takes: ${known.slice(0, 12).join(", ")}.`;
       if (typeof result.error === "string") { if (!result.error.includes("This tool takes")) result.error = `${result.error} ${takes} (Not one of them: ${extra.slice(0, 6).join(", ")}.)`; }
-      else result.ignoredArguments = `${extra.slice(0, 6).join(", ")} ${extra.length === 1 ? "isn't an argument" : "aren't arguments"} of this tool, so ${extra.length === 1 ? "it was" : "they were"} left out. ${takes}`;
+      else {
+        // first in the answer, where it is read: a call that meant to add something and named the wrong arguments
+        // otherwise looks like it worked
+        const rest = { ...result };
+        Object.keys(result).forEach(k => { delete result[k]; });
+        result.ignoredArguments = `${extra.slice(0, 6).join(", ")} ${extra.length === 1 ? "isn't an argument" : "aren't arguments"} of this tool, so ${extra.length === 1 ? "it was" : "they were"} left out. ${takes}`;
+        Object.assign(result, rest);
+      }
       return result;
     }
 
@@ -169,8 +185,8 @@
         }
         const shaped = "result" in out || "step" in out ? out : { result: out };
         if (shaped.result && typeof shaped.result === "object" && typeof shaped.result.error === "string") {
-          shaped.result.error = missingArg(shaped.result.error, tool);
-          if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = missingArg(shaped.step.text);
+          shaped.result.error = nameActions(missingArg(shaped.result.error, tool), args, tool);
+          if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = nameActions(missingArg(shaped.step.text), args, tool);
         }
         noteArgs(shaped.result, args, tool.parameters);
         if (adopted.readAs.length && shaped.result && typeof shaped.result === "object" && !Array.isArray(shaped.result)) shaped.result.readAs = `${adopted.readAs.join("; ")}.`;

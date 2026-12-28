@@ -79,6 +79,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+- **A tool call that named the wrong arguments no longer looks like it worked.** What was left out is now the first thing in the answer, "Unknown action" names the action given and the ones there are, and the sales log takes a sale given flat (`item`, `quantity`, `price`, `date`) instead of answering with unchanged totals.
 - **A tool understands an argument under its other name.** `list_documents` answers with `ref` and `read_pages` takes `document`; an assistant that passed `ref` (or `words` for `query`, `when` for `date`) got an error and had to try again. Now it is read as the argument it means, and the answer says so (`readAs`). Small models trip on this most.
 - **The assistant tidies up its windows.** Asked to show one window after another (`show_on_screen`), it left each one open behind the next. Now the window it opened before closes when it opens another, unless you typed in it or its suggestions are still waiting there; it is told which stayed. A window you opened yourself is never closed.
 - An assistant could save a date the calendar doesn't have (a renewal due February 30). Every tool now refuses one before it runs and says why, so the assistant gives the date again.
