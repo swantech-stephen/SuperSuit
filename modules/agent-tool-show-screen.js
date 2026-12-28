@@ -1,7 +1,42 @@
 // Agent tool: show it on the screen (#1496). Opens a page of a document, one of the app's windows or a workspace
 // tab for the person, with the same functions the page chip, the menus and Ctrl+K use. It changes nothing in the
 // matter, so it is offered in Ask mode and through the Claude Code link too.
+/** The windows the assistant opened earlier are closed before it opens another, so the person isn't left with a pile
+ *  (and what it suggested isn't buried). One the person has typed in, or with suggestions waiting, stays.
+ *  → { closed: [titles], kept: [titles] } */
+window.tidyAssistantWindows = function tidyAssistantWindows() {
+  const title = d => String((d.querySelector(".app-dialog-title") || {}).textContent || "").replace(/\s+/g, " ").trim();
+  const closed = [], kept = [];
+  [...document.querySelectorAll('dialog.app-dialog[open][data-shown-by="assistant"]')].reverse().forEach(d => {
+    if (d.dataset.touched || d.querySelector(".bx-sug")) { kept.push(title(d)); return; }
+    closed.push(title(d));
+    d.close();
+  });
+  return { closed, kept };
+};
+
+/** The window that opens in the next moment is the assistant's (open-dialog.js asks claimAssistantWindow) */
+window.markAssistantWindow = function markAssistantWindow() {
+  window.assistantOpensUntil = Date.now() + 3000;
+};
+
+/** Called by openDialog as a window opens: marks it the assistant's if it asked for one, and notes when the person
+ *  types in it */
+window.claimAssistantWindow = function claimAssistantWindow(dialog) {
+  if (!window.assistantOpensUntil || Date.now() > window.assistantOpensUntil) return;
+  window.assistantOpensUntil = 0;
+  dialog.dataset.shownBy = "assistant";
+  const touched = () => { dialog.dataset.touched = "1"; };
+  dialog.addEventListener("input", touched, { once: true });
+  dialog.addEventListener("change", touched, { once: true });
+};
+
 (function () {
+  // What became of the windows the assistant opened before this one
+  const tidyNote = t => ({
+    ...(t.closed.length ? { closed: t.closed } : {}),
+    ...(t.kept.length ? { stillOpenBehind: t.kept, note: "Left open behind this one: the person typed in it, or your suggestions are waiting there." } : {})
+  });
   AgentTools.register({
     name: "show_on_screen",
     description: "Show the person something on their screen in SuperSuit: open a page of a document (page: \"Exhibit 3, Pg 2\"), open one of the app's windows by name the way Ctrl+K does (window: \"Deadlines\", \"Security deposit\", \"Damages\", \"Case board\"), go to a workspace tab (tab: \"Chronology\"), or press the button of a step from whats_next when it only opens something (step: 1). Use it to point at the page that proves something or to bring up the tool the person should use next. find lists the windows that match some words; no arguments lists every window. It opens, it never changes the case, and it can't open what replaces or sends the matter (demos, another case, import, export, undo).",
@@ -45,8 +80,10 @@
         if (!s) return ctx.fail(`whats_next has ${steps.length} step${steps.length === 1 ? "" : "s"}; ${a.step} isn't one of them.`);
         if (!s.action) return ctx.fail(`"${s.title}" has no button: it is something to do outside SuperSuit, or in the window it names.`);
         if (!ShowScreen.opens(s.action)) return ctx.fail(`The button for "${s.title}" (${s.action.label}) drafts or adds something, so it is the person's to press, or use the tool that drafts it.`);
+        const tidied = tidyAssistantWindows();
+        markAssistantWindow();
         setTimeout(() => { try { runGuideAction(s.action.fn, s.action.arg); } catch (err) { notify(err.message, "error"); } }, 0);
-        return { result: { showing: s.action.label, for: s.title }, step: { text: `Opened ${s.action.label} on the screen` } };
+        return { result: { showing: s.action.label, for: s.title, ...tidyNote(tidied) }, step: { text: `Opened ${s.action.label} on the screen` } };
       }
       if (a.tab) {
         const want = String(a.tab).toLowerCase().trim();
@@ -63,9 +100,11 @@
         if (out.choices) return { result: { opened: false, note: "More than one window matches. Name one of these.", choices: out.choices } };
         const c = out.command, name = ShowScreen.plain(c.label);
         // Not awaited: a window stays open until the person closes it
+        const tidied = ShowScreen.off(c) ? { closed: [], kept: [] } : tidyAssistantWindows();
+        if (!ShowScreen.off(c)) markAssistantWindow();
         setTimeout(() => { try { c.run(); } catch (err) { notify(err.message, "error"); } }, 0);
         if (ShowScreen.off(c)) return { result: { opened: false, window: name, note: `${name} is in a pack that is off for this matter. The person has been asked whether to turn it on.` }, step: { text: `Offered to turn on the pack for ${name}` } };
-        return { result: { showing: name, under: c.group }, step: { text: `Opened ${name} on the screen` } };
+        return { result: { showing: name, under: c.group, ...tidyNote(tidied) }, step: { text: `Opened ${name} on the screen` } };
       }
       const list = ShowScreen.listing(commands, a.find);
       return { result: { ...list, tabs: workspaceTabList().map(t => t.label), ...(list.count ? {} : { note: "No window matches those words." }) } };

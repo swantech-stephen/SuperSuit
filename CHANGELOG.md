@@ -79,6 +79,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+- **The assistant tidies up its windows.** Asked to show one window after another (`show_on_screen`), it left each one open behind the next. Now the window it opened before closes when it opens another, unless you typed in it or its suggestions are still waiting there; it is told which stayed. A window you opened yourself is never closed.
 - An assistant could save a date the calendar doesn't have (a renewal due February 30). Every tool now refuses one before it runs and says why, so the assistant gives the date again.
 - `show_on_screen` said it had opened a page the document doesn't have, and a second page while one was open did nothing. It now refuses a page past the end, swaps the open page for the one asked for, and answers with the page that is showing. "timeline" is taken as the Chronology tab.
 - Claude (through the plugin or the address) was offered every tool whatever the matter: about 500, most of them for a lawsuit, on a household's or farm's records. A pack that is off for the matter now keeps its tools out of the list, as it does in SuperSuit's own chat (about 220 on a records matter). A call to one of them says which pack to turn on, and turning it on brings them.
