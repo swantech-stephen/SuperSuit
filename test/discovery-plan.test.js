@@ -79,3 +79,20 @@ test("a report drafted before any date is set leaves the dates to fill in, with 
   assert.match(html, /exchange the disclosures required by Rule 26\(a\)\(1\) by \[To complete: the date\]/);
   assert.doesNotMatch(html, /undefined|NaN/);
 });
+
+test("a date that isn't on the calendar isn't kept or counted from, and a state court's dates cite no federal rule", () => {
+  const c = base();
+  P.set(c, { conference: "2026-13-45" });
+  assert.strictEqual(c.discoveryPlan.conference, "");
+  assert.ok(P.dates(c).every(d => d.date === ""));
+  P.set(c, { conference: "2026-02-30" });
+  assert.strictEqual(c.discoveryPlan.conference, "");
+  P.set(c, { conference: "2026-03-02", dates: { close: "2026-02-31" } });
+  assert.ok(!("close" in c.discoveryPlan.dates));
+  assert.strictEqual(P.realDay("2026-03-02"), true);
+  assert.strictEqual(P.realDay("next Tuesday"), false);
+  const state = { ...base(), caseInfo: { jurisdiction: "GA" } };
+  P.set(state, { conference: "2026-03-02" });
+  assert.ok(P.dates(state).every(d => d.rule === "" && d.date));
+  assert.ok(!/Fed\. R\. Civ\. P\./.test(P.bodyHtml(state, {}).replace(/<[^>]+>/g, " ").match(/Initial disclosures exchanged[^<]{0,80}/)?.[0] || ""));
+});
