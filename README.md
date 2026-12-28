@@ -2,6 +2,7 @@
 
 [![Tests](https://github.com/swantech-stephen/SuperSuit/actions/workflows/test.yml/badge.svg)](https://github.com/swantech-stephen/SuperSuit/actions/workflows/test.yml)
 [![Live demo](https://img.shields.io/badge/demo-try%20it%20in%20your%20browser-1f3a5f)](https://swantech-stephen.github.io/SuperSuit/)
+[![Latest release](https://img.shields.io/github/v/release/swantech-stephen/SuperSuit?label=download&color=1f3a5f)](https://github.com/swantech-stephen/SuperSuit/releases/latest)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-blue)](LICENSE)
 
 **Everyone's record keeper, and the tools to put those records to work.**
@@ -10,7 +11,7 @@
 
 SuperSuit keeps the papers a life runs on, for a household, a farm, a small business or a law practice, on your own computer. Then it uses them: to answer a question, add up a month, back up a letter, or carry a lawsuit, with every line linked to the page that proves it.
 
-**[Try the live demo](https://swantech-stephen.github.io/SuperSuit/)** · [Get started](#get-started) · [Tour](docs/TOUR.md) · [Guide](docs/GUIDE.md)
+**[Try the live demo](https://swantech-stephen.github.io/SuperSuit/)** · **[Download the app](https://github.com/swantech-stephen/SuperSuit/releases/latest)** · [Get started](#get-started) · [Tour](docs/TOUR.md) · [Guide](docs/GUIDE.md)
 
 ![A farm's records in SuperSuit: every area on one screen, the month added up on one page, the dates coming due, and every payment with the page it's on](docs/screenshots/clip-records.gif)
 
@@ -59,6 +60,10 @@ The [tour](docs/TOUR.md) shows each of these with pictures.
 
 ## Get started
 
+**The desktop app** is the quickest way: [download the installer](https://github.com/swantech-stephen/SuperSuit/releases/latest) for Windows (`.exe`), macOS on Apple silicon (`.dmg`) or Linux (`.AppImage`). It brings its own local AI model and needs nothing else installed. The installers aren't signed yet, so Windows asks first (More info → Run anyway) and macOS needs right-click → Open the first time; [docs/DESKTOP.md](docs/DESKTOP.md) has the details.
+
+**From source**, with Node.js:
+
 ```bash
 npm install
 npm run start
@@ -66,7 +71,6 @@ npm run start
 
 Open http://localhost:13641. The first account you register becomes the admin.
 
-- **Desktop app** for Windows, macOS and Linux, with its own local AI model: see [docs/DESKTOP.md](docs/DESKTOP.md) and the [releases page](https://github.com/swantech-stephen/SuperSuit/releases).
 - **Docker**: put `JWT_SECRET=<long random value>` in a `.env` file and run `docker compose up -d --build`.
 - **Claude Code and other AI apps**: a [plugin](claude-code-plugin/README.md) gives Claude Code SuperSuit's own tools on the matter open in your browser. Cursor, Claude Desktop, VS Code, LM Studio and anything else that speaks MCP connect to the same link by address.
 
