@@ -18,6 +18,7 @@ window.loadBackupFolder = async function loadBackupFolder() {
   if (window.IS_DEMO) return null;
   try { backupFolderState.info = await backupApi("/api/backup-folder"); } catch { return backupFolderState.info; }
   renderBackupFolderLine();
+  if (window.renderSaveStatus && window.caseStateLoaded) renderSaveStatus();   // the chip counts a current backup (#1498)
   return backupFolderState.info;
 };
 
