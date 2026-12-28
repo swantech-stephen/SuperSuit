@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **Pin a row to its page** (#1477): in a list inside a window (bag items, losses after a crash, payments), each row's amount has its own **Pin its page** chip. The pin follows the row, shows in a draft made from the window, and goes when the row is removed. Pins also survive a window or box being reworded in a later version.
 - **Show it on the screen** (#1496): the assistant, or Claude connected through the plugin, can open the page it is citing, a window by name (as Ctrl+K does) or a tab, so you look at it instead of hunting for it. It can also see which page and window you have open and what you selected (`look_at_screen`), so "what does this page say?" works. It changes nothing, and can't open what replaces or sends the matter (demos, another case, import, export, undo).
 
 - **Go back a version.** After an update, the version tag's window offers **Go back a version**: SuperSuit returns to the version from before the last update, restarts if it has to and reloads, for when an update breaks something. Your matters aren't touched and nothing is deleted; **Update now** brings the newest back. When an update is refused because files were changed on the computer, it now names them. The restart without signing in again is now also tested on Windows.

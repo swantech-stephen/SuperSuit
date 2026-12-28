@@ -21,3 +21,8 @@ dialog.app-dialog .fs-chip:hover, dialog.app-dialog .fs-chip:focus-visible { bor
 dialog.app-dialog .fs-chip::after { content: attr(data-words); }
 dialog.app-dialog .fs-chip.fs-stale { border-color: var(--warning); color: var(--warning); }
 .fs-pick-stale { color: var(--warning); }
+
+/* A row of a list (#1477): the chip waits quietly at the end of the row's amount until it is pinned */
+dialog.app-dialog .fs-chip.fs-row { margin-left: 6px; vertical-align: baseline; }
+dialog.app-dialog .fs-chip.fs-row:not(.fs-pinned) { opacity: 0.6; }
+dialog.app-dialog li:hover .fs-chip.fs-row, dialog.app-dialog tr:hover .fs-chip.fs-row, dialog.app-dialog .fs-chip.fs-row:focus-visible { opacity: 1; }

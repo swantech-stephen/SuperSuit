@@ -42,7 +42,7 @@ window.renderCosigner = function renderCosigner(wrap) {
       ${d("signedOn", "Signed on")}${amt("balance", "Balance ($)")}${amt("monthly", t.kind === "lease" ? "Monthly rent ($)" : "Monthly payment ($)")}${sel("status", "Status", C.STATUS)}
       ${t.status !== "current" && t.status !== "paid" ? d("behindSince", "Behind since") : ""}${t.kind === "student" ? num("onTime", "On-time payments in a row") : ""}${sel("noticeGiven", "Got a “Notice to Cosigner”?", C.NOTICE)}</div>
     <h4>Payments you made</h4>
-    <ul class="csg-list">${t.paid.map(x => `<li><span>${x.on ? `<strong>${e(x.on)}</strong> · ` : ""}${e(C.money(x.amount))}</span><button type="button" class="btn btn-sm" data-csg-del="${e(x.id)}" aria-label="Remove ${e(x.id)}">Remove</button></li>`).join("") || `<li class="csg-empty">None yet.</li>`}</ul>
+    <ul class="csg-list">${t.paid.map(x => `<li><span data-source-row="${e(x.id)}" data-source-label="Payment" data-source-name="${e(x.on || "")}" data-source-value="${e(C.money(x.amount))}">${x.on ? `<strong>${e(x.on)}</strong> · ` : ""}${e(C.money(x.amount))}</span><button type="button" class="btn btn-sm" data-csg-del="${e(x.id)}" aria-label="Remove ${e(x.id)}">Remove</button></li>`).join("") || `<li class="csg-empty">None yet.</li>`}</ul>
     <div class="csg-add"><input type="date" class="field-input" id="csgOn" aria-label="Payment date"><input class="field-input" id="csgAmt" inputmode="decimal" placeholder="$" aria-label="Payment amount ($)"><button type="button" class="btn btn-sm" data-csg-act="pay">Add payment</button></div>
     ${A.paidByMe ? `<p class="csg-total">You've paid: <strong>${e(C.money(A.paidByMe))}</strong></p>` : ""}
     <h4>Requests</h4>
