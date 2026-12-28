@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **Time limits to file** shows the dates a claim's own words give ("On April 6, 2026, Defendant…") when the date it arose hasn't been entered; press one to use it. The assistant's tool lists them too, as somewhere to start. Nothing is set until you say.
 - The save chip no longer warns when the matter has a current backup in the backups folder: it reads **Saved in this browser · backed up to a folder** (#1498).
 - **More rows can be pinned to their page** (#1477): each charge on a medical bill, each bounced payment after an account freeze, and each lost or damaged shipment now has its own **Pin its page** chip, like bag items and payments.
 - **In how many places is this matter kept?** (#1498): the save chip's window now adds it up: this browser, the cloud copy and the backups folder, each marked current, behind or not set up, with the button that fixes it. A matter that is only in this browser says so plainly.
