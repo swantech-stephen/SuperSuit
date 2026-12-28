@@ -89,7 +89,7 @@ async function start() {
   const opened = await page.evaluate(id => {
     const d = DemoCases.DEMO_CASES[id];
     if (!d) return { error: `No demo "${id}". There are: ${Object.keys(DemoCases.DEMO_CASES).join(", ")}.` };
-    caseData = DemoCases.fresh(JSON.parse(JSON.stringify(d.data)));   // dated from today, as the Demos menu opens it
+    caseData = freshDemoCase(d.data);   // as the Demos menu opens it: dated from today, with its everyday records
     caseData.isSample = false;
     normalizeCaseData(); saveCaseState(); renderAll();
     return { title: (document.getElementById("matterTitle") || {}).textContent || id };
