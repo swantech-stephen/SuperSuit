@@ -144,7 +144,7 @@ test("every plugin command names only tools that exist", () => {
   const files = fs.readdirSync(dir).filter(f => f.endsWith(".md"));
   assert.ok(files.length >= 4);
   for (const f of files) {
-    const text = fs.readFileSync(path.join(dir, f), "utf8");
+    const text = fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n");   // a Windows checkout has CRLF
     assert.match(text, /^---\ndescription: .+\n/, f);
     const named = [...text.matchAll(/`([a-z]+_[a-z_]+)`/g)].map(m => m[1]);
     assert.ok(named.length, `${f} names no tools`);

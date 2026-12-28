@@ -98,12 +98,16 @@
     const F = finder();
     return documents(caseData).filter(d => !kind || d.kind === kind).map(d => {
       const from = F.docSide(d.doc, caseData);
+      const title = titleOf(d.doc);
+      // The description, unless it is what the title already says (the person's own words are often both): said
+      // once, a long list stays a page a model can take in
+      const description = clip(userDesc(d.doc) || d.doc.description || "", 160);
       return {
         ref: d.ref,
         kind: d.kind,
-        title: titleOf(d.doc),
+        title,
         file: str(d.doc.sourceFile || d.doc.fileName || d.doc.name),
-        ...(userDesc(d.doc) || d.doc.description ? { description: clip(userDesc(d.doc) || d.doc.description, 160) } : {}),
+        ...(description && description !== title && !title.startsWith(description.replace(/…$/, "")) ? { description } : {}),
         ...(from.side ? { from: `${side().possessive(from.side)} ${from.kind === "requests" ? "requests" : "responses"}` } : {}),
         pages: d.doc.pages.length,
         ...looksLike(d.doc),

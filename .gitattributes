@@ -1,5 +1,6 @@
 # Auto detect text files and perform LF normalization
-* text=auto
+# LF in the working copy on every system, so files read the same on Windows as in CI
+* text=auto eol=lf
 test/fixtures/*.pdf binary
 test/fixtures/*.jpg binary
 *.pdf binary

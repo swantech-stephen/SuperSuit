@@ -6,6 +6,13 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ## Unreleased
 
+### New
+- **The assistant can fix a document's description and the case details.** *Describe this document* sets the short description (and the longer summary) of an exhibit, a discovery document or the answer; a description you wrote yourself is kept unless you ask for it to be replaced. *Set the case details* fills in the judge, case number, who to serve and your contact details from a filing or from what you tell it.
+
+### Fixed
+- **The description you typed is the document's title in the assistant's list.** The list read an old field name, so your own description was skipped and a stray line of capitals read off a photo became the title.
+- **Looking at an exhibit again describes that exhibit.** The request named "Magistrate Court" whatever the court, sent the other exhibits' full summaries along (the model sometimes described one of those instead), and treated text read off a photograph as the page's content.
+
 ## 1.2.0
 
 SuperSuit works with the AI app you already use: Claude Code, Claude Desktop or any app that connects by address can read the matter, use SuperSuit's own tools and show its work on your screen, with an Undo beside each change. Numbers can be pinned to the page they came from, documents show as a list, a grid or pages, tools you don't need stay out of the way in packs, and SuperSuit updates in place without signing you out.
