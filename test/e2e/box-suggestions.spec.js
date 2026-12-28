@@ -24,7 +24,7 @@ test("suggested values wait under their boxes; Use fills the box and pins its pa
     { box: "Fare paid", value: "$412.00", from: "Exhibit 1, Pg 1" },
     { box: "Airline", value: "Meadow Air", from: "Exhibit 1, Pg 1" },
     { box: "Flight number", value: "MA 204", from: "Exhibit 9, Pg 4" },
-    { box: "Flight date", value: "2026-02-30" },
+    { box: "Flight date", value: "February 30, 2026" },   // (2026-02-30 is refused before any tool runs)
     { box: "Paid with", value: "Bitcoin" },
     { box: "Seat", value: "12A" }
   ] });
