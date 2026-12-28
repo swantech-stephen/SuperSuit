@@ -73,7 +73,7 @@ test("the top window's boxes: labelled ones only, secrets left out, long values 
     { label: "State", value: "Georgia", kind: "choice", choices: ["Georgia", "Alabama"] },
     { label: "Deposit paid", value: "a second box with the same label" }
   ]);
-  assert.deepStrictEqual(out.boxes.map(b => b.label), ["Deposit paid", "Moved out", "Paid with", "What happened", "State"]);
+  assert.deepStrictEqual(out.boxes.map(b => b.label), ["Deposit paid", "Moved out", "Paid with", "What happened", "State", "Deposit paid (2)"]);
   assert.deepStrictEqual(out.boxes[2], { label: "Paid with", empty: true, kind: "choice", choices: ["—", "Card", "Cash"] });
   assert.deepStrictEqual(out.boxes[0], { label: "Deposit paid", value: "1,200.00", kind: "amount", from: "Exhibit 3, Pg 1" });
   assert.deepStrictEqual(out.boxes[1], { label: "Moved out", empty: true, kind: "date" });
@@ -105,6 +105,7 @@ test("suggestions for a window's boxes are put in each box's own form, or skippe
     { box: "Paid with", value: "—" },
     { box: "Hours late", value: "3" },
     { box: "Notes", value: "x" },
+    { box: "notes (2)", value: "y" },
     { box: "Portal password", value: "hunter2" },
     { box: "Airline", value: "" },
     { box: "", value: "x" }
@@ -114,7 +115,9 @@ test("suggestions for a window's boxes are put in each box's own form, or skippe
     { index: 1, label: "Flight date", value: "2026-03-03" },
     { index: 2, label: "Paid with", value: "Credit or debit card" },
     { index: 3, label: "International trip?", value: "ticked" },
-    { index: 4, label: "Airline", value: "Meadow Air" }
+    { index: 4, label: "Airline", value: "Meadow Air" },
+    { index: 5, label: "Notes", value: "x" },
+    { index: 6, label: "Notes (2)", value: "y" }
   ]);
   const why = Object.fromEntries(out.skipped.map(s => [`${s.box}`, s.why]));
   assert.match(out.skipped[0].why, /Already suggested/);
@@ -122,9 +125,8 @@ test("suggestions for a window's boxes are put in each box's own form, or skippe
   assert.match(S.suggestFor(boxes, [{ box: "Paid with", value: "Bitcoin" }]).skipped[0].why, /That list offers: Credit or debit card; Cash or check\./);
   assert.match(S.suggestFor(boxes, [{ box: "Paid with", value: "—" }]).skipped[0].why, /That list offers/);
   assert.match(why["Hours late"], /No box in the open window/);
-  assert.match(why.Notes, /More than one box/);
   assert.match(why["Portal password"], /not one to fill in/);
-  assert.strictEqual(out.skipped.length, 9);
+  assert.strictEqual(out.skipped.length, 8);
   assert.match(S.suggestFor(boxes, [{ box: "Fare paid", value: "about forty" }]).skipped[0].why, /takes a number/);
   assert.match(S.suggestFor(boxes, [{ box: "International trip?", value: "maybe" }]).skipped[0].why, /ticked or not ticked/);
   assert.deepStrictEqual(S.suggestFor(boxes, null), { ok: [], skipped: [] });

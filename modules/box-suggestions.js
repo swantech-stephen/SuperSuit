@@ -57,9 +57,9 @@ function boxSuggestionTray(dialog, make) {
 /** The box a suggestion is for, found again by its label (the window may have drawn itself since) */
 function boxOfSuggestion(row) {
   const dialog = row.closest("dialog");
-  const want = String(row.dataset.bxBox || "").toLowerCase();
-  const hits = screenBoxes(dialog).filter(b => b.label.replace(/[:*]+$/, "").trim().toLowerCase() === want);
-  return hits.length === 1 ? hits[0] : null;
+  const boxes = screenBoxes(dialog);
+  const at = ShowScreen.boxNames(boxes).indexOf(String(row.dataset.bxBox || ""));
+  return at >= 0 ? boxes[at] : null;
 }
 
 /** Puts suggestions in the top window's tray: [{ box, value, from }] → { window, offered: [...], skipped: [...] } */

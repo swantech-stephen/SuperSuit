@@ -59,14 +59,26 @@
   }
 
   /** The boxes of the window on top, for an assistant helping fill it in: [{ label, value | empty, kind?, choices?, from? }].
-   *  raw: [{ label, value, kind, choices, from, secret }] in screen order. A box with no label, a secret one and a
-   *  second box with a label already listed are left out; a long value is cut; at most `limit` are given. */
-  function boxes(raw, limit = 40) {
-    const seen = new Set(), out = [];
-    for (const b of raw || []) {
+   *  raw: [{ label, value, kind, choices, from, secret }] in screen order. A box with no label and a secret one
+   *  are left out; a long value is cut; at most `limit` are given. */
+  /** The name each box goes by, in screen order: its label, and "To (2)" for a second box with the same label
+   *  (a window can have "To" for a person and "To" for the end of a range). "" for a box with no label. */
+  function boxNames(raw) {
+    const count = new Map();
+    return (raw || []).map(b => {
       const label = str(b && b.label).replace(/\s+/g, " ").replace(/[:*]+$/, "").trim().slice(0, 80);
-      if (!label || (b && b.secret) || seen.has(label.toLowerCase())) continue;
-      seen.add(label.toLowerCase());
+      if (!label) return "";
+      const n = (count.get(label.toLowerCase()) || 0) + 1;
+      count.set(label.toLowerCase(), n);
+      return n === 1 ? label : `${label} (${n})`;
+    });
+  }
+
+  function boxes(raw, limit = 40) {
+    const out = [], names = boxNames(raw);
+    for (const [i, b] of (raw || []).entries()) {
+      const label = names[i];
+      if (!label || (b && b.secret)) continue;
       let value = str(b.value).replace(/\s+/g, " ").trim();
       if (/^[—–-]+$/.test(value)) value = "";   // a list still on its "—" has nothing chosen
       out.push({ label, ...(value ? { value: value.length > 200 ? `${value.slice(0, 200)}…` : value } : { empty: true }),
@@ -87,15 +99,15 @@
    *  choices); what can't be is skipped with the reason. → { ok: [{ index, label, value, from }], skipped: [{ box, why }] } */
   function suggestFor(boxes, suggestions, limit = 20) {
     const ok = [], skipped = [], used = new Set();
+    const names = boxNames(boxes).map(boxLabel);
     for (const s of (Array.isArray(suggestions) ? suggestions : []).slice(0, 60)) {
       const want = boxLabel(s && s.box);
       const raw = s && s.value;
       const skip = why => skipped.push({ box: str(s && s.box).slice(0, 80), why });
       if (!want) { skip("No box named."); continue; }
-      const hits = (boxes || []).map((b, index) => ({ b, index })).filter(x => boxLabel(x.b.label) === want);
-      if (!hits.length) { skip("No box in the open window has that label."); continue; }
-      if (hits.length > 1) { skip("More than one box has that label."); continue; }
-      const { b, index } = hits[0];
+      const index = names.indexOf(want);
+      if (index < 0) { skip("No box in the open window has that label."); continue; }
+      const b = boxes[index];
       if (b.secret) { skip("That box is not one to fill in for the person."); continue; }
       if (used.has(index)) { skip("Already suggested for that box."); continue; }
       let value = typeof raw === "boolean" ? (raw ? "ticked" : "not ticked") : str(raw).replace(/\s+/g, b.kind === "long text" ? " " : " ").trim();
@@ -118,7 +130,7 @@
       } else if (value.length > 2000) { skip("Too long for a suggestion: 2,000 characters at most."); continue; }
       if (ok.length >= limit) { skip(`Only ${limit} suggestions at a time.`); continue; }
       used.add(index);
-      ok.push({ index, label: str(b.label).replace(/\s+/g, " ").replace(/[:*]+$/, "").trim(), value, ...(str(s.from).trim() ? { from: str(s.from).trim().slice(0, 80) } : {}) });
+      ok.push({ index, label: boxNames(boxes)[index], value, ...(str(s.from).trim() ? { from: str(s.from).trim().slice(0, 80) } : {}) });
     }
     return { ok, skipped };
   }
@@ -129,5 +141,5 @@
     return m && m[1].trim() ? { ref: m[1].trim(), page: Number(m[2]) } : null;
   }
 
-  return { allowed, find, pick, listing, plain, view, off, boxes, suggestFor, citeParts, opens };
+  return { allowed, find, pick, listing, plain, view, off, boxes, boxNames, suggestFor, citeParts, opens };
 });

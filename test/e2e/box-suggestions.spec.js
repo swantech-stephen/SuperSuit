@@ -74,4 +74,14 @@ test("suggested values wait under their boxes; Use fills the box and pins its pa
   await expect(win.locator(".bx-sug")).toHaveCount(1);
   await win.getByRole("button", { name: "Dismiss all" }).click();
   await expect(win.locator(".bx-tray")).toHaveCount(0);
+
+  // a window with two boxes of one name ("To" a person, "To" the end of a range): the second goes by "To (2)"
+  await page.evaluate(() => { document.querySelectorAll("dialog.app-dialog[open]").forEach(d => d.close()); openPreservationLetters(); });
+  const letters = page.locator("dialog.app-dialog", { hasText: "Preservation letters" }).first();
+  await expect(letters).toBeVisible();
+  const both = await call({ suggestions: [{ box: "To", value: "Harbor Storage LLC" }, { box: "To (2)", value: "March 9, 2026" }] });
+  expect(both.offered).toEqual([{ box: "To", value: "Harbor Storage LLC" }, { box: "To (2)", value: "2026-03-09" }]);
+  await letters.getByRole("button", { name: "Use 2026-03-09 for To (2)" }).click();
+  await letters.getByRole("button", { name: "Use Harbor Storage LLC for To" }).click();
+  expect(await page.evaluate(() => ShowScreen.boxes(screenBoxes()).boxes.filter(b => /^To/.test(b.label)).map(b => `${b.label}=${b.value}`))).toEqual(["To=Harbor Storage LLC", "To (2)=2026-03-09"]);
 });
