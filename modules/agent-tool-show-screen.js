@@ -43,4 +43,37 @@
       return { result: { ...list, tabs: workspaceTabList().map(t => t.label), ...(list.count ? {} : { note: "No window matches those words." }) } };
     }
   });
+
+  // What the person has in front of them, so "this page" and "what I have open" mean something to an assistant
+  // that isn't looking at the screen (Claude through the plugin). Reads the screen; reads nothing new of the case.
+  AgentTools.register({
+    name: "look_at_screen",
+    description: "What the person has on their screen in SuperSuit right now: the workspace tab, the windows open (the top one last), the document page open in the page viewer (\"Exhibit 3, Pg 2\"), the text they have selected, and the box they are typing in. Use it when they say \"this page\", \"this window\", \"what I have open\" or \"what I selected\", then read the page with read_pages. It reads the screen only and changes nothing.",
+    parameters: { type: "object", properties: {} },
+    edits: false,
+    subagents: false,
+    guide: "look_at_screen says which tab, windows and document page the person has open and what they selected.",
+    run: async () => {
+      const text = el => String((el && el.textContent) || "").replace(/\s+/g, " ").trim();
+      const tab = workspaceTabList().find(t => t.id === currentWorkspaceTab());
+      const open = [...document.querySelectorAll("dialog[open]")];
+      const viewer = open.find(d => d.classList.contains("page-viewer"));
+      const pleading = document.getElementById("pleadingModal");
+      const draft = pleading && pleading.open && window.activeDraftId ? String(((caseData.drafts || []).find(d => d.id === activeDraftId) || {}).title || "") : "";
+      const windows = open.filter(d => d !== viewer && d !== pleading).map(d => text(d.querySelector(".app-dialog-title, h2, h3")).slice(0, 120)).filter(Boolean);
+      const page = viewer ? text(viewer.querySelector(".pv-label")).replace(/ of \d+$/, "") : "";
+      const selected = String(window.getSelection ? window.getSelection() : "").replace(/\s+/g, " ").trim().slice(0, 600);
+      const at = document.activeElement;
+      const box = at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== "password" ? testifyFieldLabel(at) : "";
+      return { result: {
+        matter: (caseData.caseInfo && caseData.caseInfo.caseTitle) || "",
+        tab: tab ? tab.label : "",
+        ...(windows.length ? { windows } : {}),
+        ...(page ? { page, ...(text(viewer.querySelector(".pv-source")) ? { file: text(viewer.querySelector(".pv-source")) } : {}) } : {}),
+        ...(draft ? { draft } : {}),
+        ...(selected ? { selected } : {}),
+        ...(box ? { typingIn: box } : {}),
+        ...(windows.length || page || draft ? {} : { note: "No window or page is open: the person is looking at the workspace." }) } };
+    }
+  });
 })();

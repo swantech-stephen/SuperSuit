@@ -46,6 +46,23 @@ test("show_on_screen opens a page, a window and a tab, in Ask mode too; demos an
   await expect(page.locator("#pageViewer, .page-viewer").first()).toBeVisible();
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 
+  // and the other way: what the person has open
+  const look = () => page.evaluate(async () => (await AgentTools.call("look_at_screen", {}, { run: ChatAgent.createRun("ask", { ...agentLimits() }), caseData, subagent: null, inPool: false, claimEdit: () => "no", fail: error => ({ result: { error } }) })).result);
+  expect(await look()).toMatchObject({ tab: "Chronology", page: "Exhibit 1, Pg 1", file: "lease.txt" });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog.page-viewer")).toHaveCount(0);
+  await call({ window: "Damages" });
+  await expect(page.locator("dialog.app-dialog[open]", { hasText: "Damages" })).toBeVisible();
+  const seen = await look();
+  expect(seen.page).toBeUndefined();
+  expect(seen.windows.join(" ")).toMatch(/Damages/);
+  await page.evaluate(() => document.querySelectorAll("dialog.app-dialog[open]").forEach(d => d.close()));
+  expect((await look()).note).toMatch(/looking at the workspace/);
+  await page.evaluate(() => { createDraft("letter", "Letter to the landlord", "<p>Hello</p>"); });
+  await expect(page.locator("#pleadingModal")).toBeVisible();
+  expect(await look()).toMatchObject({ draft: "Letter to the landlord" });
+  await page.evaluate(() => { closeDraftEditor(); caseData.drafts = []; saveCaseState(); });
+
   // nothing in the matter changed
   expect(await page.evaluate(() => JSON.stringify(caseData))).toBe(before);
 });
