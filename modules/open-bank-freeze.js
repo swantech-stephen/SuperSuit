@@ -25,7 +25,7 @@ window.renderBankFreeze = function renderBankFreeze(wrap) {
       <label class="bfz-check"><input type="checkbox" data-bfz="benefits"${t.benefits ? " checked" : ""}> Social Security, SSI, VA or other federal benefits are deposited here</label></div>
     <div class="bfz-info"><div class="bfz-reg"><strong>Where to complain</strong><ul>${R.map(r => `<li>${e(r.name)} <span class="bfz-where">${e(r.where)}</span></li>`).join("")}</ul></div></div>
     <h4>Payments that bounced</h4>
-    ${t.bounced.length ? `<ul class="bfz-list">${t.bounced.map(x => `<li><span>${e(x.date)} · ${e(x.payee)}${x.amount ? ` · ${e(B.money(x.amount))}` : ""}${x.fee ? ` · fee ${e(B.money(x.fee))}` : ""}</span><button type="button" class="btn btn-sm" data-bfz-remove="${e(x.id)}" aria-label="Remove ${e(x.payee)}">Remove</button></li>`).join("")}</ul><p class="bfz-total">Fees so far <strong>${e(B.money(T.fees))}</strong></p>` : ""}
+    ${t.bounced.length ? `<ul class="bfz-list">${t.bounced.map(x => `<li><span data-source-row="${e(x.id)}" data-source-label="Bounced payment" data-source-name="${e(x.payee)}" data-source-value="${e(x.amount ? B.money(x.amount) : "")}">${e(x.date)} · ${e(x.payee)}${x.amount ? ` · ${e(B.money(x.amount))}` : ""}${x.fee ? ` · fee ${e(B.money(x.fee))}` : ""}</span><button type="button" class="btn btn-sm" data-bfz-remove="${e(x.id)}" aria-label="Remove ${e(x.payee)}">Remove</button></li>`).join("")}</ul><p class="bfz-total">Fees so far <strong>${e(B.money(T.fees))}</strong></p>` : ""}
     <div class="bfz-add">
       <input type="date" class="field-input" data-new="date" aria-label="Bounced on">
       <input class="field-input" data-new="payee" placeholder="Rent, car payment" aria-label="Payment to">
