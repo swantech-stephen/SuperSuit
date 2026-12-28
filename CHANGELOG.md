@@ -74,6 +74,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+- In Spanish, Next steps and the situations list stayed half in English ("Responder their 1 interrogatory"): a sentence with a marked legal term in it was never matched. Those sentences are now translated whole, and the five "Where you are" lines have Spanish.
+- Next steps said "Answer their 1 interrogatory by Nov 13" weeks after Nov 13. A response date that has gone by now reads "due Nov 13, 2026, now passed", and the step points at Ask for more time.
 
 - **A renamed backup still opens.** A full backup whose name no longer ends in `.zip` was read as a case file and refused. It is now told by its contents.
 

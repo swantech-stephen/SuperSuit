@@ -102,3 +102,21 @@ test("the plaintiff's unanswered counts are the other side's counterclaim, not t
   if (asPlaintiff.some(t => /^Answer the c/.test(t))) assert.ok(asPlaintiff.includes("Answer the counterclaim"));
   assert.ok(!asDefendant.includes("Answer the counterclaim"), asDefendant.join(" | "));
 });
+
+test("a response date that has gone by is said as passed, not as still ahead", () => {
+  const c = {
+    partyRole: "plaintiff", caseInfo: { caseNumber: "1", plaintiff: "A", defendant: "B", jurisdiction: "GA" },
+    interrogatories: [{ text: "State your name.", servedBy: "defendant", servedOn: "2026-04-10", dueOn: "2026-05-11" }],
+    documents: [{ id: "Exhibit 1", pages: [{}] }]
+  };
+  const before = G.nextSteps(c, { now: new Date("2026-05-01T12:00:00") }).find(s => s.id === "respond-interrogatories");
+  assert.match(before.title, /^Answer their 1 interrogatory by May 11, 2026$/);
+  assert.ok(!before.late);
+  assert.doesNotMatch(before.detail, /has passed/);
+  const onTheDay = G.nextSteps(c, { now: new Date("2026-05-11T12:00:00") }).find(s => s.id === "respond-interrogatories");
+  assert.ok(!onTheDay.late);
+  const after = G.nextSteps(c, { now: new Date("2026-06-20T12:00:00") }).find(s => s.id === "respond-interrogatories");
+  assert.strictEqual(after.title, "Answer their 1 interrogatory: due May 11, 2026, now passed");
+  assert.ok(after.late && after.urgent);
+  assert.match(after.detail, /That date has passed\. Ask for more time drafts a request to extend it/);
+});
