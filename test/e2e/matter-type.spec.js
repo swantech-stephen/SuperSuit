@@ -329,6 +329,10 @@ test("a records matter's chronology leaves the court parts out", async ({ page }
   await expect(list.locator("#edit-tl-side")).toBeHidden();
   await expect(list.locator("#edit-tl-status")).toBeHidden();
   await list.getByRole("button", { name: "Cancel" }).click();
+  // The File menu says matters, not cases
+  await page.locator("#workspace .header-actions details.menu", { has: page.locator("summary", { hasText: "File" }) }).locator("summary").click();
+  await expect(page.getByRole("button", { name: "My matters" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.evaluate(() => setShowCourtTools(true));
   await expect(list.locator(".timeline-item").first()).toContainText(/ours/i);
 });

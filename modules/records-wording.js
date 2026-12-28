@@ -18,7 +18,13 @@
     "Work the case": "Work your records",
     "Today in the case": "Today in your records",
     "Know your case (a quiz)": "Know your records (a quiz)",
-    "Start over with an empty case": "Start over with empty records"
+    "Start over with an empty case": "Start over with empty records",
+    "Your cases": "Your matters",
+    "My cases": "My matters",
+    "Cases shared with me": "Matters shared with me",
+    "Download full backup (case and original files)": "Download full backup (records and original files)",
+    "Export case file (JSON, no original files)": "Export matter file (JSON, no original files)",
+    "Import case file or restore a backup": "Import a matter file or restore a backup"
   }));
 
   // Sentences and parts of paragraphs, each long enough to mean one thing only
