@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **For maintainers: `npm run dogfood`.** Starts SuperSuit on a throwaway folder with a demo matter open and the Claude Code link on, and calls tools through the plugin's real script (`npm run dogfood -- call whats_next`). Using the tools by hand this way found six bugs in one sitting.
 - The save chip no longer warns when the matter has a current backup in the backups folder: it reads **Saved in this browser · backed up to a folder** (#1498).
 - **More rows can be pinned to their page** (#1477): each charge on a medical bill, each bounced payment after an account freeze, and each lost or damaged shipment now has its own **Pin its page** chip, like bag items and payments.
 - **In how many places is this matter kept?** (#1498): the save chip's window now adds it up: this browser, the cloud copy and the backups folder, each marked current, behind or not set up, with the button that fixes it. A matter that is only in this browser says so plainly.
@@ -74,6 +75,8 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+- Claude (through the plugin or the address) was offered every tool whatever the matter: about 500, most of them for a lawsuit, on a household's or farm's records. A pack that is off for the matter now keeps its tools out of the list, as it does in SuperSuit's own chat (about 220 on a records matter). A call to one of them says which pack to turn on, and turning it on brings them.
+- On a records matter (a household's, a business's, a farm's) the assistant's `whats_next` gave a lawsuit's steps ("add the court and the case number"). It now gives the list the Next steps panel shows there: what is due, what needs a look, what is missing.
 - In Spanish, Next steps and the situations list stayed half in English ("Responder their 1 interrogatory"): a sentence with a marked legal term in it was never matched. Those sentences are now translated whole, and the five "Where you are" lines have Spanish.
 - Next steps said "Answer their 1 interrogatory by Nov 13" weeks after Nov 13. A response date that has gone by now reads "due Nov 13, 2026, now passed", and the step points at Ask for more time.
 - The assistant could pin a page to an amount no window has, where nobody would see it. `pin_source` now pins only a box or a list row that is on the screen, says which those are, and takes a row by the name a person would say ("Bag item: Suit").

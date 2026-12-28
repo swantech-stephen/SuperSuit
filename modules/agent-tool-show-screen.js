@@ -24,7 +24,7 @@
         return { result: { showing: String(a.page) }, step: { text: `Opened ${a.page} on the screen` } };
       }
       if (a.step) {
-        const steps = ProSeGuide.nextSteps(caseData, { limit: 0 });
+        const steps = currentNextSteps().steps;
         const s = steps[Number(a.step) - 1];
         if (!s) return ctx.fail(`whats_next has ${steps.length} step${steps.length === 1 ? "" : "s"}; ${a.step} isn't one of them.`);
         if (!s.action) return ctx.fail(`"${s.title}" has no button: it is something to do outside SuperSuit, or in the window it names.`);

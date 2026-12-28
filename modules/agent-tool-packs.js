@@ -26,7 +26,7 @@
       const out = setPack(want, on);
       if (out.error) return ctx.fail(out.error);
       const pack = Packs.find(want);
-      return { result: { ok: true, pack: pack.label, on, note: on ? "Its tools can be found with find_tools from the next message on." : "Its buttons and tools are hidden; what they saved stays in the matter." },
+      return { result: { ok: true, pack: pack.label, on, note: on ? "Its tools are offered from the next message on (find_tools finds them)." : "Its buttons and tools are hidden; what they saved stays in the matter." },
         step: { text: `Turned ${on ? "on" : "off"} the ${pack.label} pack` } };
     }
   });

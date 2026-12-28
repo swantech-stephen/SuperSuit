@@ -17,11 +17,13 @@ const CLAUDE_FILE_TOOL = "receive_file";
 const CLAUDE_SEND_TOOL = "send_file";
 const CLAUDE_FILE_MODES = { evidence: "exhibits", discovery: "discovery", answer: "answer" };
 
-/** The tools Claude Code is offered: the chat agent's read tools, plus the actions when edits are allowed */
+/** The tools Claude Code is offered: the chat agent's read tools, plus the actions when edits are allowed. As in
+ *  the chat, a pack that is off for this matter keeps its tools out of the list (a household's records aren't
+ *  offered 280 lawsuit tools). A call to one is told which pack to turn on, and manage_packs turns it on. */
 window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.allowEdits) {
   const registered = AgentTools.schemas("agent");
-  const read = [...(window.CHAT_TOOLS || []), ...registered.read];
-  const actions = allowEdits ? [...ChatAgent.ACTION_TOOLS, ...registered.actions] : [];
+  const read = Packs.filterTools(caseData, [...(window.CHAT_TOOLS || []), ...registered.read]);
+  const actions = allowEdits ? Packs.filterTools(caseData, [...ChatAgent.ACTION_TOOLS, ...registered.actions]) : [];
   const seen = new Set();
   const out = [];
   for (const [list, edits] of [[read, false], [actions, true]]) {
@@ -201,9 +203,22 @@ function claudeSaveSettings() {
   try { localStorage.setItem(CLAUDE_LINK_KEY, JSON.stringify({ on: claudeCodeLink.on, allowEdits: claudeCodeLink.allowEdits, allowFiles: claudeCodeLink.allowFiles })); } catch {}
 }
 
+/** The tools this matter's off packs put away, with the pack to turn on for each: what a call to one is told */
+function claudeCodePacksOff() {
+  const out = {};
+  Packs.offTools(caseData).forEach(name => {
+    const pack = Packs.packsOfTool(name).map(id => Packs.find(id)).find(Boolean);
+    if (pack) out[name] = { id: pack.id, label: pack.label };
+  });
+  return out;
+}
+
+let claudeToldTools = "";
 async function claudeHello() {
+  const tools = claudeCodeTools();
+  claudeToldTools = tools.map(t => t.name).join(",");
   const r = await fetch("/api/bridge/hello", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tools: claudeCodeTools(), prompts: claudeCodePrompts(), caseTitle: ((document.getElementById("matterTitle") || {}).firstChild || {}).textContent || "", allowEdits: claudeCodeLink.allowEdits }) });
+    body: JSON.stringify({ tools, prompts: claudeCodePrompts(tools), packsOff: claudeCodePacksOff(), caseTitle: ((document.getElementById("matterTitle") || {}).firstChild || {}).textContent || "", allowEdits: claudeCodeLink.allowEdits }) });
   if (!r.ok) throw new Error(r.status === 401 ? "Sign in to SuperSuit to use the Claude Code link." : `SuperSuit server error ${r.status}`);
 }
 
@@ -256,6 +271,13 @@ window.setClaudeCodeLink = async function setClaudeCodeLink(on) {
       await new Promise(res => setTimeout(res, Math.min(30000, 2000 * failures)));
     }
   }
+};
+
+/** A pack was turned on or off, or another matter was opened: when that changes which tools are offered, the
+ *  connected app is told, and gets its "list changed" notice */
+window.claudeCodeToolsMayHaveChanged = function claudeCodeToolsMayHaveChanged() {
+  if (!claudeCodeLink.on || !claudeCodeLink.connected) return;
+  if (claudeCodeTools().map(t => t.name).join(",") !== claudeToldTools) claudeHello().catch(() => {});
 };
 
 /** Edits on or off: the tool list Claude Code sees changes with it */

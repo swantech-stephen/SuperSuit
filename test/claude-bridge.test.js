@@ -67,6 +67,17 @@ test("a tool the tab didn't offer is refused with a hint about changes", async (
   assert.match(r.error, /change the case/);
 });
 
+test("a tool put away with its pack says which pack to turn on", async () => {
+  const b = ClaudeBridge.create();
+  b.hello(1, { tools, allowEdits: true, packsOff: { jury_notes: { id: "trial", label: "Trial" }, "Bad Name": { id: "x", label: "X" }, no_label: { id: "y" } } });
+  assert.strictEqual((await b.call(1, "jury_notes", {})).error, 'jury_notes is in the Trial pack, which is off for this matter. Turn it on first: manage_packs with turn_on "trial".');
+  assert.match((await b.call(1, "no_label", {})).error, /has no tool called no_label/);
+  b.hello(1, { tools: tools.slice(0, 1), allowEdits: false, packsOff: { jury_notes: { id: "trial", label: "Trial" } } });
+  assert.match((await b.call(1, "jury_notes", {})).error, /turn_on "trial" \(the person has to allow changes, or turn it on in Case → More → Packs\)\.$/);
+  assert.deepStrictEqual(ClaudeBridge.cleanPacksOff({ a_tool: { id: "After Judgment!", label: "<b>After</b> judgment" }, b_tool: "trial" }), { a_tool: { id: "fterudgment", label: "bAfterb judgment" } });
+  assert.deepStrictEqual(ClaudeBridge.cleanPacksOff([1, 2]), {});
+});
+
 test("a tab that stops polling counts as gone", async () => {
   let t = 1000;
   const b = ClaudeBridge.create({ now: () => t, timers: fakeTimers() });
