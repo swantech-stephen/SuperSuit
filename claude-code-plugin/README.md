@@ -12,6 +12,8 @@ Work on the case open in [SuperSuit](../README.md) from [Claude Code](https://cl
    /plugin install supersuit@supersuit
    ```
 
+   To get a newer version of the plugin later (new commands, tools the script offers), run `/plugin marketplace update supersuit` and restart Claude Code. The tools themselves come from the SuperSuit you have running, so updating SuperSuit is enough for those.
+
 3. In SuperSuit, open **Settings → Claude Code** in the top bar:
    - press **Make a link token** (on the same computer it's saved to `~/.supersuit/claude-code.json`, where the plugin finds it);
    - tick **Connect Claude Code**;
