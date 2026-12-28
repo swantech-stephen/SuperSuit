@@ -10,6 +10,7 @@
       full: { type: "boolean", description: "Show full account, policy and serial numbers" },
       draft: { type: "boolean", description: "Put the binder in a draft to print" } } },
     edits: true,
+    cents: ["premium", "balance", "payment"],   // answered in dollars (agent-tool-registry.js)
     guide: "emergency_binder gathers papers, insurance, people, property, business and coming dates into one printout for whoever steps in, and lists what's missing.",
     run: async (args, ctx) => {
       if (args.draft) { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }

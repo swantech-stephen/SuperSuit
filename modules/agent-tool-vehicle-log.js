@@ -13,6 +13,7 @@
       year: { type: "string", description: "Limit totals and the printout to a year" },
       draft: { type: "boolean", description: "Put the service history in a draft" } } },
     edits: true,
+    cents: ["price", "cost"],   // answered in dollars (agent-tool-registry.js)
     guide: "vehicle_log keeps a vehicle's service and repair history with odometer, flags repeat repairs, logs trips and prints the history.",
     run: async (args, ctx) => {
       const V = VehicleLog, steps = [];

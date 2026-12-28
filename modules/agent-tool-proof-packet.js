@@ -13,6 +13,7 @@
       pick: { type: "array", items: { type: "string" }, description: "Record keys to use (from an earlier result); empty uses every match" },
       draft: { type: "boolean", description: "Put the list in a draft" } } },
     edits: true,
+    cents: ["moneyIn", "moneyOut", "amount"],   // answered in dollars (agent-tool-registry.js)
     guide: "proof_packet finds every dated record about a problem by words and dates across the records areas and can draft the dated list; it lists records, it doesn't argue what they prove.",
     run: async (args, ctx) => {
       const changes = ["query", "from", "to", "title"].some(k => args[k] != null) || args.pick || args.draft;

@@ -88,3 +88,13 @@ test("a step that counts one of something says it as one", () => {
   assert.strictEqual(T.oneOf("Added $1 items, 11 items, 0.1 items"), "Added $1 items, 11 items, 0.1 items");
   assert.strictEqual(T.oneOf("Checked 1 people and 1 dates"), "Checked 1 person and 1 date");
 });
+
+test("a tool that lists where its cents are answers in dollars, and the case's own record is left alone", async () => {
+  const r = create();
+  const record = { leases: [{ id: "FL1", acres: 12, rent: 7500, rents: [{ amount: 90000, paid: false }] }] };
+  r.register({ name: "leases", description: "x", parameters: { type: "object", properties: {} }, cents: ["rent", "amount", "yearly.*", "total"],
+    run: async () => ({ result: { record, yearly: { FL1: 90000 }, total: -146000, count: 3 }, step: "Read" }) });
+  const out = (await r.call("leases", {})).result;
+  assert.deepStrictEqual(out, { record: { leases: [{ id: "FL1", acres: 12, rent: "$75.00", rents: [{ amount: "$900.00", paid: false }] }] }, yearly: { FL1: "$900.00" }, total: "-$1,460.00", count: 3 });
+  assert.strictEqual(record.leases[0].rent, 7500);
+});
