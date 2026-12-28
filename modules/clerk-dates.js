@@ -76,6 +76,10 @@
     return `${MONTH_NAMES[m - 1].slice(0, 3)} ${d}, ${y}`;
   }
 
+  /** A sentence with its 2027-01-21 dates as a person reads them: "due Jan 21, 2027" (for the screen; what is
+   *  saved and what an assistant is given keep the date itself) */
+  const readable = text => String(text == null ? "" : text).replace(/\b\d{4}-\d{2}-\d{2}\b/g, m => formatDate(m) || m);
+
   /** "Sat Oct 3, 2026" */
   const formatDateWithDay = (iso) => `${DAY_NAMES[weekday(iso)]} ${formatDate(iso)}`;
 
@@ -667,7 +671,7 @@
 
   return {
     TYPES, DOC_TYPES, MIN_YEAR, MAX_YEAR,
-    isIsoDate, addDays, addMonths, weekday, isWeekend, formatDate, formatDateWithDay, formatTime,
+    isIsoDate, addDays, addMonths, weekday, isWeekend, formatDate, readable, formatDateWithDay, formatTime,
     holidays, holidayName, isCourtDay, rollToCourtDay, addCourtDays, computeDeadline,
     findDates, findTimes, sentenceBounds, wordsToNumber, findLocation,
     guessDocType, extractFromPages, mergeSameDay,

@@ -35,3 +35,8 @@ body:not([data-matter="lawsuit"]) .court-wording { display: none !important; }
 body:not([data-matter="lawsuit"]) [data-court-chip] { display: none !important; }
 /* Bates numbers are for producing documents to another side */
 body:not([data-matter="lawsuit"]):not(.show-court-tools) .badge-bates { display: none !important; }
+
+/* A court-only part inside a row (badges, the side filter): it takes no box of its own, so the row lays out as before */
+.court-part { display: contents; }
+/* The plain words a records matter shows in place of a court part: with Show court tools on, the court part is back, so these go */
+body.show-court-tools [data-records-only].records-plain { display: none !important; }

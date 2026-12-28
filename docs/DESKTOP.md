@@ -84,7 +84,7 @@ the run and nothing is released.
 2. Push a tag such as `v1.2.0`. The workflow sets that version, builds all three systems and uploads the
    installers to a **draft** release as above. The changelog entry becomes the release's notes and what the app
    shows before updating; the workflow stops at once if the entry is missing.
-3. Open the draft under Releases, read it over and publish it.
+3. Open the draft under Releases, read it over and publish it. Or tick **Publish the release** when you start the run in step 2: the draft is then published by itself once all three builds have finished (if one fails, it stays a draft).
 
 Unsigned builds add a line to the notes on how to open the installer.
 

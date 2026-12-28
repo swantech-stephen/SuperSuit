@@ -18,12 +18,21 @@
     "Work the case": "Work your records",
     "Today in the case": "Today in your records",
     "Know your case (a quiz)": "Know your records (a quiz)",
-    "Start over with an empty case": "Start over with empty records"
+    "Start over with an empty case": "Start over with empty records",
+    "Your cases": "Your matters",
+    "Case details": "Your details",
+    "My cases": "My matters",
+    "Cases shared with me": "Matters shared with me",
+    "Download full backup (case and original files)": "Download full backup (records and original files)",
+    "Export case file (JSON, no original files)": "Export matter file (JSON, no original files)",
+    "Import case file or restore a backup": "Import a matter file or restore a backup"
   }));
 
   // Sentences and parts of paragraphs, each long enough to mean one thing only
   const FRAGMENTS = [
     ["to review before filing or producing.", "to review before sharing."],
+    ["facts cite a document or an admission", "facts cite a document"],
+    ["fact cites a document or an admission", "fact cites a document"],
     ["A playbook works through the whole case in a set order", "A playbook works through your records in a set order"],
     ["Playbooks: where things stand, fill in what's missing, check before filing", "Playbooks: where your records stand, close out the month, get ready for tax time"],
     ["The screenshots stay as the evidence; each message points to the one it came from.", "The screenshots stay as they are; each message points to the one it came from."],

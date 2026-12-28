@@ -311,3 +311,41 @@ test("general windows on a records matter leave the lawsuit parts out (#1380)", 
   await page.evaluate(() => { openPeople(); });
   await expect(page.locator("dialog[open]").last().getByRole("button", { name: "Make witness list" })).toBeVisible();
 });
+
+// The chronology of a records matter says nothing of sides, admissions or exhibits; with the court tools showing it does
+test("a records matter's chronology leaves the court parts out", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(async () => { await loadSampleMatter("farm"); });
+  await page.getByRole("tab", { name: /Chronology/ }).click();
+  const list = page.locator("#timelineList");
+  await expect(list.locator(".timeline-item").first()).toBeVisible();
+  expect(await list.innerText()).not.toMatch(/other side|admission|Plaintiff|Not yet answered/i);   // what shows, not what is hidden
+  await expect(list.locator(".exhibit-tag").first()).toHaveText(/^Document \d+, Pg \d+$/);
+  await expect(list.locator("#sideFilter-timeline, .side-filter").first()).toBeHidden();
+  await expect(page.locator("#workspace")).toContainText("What happened, in date order, each with the page that shows it.");
+  // Editing one: no "Admission requested by", no served date
+  await list.locator('.timeline-item button[title="Edit"]').first().click();
+  await expect(list.locator("#edit-tl-event")).toBeVisible();
+  await expect(list.locator("#edit-tl-side")).toBeHidden();
+  await expect(list.locator("#edit-tl-status")).toBeHidden();
+  await list.getByRole("button", { name: "Cancel" }).click();
+  // Your details: where you are and how to reach you, none of the court's boxes
+  const info = page.locator("#caseInfoContainer");
+  await page.getByRole("tab", { name: "All", exact: true }).click();
+  await expect(page.locator("#caseDetailsTitle")).toContainText("Your details");
+  await expect(info.getByLabel("State")).toBeVisible();
+  await expect(info.getByLabel("Mailing address")).toHaveValue(/Sample Farm Lane/);
+  const labels = await info.locator("label, .subsection-title").evaluateAll(els => els.filter(e => e.offsetParent !== null).map(e => e.innerText.trim()));
+  expect(labels).toEqual(["State", "County", "Your contact details", "Mailing address", "Telephone", "Email"]);
+  await page.getByRole("tab", { name: /Chronology/ }).click();
+  // The File menu says matters, not cases
+  await page.locator("#workspace .header-actions details.menu", { has: page.locator("summary", { hasText: "File" }) }).locator("summary").click();
+  await expect(page.getByRole("button", { name: "My matters" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => setShowCourtTools(true));
+  await expect(list.locator(".timeline-item").first()).toContainText(/ours/i);
+  await page.getByRole("tab", { name: "All", exact: true }).click();
+  await expect(page.locator("#caseDetailsTitle")).toContainText("Case details");
+  await expect(info.getByLabel("Plaintiff(s)")).toBeVisible();
+  await expect(info.getByText("Your contact details")).toBeHidden();
+});

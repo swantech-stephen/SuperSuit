@@ -4,6 +4,8 @@ name: Desktop app
 # - Run it from the Actions tab with a version filled in (for example 1.2.0), or push a v* tag (v1.2.0): the
 #   installers plus the files auto-update reads (latest*.yml) go to a draft GitHub Release with that version's
 #   notes. Publish the draft to ship it; publishing makes the tag when it came from the Actions tab.
+# - With "Publish the release" ticked as well, the draft is published once all three builds have finished; if any
+#   build fails it stays a draft.
 # Signing is used only when its secrets are set (see docs/DESKTOP.md); otherwise the builds are unsigned.
 on:
   workflow_dispatch:
@@ -12,6 +14,11 @@ on:
         description: "Make a draft release with this version (like 1.2.0). Leave empty for a test build."
         required: false
         default: ""
+      publish:
+        description: "Publish the release when every build has finished (needs a version). Off: it stays a draft."
+        type: boolean
+        required: false
+        default: false
   push:
     tags: ["v*"]
 permissions:
@@ -100,3 +107,21 @@ jobs:
             desktop/dist/*.AppImage
             desktop/dist/latest*.yml
           retention-days: 30
+
+  # Only when asked for, and only after every build above has succeeded: the draft becomes the release people
+  # download and the installed apps update to.
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TYPED: ${{ inputs.version }}
+        run: |
+          v="${TYPED#v}"
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then echo "\"$v\" is not a version like 1.2.0." >&2; exit 1; fi
+          gh release edit "v$v" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh release view "v$v" --repo "$GITHUB_REPOSITORY" --json url,isDraft,assets --jq '"\(.url) draft=\(.isDraft) files=\(.assets | length)"'

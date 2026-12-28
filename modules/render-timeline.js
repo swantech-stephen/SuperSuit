@@ -29,7 +29,7 @@ window.renderTimeline = function renderTimeline() {
         </div>
         <button type="button" class="btn btn-primary" onclick="addTimelineItem()">${icon("plus")} Add event</button>
       </div>
-      ${addMoreOptions("timeline", `
+      <div data-court>${addMoreOptions("timeline", `
         ${sideSelect("new-tl-side", PartySide.defaultSide("timeline", role, "manual"), "Admission requested by")}
         <div class="field">
           <label class="field-label" for="new-tl-status">Response so far</label>
@@ -39,7 +39,7 @@ window.renderTimeline = function renderTimeline() {
           <label class="field-label" for="new-tl-response">Response or notes (optional)</label>
           <input id="new-tl-response" class="field-input" type="text" />
         </div>
-        ${servedOnField("new-tl-served", "")}`, "Who asked for the admission, the response so far, date served")}
+        ${servedOnField("new-tl-served", "")}`, "Who asked for the admission, the response so far, date served")}</div>
     </div>
   `;
 
@@ -48,14 +48,14 @@ window.renderTimeline = function renderTimeline() {
   } else {
     html += `
       <div class="section-header">
-        <span class="muted">${waitingOnUs} ${waitingOnUs === 1 ? "event" : "events"} from the other side waiting on your response.</span>
+        <span class="muted" data-court>${waitingOnUs} ${waitingOnUs === 1 ? "event" : "events"} from the other side waiting on your response.</span>
         ${PartySide.sideCounts(items, role).theirs ? `<span class="row-actions">
           <button type="button" class="btn" onclick="suggestDiscoveryResponses('admissions')" title="Propose responses to the other side's unanswered requests for admission, for you to review">${icon("plus")} Suggest responses</button>
           <button type="button" class="btn" onclick="draftDiscoveryResponses('admissions')" title="Create our responses to their requests for admission">${icon("file")} Draft our responses</button>
         </span>` : ""}
       </div>
       ${sourceSummaryHtml()}
-      <div class="list-controls">${sideFilterBar("timeline", items)}${factKindFilterBar(items)}${listOrderSelect("timeline")}</div>
+      <div class="list-controls"><span class="court-part" data-court>${sideFilterBar("timeline", items)}</span>${factKindFilterBar(items)}${listOrderSelect("timeline")}</div>
     `;
     const order = listOrderOf("timeline");
     const filtered = items.map((t, idx) => idx).filter(idx => filter === "all" || PartySide.filterBySide([items[idx]], filter, role).length).filter(idx => factKindMatches(items[idx])).filter(idx => sourceFilterMatches(items[idx]));
@@ -84,7 +84,7 @@ window.renderTimeline = function renderTimeline() {
       if (isEditing) {
         return `
           <div class="timeline-item is-editing">
-            ${sideSelect("edit-tl-side", t.servedBy, "Admission requested by")}
+            <div data-court>${sideSelect("edit-tl-side", t.servedBy, "Admission requested by")}</div>
             <div class="timeline-add-grid">
               <div class="field">
                 <label class="field-label" for="edit-tl-date">Date</label>
@@ -98,21 +98,21 @@ window.renderTimeline = function renderTimeline() {
               </div>
             </div>
             <div class="timeline-add-grid">
-              <div class="field">
+              <div class="field" data-court>
                 <label class="field-label" for="edit-tl-status">${theirs ? "Our position" : "Other side's position"}</label>
                 <select id="edit-tl-status" class="field-input">${timelineStatusOptions(statusVal)}</select>
               </div>
-              <div class="field">
+              <div class="field" data-court>
                 <label class="field-label" for="edit-tl-response">${theirs ? "Your response or notes" : "Their response or your notes"}</label>
                 <input id="edit-tl-response" class="field-input" type="text" value="${esc(responseVal)}" />
               </div>
-              ${servedOnField("edit-tl-served", t.servedOn, t.extendedTo)}
+              <div class="court-part" data-court>${servedOnField("edit-tl-served", t.servedOn, t.extendedTo)}</div>
               ${factKindSelect("edit-tl-kind", FactKind.kindOf(t))}
               <div class="field">
                 <label class="field-label" for="edit-tl-location">Location (optional, for the story export)</label>
                 <input id="edit-tl-location" class="field-input" type="text" value="${esc(t.location || "")}" placeholder="33.7490, -84.3880 or a Google Maps link" />
               </div>
-              <div class="field" style="grid-column: 1 / -1; margin-top: 4px;">
+              <div class="field" data-court style="grid-column: 1 / -1; margin-top: 4px;">
                 <label class="field-checkbox" style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
                   <input type="checkbox" id="edit-tl-filed" ${t.filed ? "checked" : ""} />
                   <span>Mark as filed with court (locks against accidental edits)</span>
@@ -139,15 +139,15 @@ window.renderTimeline = function renderTimeline() {
               <span class="timeline-date ${dateVal ? "" : "is-undated"}">${dateVal ? esc(dateVal) : "Undated"}</span>
               <span class="timeline-event${FactKind.isTestimony(t) ? " is-testimony" : ""}">${formattedEvent}</span>
               ${factKindBadge(t)}
-              ${sideBadge(t)}
+              <span class="court-part" data-court>${sideBadge(t)}
               ${FactKind.isTestimony(t) ? "" : responseBadge("timeline", t)}
-              ${filedBadge(t)}
+              ${filedBadge(t)}</span>
               ${factUsedBadge(idx, t, usedIn)}
               ${typeof t === "object" && Stipulations.isStipulated(caseData, t) ? `<span class="badge badge-stipulated" title="Both sides agree to this fact (Stipulations)">Stipulated</span>` : ""}
               ${judicialNoticeBadge(t)}
             </div>
             <span class="row-actions">
-              <button type="button" class="btn-action btn-icon ${t.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('timeline', ${idx})" title="${t.filed ? "Unlock filed event" : "Mark as filed (locks against accidental edits)"}">${icon(t.filed ? "lock" : "unlock", t.filed ? "Unlock" : "Lock")}</button>
+              <button type="button" data-court class="btn-action btn-icon ${t.filed ? "is-filed-btn" : ""}" onclick="toggleFiledItem('timeline', ${idx})" title="${t.filed ? "Unlock filed event" : "Mark as filed (locks against accidental edits)"}">${icon(t.filed ? "lock" : "unlock", t.filed ? "Unlock" : "Lock")}</button>
               ${canMove ? `<button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, ${upDir})" ${isFirst ? "disabled" : ""} title="Move up">${icon("up", "Move event up")}</button>
               <button type="button" class="btn-action btn-icon" onclick="moveTimelineItem(${idx}, ${-upDir})" ${isLast ? "disabled" : ""} title="Move down">${icon("down", "Move event down")}</button>` : ""}
               ${commentButtonHtml("timeline", idx, `Fact${dateVal ? `, ${dateVal}` : ""}`)}
@@ -158,7 +158,7 @@ window.renderTimeline = function renderTimeline() {
             </span>
           </div>
           ${typeof t === 'object' && t.location ? timelineLocationHtml(t.location) : ''}
-          ${responseVal ? `<div class="timeline-response"><strong>Response:</strong> <em>${esc(responseVal)}</em></div>` : ''}
+          ${responseVal ? `<div class="timeline-response" data-court><strong>Response:</strong> <em>${esc(responseVal)}</em></div>` : ''}
           ${sourceTagsHtml(t)}
           ${typeof t === 'object' ? deadlineLineHtml("admissions", t) : ""}
           ${findResponseHtml("timeline", idx, t)}
