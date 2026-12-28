@@ -55,7 +55,9 @@ window.openDialog = function openDialog({ title, message = "", content = null, a
 
     document.body.appendChild(dialog);
     dialog.showModal();
+    if (window.watchRememberedBoxes) watchRememberedBoxes(dialog);   // what was typed in another window, offered here (#1513)
     // Focus the primary action; for destructive confirmations that's Cancel (the first button)
-    (dialog.querySelector(".btn-primary") || dialog.querySelector("button"))?.focus();
+    // Without scrolling to it: a long window whose main button is halfway down opened past its own first boxes
+    (dialog.querySelector(".btn-primary") || dialog.querySelector("button"))?.focus({ preventScroll: true });
   });
 }

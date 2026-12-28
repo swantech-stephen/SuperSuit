@@ -34,3 +34,4 @@ dialog.app-dialog .bx-tray .bx-sug-no, dialog.app-dialog .bx-tray .bx-clear { bo
 /* The box a suggestion is for, while the person points at the suggestion */
 dialog.app-dialog .bx-target { outline: 2px solid var(--accent, var(--border-strong)); outline-offset: 2px; }
 @media (max-width: 520px) { dialog.app-dialog .bx-sug { grid-template-columns: minmax(0, 1fr); } }
+dialog.app-dialog .bx-sug-why { color: var(--text-muted, var(--text)); font-size: 0.85em; }

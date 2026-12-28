@@ -326,6 +326,8 @@ import "./testify-fields.js";
 import "./field-sources.js";
 import "./field-source-pins.js";
 import "./box-suggestions.js";
+import "./box-memory.js";
+import "./say-it-once.js";
 import "./app-version.js";
 import "./whats-new.js";
 import "./version-tag.js";
