@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **Help filling a window in.** `look_at_screen` now also gives the boxes of the window you have open: each one's label, what is typed in it or that it is empty, a list's choices, and the page an amount is pinned to. Ask Claude "what am I missing here?" with a window open. Passwords and keys are never listed.
 - The save chip no longer warns when the matter has a current backup in the backups folder: it reads **Saved in this browser · backed up to a folder** (#1498).
 - **More rows can be pinned to their page** (#1477): each charge on a medical bill, each bounced payment after an account freeze, and each lost or damaged shipment now has its own **Pin its page** chip, like bag items and payments.
 - **In how many places is this matter kept?** (#1498): the save chip's window now adds it up: this browser, the cloud copy and the backups folder, each marked current, behind or not set up, with the button that fixes it. A matter that is only in this browser says so plainly.

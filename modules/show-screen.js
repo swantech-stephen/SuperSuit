@@ -58,5 +58,25 @@
     return { count: list.length, ...(str(query) && list.length ? { best: list.slice(0, 5).map(c => plain(c.label)) } : {}), groups };
   }
 
-  return { allowed, find, pick, listing, plain, view, off, opens };
+  /** The boxes of the window on top, for an assistant helping fill it in: [{ label, value | empty, kind?, choices?, from? }].
+   *  raw: [{ label, value, kind, choices, from, secret }] in screen order. A box with no label, a secret one and a
+   *  second box with a label already listed are left out; a long value is cut; at most `limit` are given. */
+  function boxes(raw, limit = 40) {
+    const seen = new Set(), out = [];
+    for (const b of raw || []) {
+      const label = str(b && b.label).replace(/\s+/g, " ").replace(/[:*]+$/, "").trim().slice(0, 80);
+      if (!label || (b && b.secret) || seen.has(label.toLowerCase())) continue;
+      seen.add(label.toLowerCase());
+      let value = str(b.value).replace(/\s+/g, " ").trim();
+      if (/^[—–-]+$/.test(value)) value = "";   // a list still on its "—" has nothing chosen
+      out.push({ label, ...(value ? { value: value.length > 200 ? `${value.slice(0, 200)}…` : value } : { empty: true }),
+        ...(b.kind && b.kind !== "text" ? { kind: b.kind } : {}),
+        ...(Array.isArray(b.choices) && b.choices.length ? { choices: b.choices.map(c => str(c).trim()).filter(Boolean).slice(0, 12) } : {}),
+        ...(b.from ? { from: str(b.from) } : {}) });
+    }
+    const more = out.length - limit;
+    return { boxes: out.slice(0, limit), ...(more > 0 ? { moreBoxes: more } : {}) };
+  }
+
+  return { allowed, find, pick, listing, plain, view, off, boxes, opens };
 });

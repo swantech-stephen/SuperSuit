@@ -61,3 +61,27 @@ test("a next step's button is pressed for the person only when it opens somethin
   assert.strictEqual(S.opens({ label: "x", fn: "opener" }), false);
   assert.strictEqual(S.opens(null), false);
 });
+
+test("the top window's boxes: labelled ones only, secrets left out, long values cut", () => {
+  const out = S.boxes([
+    { label: "Deposit paid:", value: " 1,200.00 ", kind: "amount", from: "Exhibit 3, Pg 1" },
+    { label: "Moved out", value: "", kind: "date" },
+    { label: "Paid with", value: "—", kind: "choice", choices: ["—", "Card", "Cash"] },
+    { label: "", value: "no label" },
+    { label: "Password", value: "hunter2", secret: true },
+    { label: "What happened", value: "x".repeat(300), kind: "long text" },
+    { label: "State", value: "Georgia", kind: "choice", choices: ["Georgia", "Alabama"] },
+    { label: "Deposit paid", value: "a second box with the same label" }
+  ]);
+  assert.deepStrictEqual(out.boxes.map(b => b.label), ["Deposit paid", "Moved out", "Paid with", "What happened", "State"]);
+  assert.deepStrictEqual(out.boxes[2], { label: "Paid with", empty: true, kind: "choice", choices: ["—", "Card", "Cash"] });
+  assert.deepStrictEqual(out.boxes[0], { label: "Deposit paid", value: "1,200.00", kind: "amount", from: "Exhibit 3, Pg 1" });
+  assert.deepStrictEqual(out.boxes[1], { label: "Moved out", empty: true, kind: "date" });
+  assert.strictEqual(out.boxes[3].value.length, 201);
+  assert.deepStrictEqual(out.boxes[4].choices, ["Georgia", "Alabama"]);
+  assert.ok(!JSON.stringify(out).includes("hunter2"));
+  const many = S.boxes(Array.from({ length: 50 }, (_, i) => ({ label: `Box ${i}`, value: "v" })));
+  assert.strictEqual(many.boxes.length, 40);
+  assert.strictEqual(many.moreBoxes, 10);
+  assert.deepStrictEqual(S.boxes([]), { boxes: [] });
+});
