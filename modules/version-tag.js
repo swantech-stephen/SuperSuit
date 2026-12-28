@@ -89,6 +89,7 @@ window.openVersionTag = async function openVersionTag() {
       <p><strong>${e(AppVersion.label(i))}</strong>${i.branch ? ` <span class="muted">on ${e(i.branch)}</span>` : ""}${i.commitDate ? ` <span class="muted">· ${e(new Date(i.commitDate).toLocaleDateString())}</span>` : ""}</p>
       <p class="version-state" data-state="${e(state)}">${e(AppVersion.WORDS[state] || "")}</p>
       ${i.behind > 0 && (i.incoming || []).length ? `<ul class="version-incoming">${i.incoming.slice(0, 8).map(s => `<li>${e(s)}</li>`).join("")}</ul>` : ""}
+      ${i.heldBack ? `<p class="version-note">This is the version from before the last update. <strong>Update now</strong> returns to the newest.</p>` : ""}
       ${i.checkedAt && !(i.behind > 0) ? `<p class="muted">No newer version in the repository.</p>` : ""}
       ${note ? `<p class="version-note">${e(note)}</p>` : ""}
       ${i.desktop ? `<p class="muted">The desktop app updates itself: File → Check for updates.</p>` : !i.mayUpdate ? `<p class="muted">Updating is done on the computer SuperSuit runs on, or by an administrator.</p>` : !i.supervised ? `<p class="muted">Started with <code>npm run start</code>, SuperSuit can restart by itself after an update. This copy was started another way, so a restart is done by hand.</p>` : ""}`;
@@ -99,9 +100,10 @@ window.openVersionTag = async function openVersionTag() {
   const can = info.mayUpdate && !info.desktop;
   const state = AppVersion.state(info, versionState.loaded);
   const actions = [];
-  if (can && (state === "restart" || info.behind > 0)) actions.push({ label: info.behind > 0 ? "Update now" : "Restart and reload", value: "update", variant: "primary" });
+  if (can && (state === "restart" || info.behind > 0 || info.heldBack)) actions.push({ label: info.behind > 0 || info.heldBack ? "Update now" : "Restart and reload", value: "update", variant: "primary" });
   actions.push({ label: "Reload this page", value: "reload", ...(actions.length ? {} : state === "reload" ? { variant: "primary" } : {}) });
   if (can && info.git) actions.push({ label: "Check for updates", value: "check" });
+  if (can && info.canGoBack) actions.push({ label: "Go back a version", value: "back" });
   actions.push({ label: "What changed", value: "changes" });
   actions.push({ label: problems.length ? `Problems (${problems.length})` : "Problems", value: "problems" });
   actions.push({ label: "Close", value: "close" });
@@ -109,7 +111,11 @@ window.openVersionTag = async function openVersionTag() {
   if (choice === "changes") return openWhatsNew();
   if (choice === "problems") return openProblems();
   if (choice === "reload") return reloadForNewVersion(true);
-  if (choice === "update") return updateApp({ pull: info.behind > 0 });
+  if (choice === "update") return updateApp({ pull: info.behind > 0 || info.heldBack });
+  if (choice === "back") {
+    const sure = await openDialog({ title: "Go back a version", message: `SuperSuit returns to the version from before the last update (${info.before.commit}), restarts if it has to and reloads. Your matters aren't touched, and nothing is deleted: Update now brings the newest back.`, actions: [{ label: "Go back", value: "yes", variant: "primary" }, { label: "Cancel", value: "no" }] });
+    return sure === "yes" ? updateApp({ back: true }) : null;
+  }
   if (choice === "check") {
     notify("Looking for a newer version…");
     try {

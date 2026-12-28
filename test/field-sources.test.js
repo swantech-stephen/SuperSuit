@@ -49,3 +49,30 @@ test("the pins of one window, for a draft made from it", () => {
   assert.deepStrictEqual(F.forWindow(c, ""), []);
   assert.deepStrictEqual(F.forWindow(c, "Airline"), []);   // a title is matched whole
 });
+
+test("a row of a list is pinned by its own id, and reads by its name (#1477)", () => {
+  const c = {};
+  const k = F.rowKey("Airline refunds and delays", "Bag item", "b3k9");
+  assert.strictEqual(k, "Airline refunds and delays: Bag item #b3k9");
+  assert.strictEqual(F.rowKey("W", "Bag item", ""), "");
+  F.set(c, k, { ref: "Exhibit 1", page: 2, value: "1200", name: "Laptop" }, docs);
+  assert.deepStrictEqual(F.forWindow(c, "Airline refunds and delays"), [{ key: k, label: "Bag item: Laptop", source: "Exhibit 1, Pg 2", value: "1200" }]);
+  assert.deepStrictEqual(F.list(c), [{ field: k, name: "Laptop", source: "Exhibit 1, Pg 2", value: "1200" }]);
+  assert.strictEqual(F.plain("Fare paid", { ref: "Exhibit 1" }), "Fare paid");
+  assert.strictEqual(F.stale(F.get(c, k), "1200.00"), false);
+  assert.strictEqual(F.stale(F.get(c, k), "900"), true);
+});
+
+test("pins follow a window or a box whose words changed", () => {
+  const c = { fieldSources: { "Old window: Fare paid": { ref: "Exhibit 1", page: 1 }, "Old window: Bag item #b1": { ref: "Exhibit 1" }, "Loans: Balance": { ref: "Answer" }, "Loans: Rate": { ref: "Answer" } } };
+  const moved = F.migrate(c, [["Old window: ", "New window: "], ["Loans: Balance", "Loans: Balance owed"]]);
+  assert.strictEqual(moved, 3);
+  assert.deepStrictEqual(Object.keys(c.fieldSources).sort(), ["Loans: Balance owed", "Loans: Rate", "New window: Bag item #b1", "New window: Fare paid"]);
+  assert.strictEqual(F.migrate(c, [["Old window: ", "New window: "]]), 0);      // once
+  // a pin already made under the new words is kept
+  const d = { fieldSources: { "A: x": { ref: "Exhibit 1" }, "B: x": { ref: "Answer" } } };
+  F.migrate(d, [["A: ", "B: "]]);
+  assert.deepStrictEqual(d.fieldSources, { "B: x": { ref: "Answer" } });
+  assert.strictEqual(F.migrate({}), 0);
+  assert.strictEqual(F.migrate({ fieldSources: [] }), 0);
+});

@@ -94,3 +94,49 @@ test("a draft made from a window carries its pinned pages and can list them as e
   await page.evaluate(() => { closeDraftEditor(); document.querySelectorAll("dialog.app-dialog[open]").forEach(d => d.close()); createDraft("letter", "Plain letter", "<p>Hello</p>"); });
   await expect(strip).toBeHidden();
 });
+
+// #1477: a row of a list has no box of its own; its amount is pinned by the row's id
+test("pin a row's amount, draft the window's letter, and the pinned page is listed with the draft", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await openApp(page);
+  await page.evaluate(async () => {
+    startEmptyCase(); normalizeCaseData(); renderAll(); setPack("disputes", true);
+    await handleFiles([new File(["Store receipt\nLaptop $1,200.00"], "laptop.txt", { type: "text/plain" })], "exhibits");
+    AirlineRefund.set(caseData, { what: "bag-lost", airline: "Coastal Air" });
+    AirlineRefund.addBagItem(caseData, { label: "Laptop", value: 1200, kind: "contents", receipt: true });
+    AirlineRefund.addBagItem(caseData, { label: "Suit", value: 300, kind: "contents", receipt: false });
+    saveCaseState(); openAirlineRefund();
+  });
+  const win = page.locator("dialog.app-dialog", { hasText: "Bag claim" }).first();
+  const rows = win.locator(".fly-items tbody tr");
+  await expect(rows).toHaveCount(2);
+  // every row offers a pin, without being in a box
+  await expect(rows.locator(".fs-chip.fs-row")).toHaveCount(2);
+  await rows.nth(0).locator(".fs-chip").click();
+  const pick = page.locator("dialog.app-dialog", { hasText: "Where this came from" });
+  await expect(pick).toContainText("Bag item: Laptop");
+  await expect(pick).toContainText("($12.00)");
+  await pick.getByRole("button", { name: "Pin this page" }).click();
+  await expect(rows.nth(0).locator(".fs-chip.fs-pinned")).toHaveAttribute("data-words", "Exhibit 1, Pg 1");
+  await expect(page.getByText("Bag item: Laptop is pinned to Exhibit 1, Pg 1")).toBeVisible();
+  const id = await page.evaluate(() => AirlineRefund.read(caseData).bagItems[0].id);
+  expect(await page.evaluate(() => Object.keys(caseData.fieldSources))).toEqual([expect.stringMatching(new RegExp(`: Bag item #${id}$`))]);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  // the window redraws; the pin stays on its row
+  await win.getByLabel("Checked bag fee paid").fill("35");
+  await win.getByLabel("File reference (from the bag report)").focus();
+  await expect(rows.nth(0).locator(".fs-chip.fs-pinned")).toHaveAttribute("data-words", "Exhibit 1, Pg 1");
+  await expect(rows.nth(1).locator(".fs-chip.fs-pinned")).toHaveCount(0);
+  // the bag claim drafted from the window lists the row's page
+  await win.getByRole("button", { name: "Draft: bag claim" }).click();
+  const strip = page.locator("#pleadingModal #draftSources");
+  await expect(strip.locator(".draft-source")).toHaveText(["Bag item: Laptop ($12.00): Exhibit 1, Pg 1"]);
+  await page.evaluate(() => { closeDraftEditor(); });
+  // removing the other row leaves the pin; removing the pinned row takes its pin with it
+  await rows.nth(1).getByRole("button", { name: "Remove Suit" }).click();
+  await expect(rows).toHaveCount(1);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => Object.keys(caseData.fieldSources).length)).toBe(1);
+  await rows.nth(0).getByRole("button", { name: "Remove Laptop" }).click();
+  await expect.poll(() => page.evaluate(() => Object.keys(caseData.fieldSources).length)).toBe(0);
+});

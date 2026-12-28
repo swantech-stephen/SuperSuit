@@ -33,8 +33,36 @@ window.drawFieldSourceChip = function drawFieldSourceChip(el, offer = false) {
   if (!next) el.after(chip);
 };
 
+/** A row of a list (#1477): the part of the row marked data-source-row="<the row's id>" gets a chip of its own.
+ *  data-source-label says what the rows are ("Bag item"), data-source-name which one ("Laptop") and
+ *  data-source-value what it says ("1200.00"). The pin is kept by the row's id, so it follows the row. */
+window.rowSourceKey = function rowSourceKey(host) {
+  const dialog = host && host.closest("dialog.app-dialog");
+  if (!dialog || !host.dataset.sourceRow) return "";
+  return FieldSources.rowKey((dialog.querySelector(".app-dialog-title") || {}).textContent, host.dataset.sourceLabel || "Row", host.dataset.sourceRow);
+};
+window.drawRowSourceChips = function drawRowSourceChips() {
+  document.querySelectorAll("dialog.app-dialog[open] [data-source-row]").forEach(host => {
+    const key = rowSourceKey(host);
+    if (!key) return;
+    const pin = FieldSources.get(caseData, key);
+    const have = host.lastElementChild && host.lastElementChild.classList.contains("fs-chip") ? host.lastElementChild : null;
+    const stale = FieldSources.stale(pin, host.dataset.sourceValue);
+    const cls = `fs-chip fs-row${pin ? " fs-pinned" : ""}${stale ? " fs-stale" : ""}`;
+    const words = pin ? `${FieldSources.cite(pin)}${stale ? ` (was ${pin.value}: check)` : ""}` : "Pin its page";
+    if (have && have.className === cls && have.dataset.words === words && have.dataset.fsKey === key) return;
+    const chip = have || document.createElement("button");
+    chip.type = "button";
+    chip.className = cls;
+    chip.dataset.fsKey = key;
+    chip.dataset.words = words;
+    if (!have) host.append(chip);
+  });
+};
+
 /** Pinned chips for every box in the open windows; called when a window draws */
 window.drawFieldSourceChips = function drawFieldSourceChips() {
+  drawRowSourceChips();
   if (!caseData.fieldSources || !Object.keys(caseData.fieldSources).length) return;
   document.querySelectorAll('dialog.app-dialog[open] input[type="date"], dialog.app-dialog[open] input[inputmode="decimal"]').forEach(el => drawFieldSourceChip(el, el === document.activeElement));
 };
@@ -48,7 +76,7 @@ window.openFieldSourcePage = function openFieldSourcePage(key) {
 };
 
 /** The window that pins, changes or removes a box's page */
-window.pinFieldSource = async function pinFieldSource(key, value = "") {
+window.pinFieldSource = async function pinFieldSource(key, value = "", name = "") {
   const docs = DocBrowser.list(caseData);
   const pin = FieldSources.get(caseData, key);
   if (!docs.length) { notify("Add the document first (Add files), then pin its page here.", "error"); return null; }
@@ -56,7 +84,7 @@ window.pinFieldSource = async function pinFieldSource(key, value = "") {
   const wrap = document.createElement("div");
   wrap.className = "fs-pick";
   wrap.innerHTML = `
-    <p class="field-hint">Which page shows <strong>${e(key)}</strong>${value ? ` (${e(value)})` : ""}?</p>
+    <p class="field-hint">Which page shows <strong>${e(FieldSources.plain(key, { name }))}</strong>${value ? ` (${e(value)})` : ""}?</p>
     ${FieldSources.stale(pin, value) ? `<p class="fs-pick-stale">This was pinned when the box said ${e(pin.value)}. If the page still shows ${e(value)}, pin it again.</p>` : ""}
     <label>Document <select class="field-input" name="ref">${docs.map(d => `<option value="${e(d.ref)}"${pin && pin.ref === d.ref ? " selected" : ""}>${e(d.ref)}${d.title ? `: ${e(String(d.title).slice(0, 60))}` : d.file ? `: ${e(String(d.file).slice(0, 60))}` : ""}</option>`).join("")}</select></label>
     <label>Page <input class="field-input" name="page" inputmode="numeric" data-source="off" value="${pin && pin.page ? pin.page : 1}"></label>
@@ -68,11 +96,11 @@ window.pinFieldSource = async function pinFieldSource(key, value = "") {
   if (choice === "open") { openFieldSourcePage(key); return pin; }
   if (choice === "unpin") { FieldSources.remove(caseData, key); saveCaseState(); drawFieldSourceChips(); document.querySelectorAll(`.fs-chip[data-fs-key="${CSS.escape(key)}"]`).forEach(c => c.remove()); return null; }
   if (choice !== "pin") return pin;
-  const out = FieldSources.set(caseData, key, { ref: wrap.querySelector('[name="ref"]').value, page: wrap.querySelector('[name="page"]').value.trim(), value }, docs);
+  const out = FieldSources.set(caseData, key, { ref: wrap.querySelector('[name="ref"]').value, page: wrap.querySelector('[name="page"]').value.trim(), value, name }, docs);
   if (out.error) { notify(out.error, "error"); return pin; }
   saveCaseState();
   drawFieldSourceChips();
-  notify(`${key} is pinned to ${FieldSources.cite(out.pin)}`);
+  notify(`${FieldSources.plain(key, out.pin)} is pinned to ${FieldSources.cite(out.pin)}`);
   return out.pin;
 };
 
@@ -91,11 +119,30 @@ window.initFieldSourcePins = function initFieldSourcePins() {
     if (!chip || (e.type === "click" && e.detail !== 0)) { if (chip) { e.preventDefault(); e.stopPropagation(); } return; }
     e.preventDefault();
     e.stopPropagation();
+    const host = chip.classList.contains("fs-row") ? chip.parentElement : null;
+    if (host) { pinFieldSource(chip.dataset.fsKey, host.dataset.sourceValue || "", host.dataset.sourceName || ""); return; }
     const box = chip.previousElementSibling;
     pinFieldSource(chip.dataset.fsKey, box && box.value ? box.value : "");
   };
   document.addEventListener("pointerdown", press, true);
   document.addEventListener("click", press, true);
+  // A row taken off its list takes its pin with it: after a click in a window, a pinned row that is gone from a
+  // window that is still open (and still shows rows of that kind, or none) was removed
+  document.addEventListener("click", e => {
+    const dialog = e.target.closest && e.target.closest("dialog.app-dialog");
+    const hosts = dialog ? [...dialog.querySelectorAll("[data-source-row]")] : [];
+    if (!hosts.length || e.target.closest(".fs-chip")) return;
+    const before = hosts.map(h => rowSourceKey(h)).filter(k => FieldSources.get(caseData, k));
+    if (!before.length) return;
+    setTimeout(() => {
+      if (!dialog.isConnected || !dialog.open) return;
+      const now = new Set([...dialog.querySelectorAll("[data-source-row]")].map(h => rowSourceKey(h)));
+      const gone = before.filter(k => !now.has(k));
+      if (gone.length !== 1) return;   // one row removed; a window drawn another way is left alone
+      FieldSources.remove(caseData, gone[0]);
+      saveCaseState();
+    }, 200);
+  }, true);
   // A window that redraws itself gets its pinned chips back
   let due = 0;
   new MutationObserver(() => { if (due) return; due = setTimeout(() => { due = 0; drawFieldSourceChips(); }, 80); }).observe(document.body, { childList: true, subtree: true });

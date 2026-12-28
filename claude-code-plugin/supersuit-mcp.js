@@ -73,6 +73,7 @@ const versionTools = [
     description: "Loads new SuperSuit code into the running copy without the person signing in again: after you changed SuperSuit's own files on this computer, or to download newer commits. It restarts the server when server code changed and reloads the open page; the case is saved first. pull: true downloads newer commits first (fast-forward only). Does not change the case. Afterwards wait a few seconds and call supersuit_status.",
     inputSchema: { type: "object", properties: {
       pull: { type: "boolean", description: "Download newer commits first (git pull --ff-only)" },
+      back: { type: "boolean", description: "Go back to the version from before the last update, when the update broke something. Nothing is deleted; pull: true returns to the newest." },
       restart: { type: "boolean", description: "true: restart the server even if nothing looks changed. false: never restart. Left out: restart only when server code changed." }
     } }
   }
@@ -215,12 +216,13 @@ async function callTool(name, args) {
     const lines = [`SuperSuit ${v.version ? `v${v.version}` : ""}${v.commit ? `, commit ${v.commit}` : ""}${v.branch ? ` on ${v.branch}` : ""}.`,
       v.serverStale ? "The server is running older code than is on its computer: update_supersuit loads it." : "The server is running the code on its computer.",
       v.behind > 0 ? `The repository has ${v.behind} newer commit${v.behind === 1 ? "" : "s"}: update_supersuit with pull: true downloads them.${(v.incoming || []).length ? ` Newest: ${v.incoming.slice(0, 5).join("; ")}` : ""}` : v.checkedAt ? "No newer commits in the repository." : "",
+      v.heldBack ? "This is the version from before the last update (someone went back): update_supersuit with pull: true returns to the newest." : v.canGoBack ? `update_supersuit with back: true returns to the version before the last update (${v.before.commit}).` : "",
       v.supervised ? "It can restart by itself." : v.desktop ? "This is the desktop app, which updates from its File menu." : 'It was not started with "npm run start", so a restart has to be done by hand.',
       v.error || ""];
     return { content: [{ type: "text", text: lines.filter(Boolean).join(" ") }] };
   }
   if (name === UPDATE_TOOL) {
-    const out = await api("POST", "/api/bridge/update", { pull: !!(args && args.pull), ...(args && typeof args.restart === "boolean" ? { restart: args.restart } : {}) });
+    const out = await api("POST", "/api/bridge/update", { pull: !!(args && args.pull), ...(args && args.back ? { back: true } : {}), ...(args && typeof args.restart === "boolean" ? { restart: args.restart } : {}) });
     if (out.error) return { content: [{ type: "text", text: out.error }], isError: true };
     return { content: [{ type: "text", text: out.summary || "Done." }] };
   }

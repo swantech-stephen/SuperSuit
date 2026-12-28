@@ -36,7 +36,7 @@ window.renderUnpaidInvoice = function renderUnpaidInvoice(wrap) {
       <label class="upi-mini">Due (blank: 30 days later)<input type="date" class="field-input" data-new="dueOn" aria-label="Due date"></label>
       <button type="button" class="btn" data-upi-add="invoice">Add invoice</button></div>
     <h4>Payments received</h4>
-    <ul class="upi-list">${t.payments.map(x => `<li><span>${e(U.money(x.amount))}${x.on ? ` · ${e(x.on)}` : ""}${x.invoiceId ? ` · invoice ${e((t.invoices.find(i => i.id === x.invoiceId) || {}).number || "")}` : ""}${x.note ? ` · ${e(x.note)}` : ""}</span><button type="button" class="btn btn-sm" data-upi-remove="payments" data-id="${e(x.id)}" aria-label="Remove payment ${e(U.money(x.amount))}">Remove</button></li>`).join("")}</ul>
+    <ul class="upi-list">${t.payments.map(x => `<li><span data-source-row="${e(x.id)}" data-source-label="Payment" data-source-name="${e(x.on || "")}" data-source-value="${e(U.money(x.amount))}">${e(U.money(x.amount))}${x.on ? ` · ${e(x.on)}` : ""}${x.invoiceId ? ` · invoice ${e((t.invoices.find(i => i.id === x.invoiceId) || {}).number || "")}` : ""}${x.note ? ` · ${e(x.note)}` : ""}</span><button type="button" class="btn btn-sm" data-upi-remove="payments" data-id="${e(x.id)}" aria-label="Remove payment ${e(U.money(x.amount))}">Remove</button></li>`).join("")}</ul>
     <div class="upi-add" data-list="payment">
       <label class="upi-mini">Paid on<input type="date" class="field-input" data-new="on" aria-label="Payment date"></label>
       <input class="field-input" inputmode="decimal" data-new="amount" placeholder="Amount ($)" aria-label="Payment amount">
