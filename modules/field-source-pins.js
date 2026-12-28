@@ -60,6 +60,15 @@ window.drawRowSourceChips = function drawRowSourceChips() {
   });
 };
 
+/** Every box and row that can be pinned in the windows open now: [{ field, value, name }] (for the assistant) */
+window.fieldSourcesOnScreen = function fieldSourcesOnScreen() {
+  const out = [], seen = new Set();
+  const add = (field, value, name) => { if (field && !seen.has(field)) { seen.add(field); out.push({ field, ...(value ? { value } : {}), ...(name ? { name } : {}) }); } };
+  document.querySelectorAll('dialog.app-dialog[open] input[type="date"], dialog.app-dialog[open] input[inputmode="decimal"]').forEach(el => add(fieldSourceKey(el), el.value));
+  document.querySelectorAll("dialog.app-dialog[open] [data-source-row]").forEach(h => add(rowSourceKey(h), h.dataset.sourceValue || "", h.dataset.sourceName || ""));
+  return out;
+};
+
 /** Pinned chips for every box in the open windows; called when a window draws */
 window.drawFieldSourceChips = function drawFieldSourceChips() {
   drawRowSourceChips();
