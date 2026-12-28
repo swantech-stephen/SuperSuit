@@ -61,6 +61,13 @@ test("an app with only the address and the token reads the case, and changes it 
   const refused = await mcp("tools/call", { name: "call_tool", arguments: { name: "add_timeline_event", arguments: { event: "x" } } });
   expect(refused.body.result.isError).toBe(true);
   expect(await page.evaluate(() => (caseData.timeline || []).length)).toBe(0);
+  // Read-only is enough to point (#1496): the app opens a page on the person's screen, and can see it is open
+  const shown = await mcp("tools/call", { name: "call_tool", arguments: { name: "show_on_screen", arguments: { page: "Exhibit 1, Pg 2" } } });
+  expect(shown.body.result.isError).toBeFalsy();
+  await expect(page.locator("dialog.page-viewer .pv-label")).toContainText("Exhibit 1, Pg 2");
+  expect((await mcp("tools/call", { name: "call_tool", arguments: { name: "look_at_screen", arguments: {} } })).body.result.content[0].text).toContain("Exhibit 1, Pg 2");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog.page-viewer")).toHaveCount(0);
 
   // Changes allowed: the fact is added by the same tool, and History has it
   await page.locator("#claudeCodeEdits").check();

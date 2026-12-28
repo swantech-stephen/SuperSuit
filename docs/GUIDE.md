@@ -168,6 +168,10 @@ The small tag at the top (`v1.2.0 · 54c9e71`) is the version and commit that is
   (fast-forward only; a copy with changes that don't fit is left alone and says so), restarts the server if server
   code changed and reloads the open pages.
 
+**Go back a version.** If an update breaks something, the tag's window offers **Go back a version**: SuperSuit
+returns to the version from before the last update and says so in the window. Your matters aren't touched, and
+nothing is deleted: **Update now** brings the newest back. If an update is refused because files in SuperSuit's
+folder were changed on this computer, the message names them.
 After an update, a line at the bottom says which version the page is now on, with **What changed**: the changelog's
 entries that are new since the page was last open. The tag's window has **What changed** at any time.
 
@@ -520,6 +524,12 @@ on the box shows the page, like `Exhibit 3, Pg 1`, each time the window opens; c
 another, or unpin. A box with no pin was typed by hand. In some lists (bag items, losses after a crash, payments) each row's
 amount has its own chip; that pin follows the row and goes when the row is removed. The assistant
 can list the pins and set one (`pin_source`), in Agent mode.
+
+The assistant can also put a page in front of you: asked where something comes from, it opens the page it cites
+(`show_on_screen`), or the window you should use next, the way Ctrl+K would. That works in Ask mode and for Claude
+connected through the plugin, changes nothing,
+and goes both ways: asked about "this page" or "what I selected", it looks at which page and window you have open
+(`look_at_screen`). It and never opens a demo, another matter, an import or an export.
 
 If you change the number after pinning, the box shows what it said before and asks you to check the page. A letter
 drafted from that window keeps the pinned pages: the editor lists them above the paper, a click opens each, and

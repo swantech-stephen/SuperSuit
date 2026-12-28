@@ -1579,6 +1579,8 @@ import "./agent-tool-field-sources.js";
 import "./agent-tool-inbox-folder.js";
 import "./agent-tool-backup-folder.js";
 import "./agent-tool-app-version.js";
+import "./show-screen.js";
+import "./agent-tool-show-screen.js";
 import "./agent-tool-page-digests.js";
 import "./agent-tool-exam-outlines.js";
 import "./agent-tool-speeches.js";
