@@ -20,6 +20,7 @@
     "Know your case (a quiz)": "Know your records (a quiz)",
     "Start over with an empty case": "Start over with empty records",
     "Your cases": "Your matters",
+    "Case details": "Your details",
     "My cases": "My matters",
     "Cases shared with me": "Matters shared with me",
     "Download full backup (case and original files)": "Download full backup (records and original files)",

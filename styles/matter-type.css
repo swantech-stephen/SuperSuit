@@ -38,3 +38,5 @@ body:not([data-matter="lawsuit"]):not(.show-court-tools) .badge-bates { display:
 
 /* A court-only part inside a row (badges, the side filter): it takes no box of its own, so the row lays out as before */
 .court-part { display: contents; }
+/* The plain words a records matter shows in place of a court part: with Show court tools on, the court part is back, so these go */
+body.show-court-tools [data-records-only].records-plain { display: none !important; }
