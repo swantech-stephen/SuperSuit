@@ -2,7 +2,27 @@
 
 // Download the case with every original file as one .opencase.zip
 window.exportCaseBackup = async function exportCaseBackup() {
-  if (typeof fflate === "undefined") { notify("The zip library didn't load. Check your connection and try again.", "error"); return; }
+  const built = await buildCaseBackup();
+  if (built.error) { notify(built.error, "error"); return; }
+  const { zip, originals } = built;
+  const failed = built.failed;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+  a.download = built.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  const kept = built.included;
+  notify(failed
+    ? `Backup downloaded with ${kept} of ${originals} original files; ${failed} couldn't be fetched and are listed as missing in manifest.json.`
+    : `Backup downloaded: the case and ${kept} original file${kept === 1 ? "" : "s"}.`, failed ? "error" : "success");
+  return { originals, included: kept, failed };
+};
+
+/** The full backup as bytes: { zip, name, originals, included, failed }. quiet: no progress messages (#1488). */
+window.buildCaseBackup = async function buildCaseBackup({ quiet = false } = {}) {
+  if (typeof fflate === "undefined") return { error: "The zip library didn't load. Check your connection and try again." };
   flushActiveDraft();
   updateCaseHash();
   const originals = CaseBackup.originalsOf(caseData);
@@ -11,7 +31,7 @@ window.exportCaseBackup = async function exportCaseBackup() {
   let failed = 0;
   for (let i = 0; i < originals.length; i++) {
     const o = originals[i];
-    notify(`Backing up original ${i + 1} of ${originals.length}…`, "info");
+    if (!quiet) notify(`Backing up original ${i + 1} of ${originals.length}…`, "info");
     try {
       if (IS_DEMO) throw new Error("demo");
       const res = await fetch(`${ORIGINALS_URL}/${encodeURIComponent(o.id)}`, { credentials: "same-origin" });
@@ -31,18 +51,7 @@ window.exportCaseBackup = async function exportCaseBackup() {
   files[CaseBackup.MANIFEST_FILE] = fflate.strToU8(JSON.stringify(manifest, null, 2));
   files[CaseBackup.CASE_FILE] = fflate.strToU8(JSON.stringify(caseData));
   const zip = fflate.zipSync(files, { level: 6 });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-  a.download = CaseBackup.fileName(caseData);
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-  const kept = originals.length - failed;
-  notify(failed
-    ? `Backup downloaded with ${kept} of ${originals.length} original files; ${failed} couldn't be fetched and are listed as missing in manifest.json.`
-    : `Backup downloaded: the case and ${kept} original file${kept === 1 ? "" : "s"}.`, failed ? "error" : "success");
-  return { originals: originals.length, included: kept, failed };
+  return { zip, name: CaseBackup.fileName(caseData), originals: originals.length, included: originals.length - failed, failed };
 };
 
 // Restore a .opencase.zip: upload its originals to this server, re-link the pages to them, and load the case

@@ -142,6 +142,22 @@ Cases save in your browser as you work and to the server with **Save to cloud**.
 ## What's next
 
 The Overview tab's **Next steps** panel reads the case and says what to do now and why, most pressing first: deadlines and requests for admission, discovery to answer or chase, new docket entries, letters due for a follow-up, deficient answers to your discovery, and elements of your claims that nothing proves yet. Each step has the button that does it. **Show all** lists every step, and in the chat **What's next?** asks the agent for the same list.
+## Backups to a folder
+
+**File → Backups to a folder** keeps a copy of the open matter in a folder on this computer without you pressing
+anything. Pick the folder, **Every day** or **Every week**, and how many to keep (7 unless you say otherwise).
+
+- While SuperSuit is open, it writes a full backup (the case and every original file, the same file as **Download
+  full backup**) when one is due, and removes that matter's oldest beyond the number kept. Other files in the
+  folder, and other matters' backups, are left alone.
+- Nothing is sent anywhere. For the copy to survive this computer, pick a folder on another drive, or one your own
+  backup or sync program already copies.
+- A backup is made only while SuperSuit is open with that matter. The menu line says when the last one was, and
+  says so plainly when it has been more than twice as long as it should be.
+- To use one: **File → Open a backup** (or **Open a backup** on the start screen), on any copy of SuperSuit.
+
+It is set up on the computer SuperSuit runs on, or by an administrator.
+
 ## Version and updating
 
 The small tag at the top (`v1.2.0 · 54c9e71`) is the version and commit that is running. Press it for the details.

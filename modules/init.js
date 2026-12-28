@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
 document.addEventListener("DOMContentLoaded", () => watchUnlabeledFields());
 document.addEventListener("DOMContentLoaded", () => initFieldSourcePins());
 document.addEventListener("DOMContentLoaded", () => initInboxFolder());
+document.addEventListener("DOMContentLoaded", () => initBackupFolder());
 document.addEventListener("DOMContentLoaded", () => initVersionTag());
 initProblems();
 document.addEventListener("DOMContentLoaded", () => loadNetworkState());
