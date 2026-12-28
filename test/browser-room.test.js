@@ -89,3 +89,32 @@ test("a warning ahead of time only when room is nearly gone", () => {
   assert.equal(B.lowWarning(B.state({ usage: 1960 * MB, quota: 2000 * MB })),
     "This browser is nearly out of room for the case (about 40 MB left of 2 GB). Download a full backup or save to the cloud, so nothing is lost if it fills up.");
 });
+
+test("the places a matter is kept are added up, and one place alone is said plainly (#1498)", () => {
+  const only = B.copies({ hasContent: true, cloud: { can: true }, folder: { can: true, on: false } });
+  assert.strictEqual(only.only, true);
+  assert.strictEqual(only.count, 1);
+  assert.match(only.summary, /only in this browser/);
+  assert.deepStrictEqual(only.places.map(p => [p.id, p.state, p.fix]), [["browser", "ok", undefined], ["cloud", "off", "cloud"], ["folder", "off", "folder-setup"]]);
+
+  const three = B.copies({ hasContent: true, cloud: { can: true, inSync: true, at: "Mar 3" }, folder: { can: true, on: true, last: 5, lastSaid: "Last backup of this matter: 2 hours ago." } });
+  assert.strictEqual(three.summary, "This matter is kept in 3 places.");
+  assert.strictEqual(three.only, false);
+  assert.strictEqual(three.places[2].line, "Last backup of this matter: 2 hours ago.");
+
+  const behind = B.copies({ hasContent: true, cloud: { can: true, inSync: false, at: "Mar 3" }, folder: { can: true, on: true, last: 5, overdue: true } });
+  assert.strictEqual(behind.summary, "This matter is kept in 3 places; 2 of them are behind.");
+  assert.deepStrictEqual(behind.places.map(p => p.state), ["ok", "behind", "behind"]);
+
+  // a place that isn't offered here (no sign-in, a folder only the computer's owner sets) isn't listed
+  assert.deepStrictEqual(B.copies({ hasContent: true }).places.map(p => p.id), ["browser"]);
+  // the folder is on but its drive is away, or it has nothing yet: not a copy
+  assert.strictEqual(B.copies({ hasContent: true, folder: { can: true, on: true, missing: true, last: 5 } }).only, true);
+  assert.strictEqual(B.copies({ hasContent: true, folder: { can: true, on: true } }).places[1].fix, "folder-now");
+  // the browser stopped saving
+  const failed = B.copies({ hasContent: true, browser: { failed: true }, cloud: { can: true, at: "Mar 3" } });
+  assert.strictEqual(failed.places[0].state, "bad");
+  assert.match(failed.summary, /stopped saving. There is an earlier copy elsewhere/);
+  assert.match(B.copies({ hasContent: true, browser: { failed: true } }).summary, /no other copy/);
+  assert.match(B.copies({}).summary, /nothing in this matter/);
+});

@@ -32,8 +32,19 @@ test("a save that fails for lack of room is explained, with a backup one press a
   await expect(dlg).toContainText("This case is saved in this browser as you work.");
   await expect(dlg).toContainText("about 1.7 GB is left");
   await expect(dlg.locator(".br-kept")).toContainText("hasn't agreed to keep this");
-  await expect(dlg).toContainText("There is no cloud copy on this server yet.");
-  await expect(dlg.locator("[data-br-way]")).toHaveText(["Download full backup", "Save to cloud", "Clear earlier versions"]);
+  // The places it is kept, added up (#1498): only this browser so far, and said plainly
+  await expect(dlg.locator(".br-sum.is-only")).toContainText("This matter is only in this browser.");
+  await expect(dlg.locator(".br-sum")).toHaveAttribute("data-br-count", "1");
+  await expect(dlg.locator('[data-br-place="browser"].is-ok')).toContainText("Saved as you work.");
+  await expect(dlg.locator('[data-br-place="cloud"].is-off')).toContainText("None yet.");
+  await expect(dlg.locator('[data-br-place="folder"].is-off')).toContainText("Off.");
+  await expect(dlg.locator(".br-ways [data-br-way]")).toHaveText(["Download full backup", "Save to cloud", "Clear earlier versions"]);
+  if (process.env.SHOT_PLACES) await dlg.screenshot({ path: process.env.SHOT_PLACES });
+  // a second place: the count changes and the warning goes
+  await dlg.locator('[data-br-place="cloud"]').getByRole("button", { name: "Save it now" }).click();
+  await expect(dlg.locator(".br-sum")).toHaveText("This matter is kept in 2 places.");
+  await expect(dlg.locator(".br-sum.is-only")).toHaveCount(0);
+  await expect(dlg.locator('[data-br-place="cloud"].is-ok')).toContainText("Matches what is on the screen");
   await dlg.getByRole("button", { name: "Close" }).click();
 
   // The browser fills up: every write is refused
@@ -62,7 +73,7 @@ test("a save that fails for lack of room is explained, with a backup one press a
   await expect(dlg).toContainText("would be lost if this tab closes or reloads");
   await expect(dlg).toContainText("so almost none is left");
   await expect(dlg.locator(".br-meter.is-low")).toBeVisible();
-  await expect(dlg.locator("[data-br-way]")).toHaveText(["Download full backup", "Save to cloud", "Clear earlier versions", "Try saving again"]);
+  await expect(dlg.locator(".br-ways [data-br-way]")).toHaveText(["Download full backup", "Save to cloud", "Clear earlier versions", "Try saving again"]);
   await expect(dlg.locator(".br-kept")).toHaveCount(0);
   if (process.env.SHOT) await dlg.screenshot({ path: process.env.SHOT });
 
@@ -77,7 +88,7 @@ test("a save that fails for lack of room is explained, with a backup one press a
   expect(facts).toBe(5);
   // So does the cloud copy
   await dlg.getByRole("button", { name: "Save to cloud" }).click();
-  await expect(dlg.locator(".br-cloud")).toContainText("The cloud copy on this server matches");
+  await expect(dlg.locator('[data-br-place="cloud"].is-ok')).toContainText("Matches what is on the screen");
 
   // Clearing the earlier versions frees room: the case is saved straight away, and Undo has nothing left
   const kept = await page.evaluate(async () => [caseHistory.entries.length, (await idbKeyval.keys()).filter(k => String(k).includes("opencase-history:")).length]);
