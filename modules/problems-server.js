@@ -34,7 +34,7 @@ function create(opts = {}) {
     app.post('/api/problems', d.requireAuth, d.json, (req, res) => res.json({ kept: report(req.user.id, (req.body || {}).problems || []) }));
     app.delete('/api/problems', d.requireAuth, (req, res) => { clear(req.user.id); res.json({ problems: [] }); });
     // A linked AI app reads them (supersuit_problems); it can't clear them
-    app.get('/api/bridge/problems', d.bridgeAuth, (req, res) => res.json({ problems: list(req.user.id) }));
+    app.get('/api/bridge/problems', d.bridgeAuth, (req, res) => res.json({ problems: list(req.bridgeUser) }));   // the link's person, not a signed-in one
   }
 
   return { record, report, list, clear, watch, watchProcess, mount, setCommit: fn => { commit = fn; } };

@@ -38,6 +38,11 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     let list = (await client.ask("tools/list")).result.tools.map(t => t.name);
     expect(list).toEqual(["supersuit_status", "supersuit_version", "supersuit_problems", "update_supersuit"]);   // the version tools need no tab (#1484)
     expect((await client.ask("tools/call", { name: "supersuit_status", arguments: {} })).result.content[0].text).toMatch(/no tab is connected/);
+    // the tools about SuperSuit itself answer over the real plugin, with no tab: the link has no signed-in person
+    const problems = await client.ask("tools/call", { name: "supersuit_problems", arguments: {} });
+    expect(problems.result.isError).toBeFalsy();
+    expect(problems.result.content[0].text).not.toMatch(/answered 5\d\d/);
+    expect((await client.ask("tools/call", { name: "supersuit_version", arguments: {} })).result.content[0].text).toMatch(/^SuperSuit v\d/);
 
     // The person turns the link on in the Claude Code dialog (Settings menu); the app bar then shows it's on
     await page.locator("#settingsMenu > summary").click();

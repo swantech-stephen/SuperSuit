@@ -23,12 +23,15 @@
     const q = words(query);
     if (!q.length) return [];
     const whole = q.join(" ");
-    return (commands || []).filter(allowed).map(c => {
+    const scored = (commands || []).filter(allowed).map(c => {
       const label = words(plain(c.label)).join(" "), all = `${label} ${words(c.group).join(" ")} ${words(c.detail).join(" ")}`;
       if (!q.every(w => all.includes(w))) return null;
-      const score = (label === whole ? 100 : 0) + (label.startsWith(whole) ? 20 : 0) + (label.includes(whole) ? 10 : 0) + q.filter(w => label.split(" ").includes(w)).length * 3 + q.filter(w => label.includes(w)).length - label.length / 200;
-      return { c, score };
-    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, limit).map(x => x.c);
+      const score = (label === whole ? 100 : 0) + (label.startsWith(whole) ? 20 : 0) + (label.includes(whole) ? 10 : 0) + q.filter(w => label.split(" ").includes(w)).length * 30 + q.filter(w => label.includes(w)).length - label.length / 200;
+      return { c, score, named: q.every(w => label.split(" ").some(x => x === w || x.startsWith(w))) };
+    }).filter(Boolean);
+    // Windows named with the words come alone when there are any; one found only by its description is a fallback
+    const named = scored.filter(x => x.named);
+    return (named.length ? named : scored).sort((a, b) => b.score - a.score).slice(0, limit).map(x => x.c);
   }
   /** One command for the words, or the few it could be: { command } | { choices: [labels] } | { error } */
   function pick(commands, query) {
@@ -42,6 +45,9 @@
     if (exact.length === 1 || found.length === 1) return { command: exact[0] || found[0] };
     return { choices: found.map(view) };
   }
+  /** A next step's button only opens something (a window, a tab): an assistant may press it. One that drafts or
+   *  adds is the person's, or a tool that changes the case. action: { label, fn, arg } */
+  const opens = action => !!(action && /^(open[A-Z]\w*|setWorkspaceTab)$/.test(str(action.fn)));
   const off = c => / pack \(off\)$/i.test(str(c.group));
   const view = c => ({ window: plain(c.label), under: str(c.group), ...(off(c) ? { packOff: true } : {}) });
   /** What can be opened, by menu heading, for the tool's list: { groups: { heading: [labels] }, count } */
@@ -49,8 +55,8 @@
     const list = str(query) ? find(commands, query, 20) : (commands || []).filter(allowed);
     const groups = {};
     list.forEach(c => (groups[str(c.group) || "Tools"] = groups[str(c.group) || "Tools"] || []).push(plain(c.label)));
-    return { count: list.length, groups };
+    return { count: list.length, ...(str(query) && list.length ? { best: list.slice(0, 5).map(c => plain(c.label)) } : {}), groups };
   }
 
-  return { allowed, find, pick, listing, plain, view, off };
+  return { allowed, find, pick, listing, plain, view, off, opens };
 });

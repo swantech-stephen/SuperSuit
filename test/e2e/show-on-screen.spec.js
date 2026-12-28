@@ -63,6 +63,13 @@ test("show_on_screen opens a page, a window and a tab, in Ask mode too; demos an
   expect(await look()).toMatchObject({ draft: "Letter to the landlord" });
   await page.evaluate(() => { closeDraftEditor(); caseData.drafts = []; saveCaseState(); });
 
+  // a next step whose button only opens something is pressed for the person; one that drafts is not
+  const steps = await page.evaluate(() => ProSeGuide.nextSteps(caseData, { limit: 0 }).map(s => ({ title: s.title, action: s.action || null, opens: ShowScreen.opens(s.action) })));
+  const opener = steps.findIndex(s => s.opens);
+  if (opener >= 0) expect((await call({ step: opener + 1 })).result.showing).toBe(steps[opener].action.label);
+  await page.evaluate(() => document.querySelectorAll("dialog.app-dialog[open]").forEach(d => d.close()));
+  expect((await call({ step: 99 })).result.error).toMatch(/isn't one of them/);
+
   // nothing in the matter changed
   expect(await page.evaluate(() => JSON.stringify(caseData))).toBe(before);
 });
