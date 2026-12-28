@@ -41,3 +41,15 @@ test("the list is by menu heading, and leaves out what can't be opened", () => {
   assert.deepStrictEqual(S.listing(cmds, "dates").groups, { "Dates and deadlines": ["Deadlines", "Ask for more time"] });
   assert.strictEqual(S.listing(cmds, "zzz").count, 0);
 });
+
+test("a window named with the words comes before one that only mentions them", () => {
+  const list = [
+    { label: "Security deposit", group: "Housing", detail: "Get a deposit back" },
+    { label: "Roommate dispute", group: "Housing", detail: "Rent, bills and the deposit" },
+    { label: "Depositions", group: "Organize" }, { label: "Deadlines", group: "Dates", detail: "deposit due dates" }];
+  assert.deepStrictEqual(S.find(list, "deposit").map(c => c.label), ["Security deposit", "Depositions"]);
+  assert.deepStrictEqual(S.listing(list, "deposit").best, ["Security deposit", "Depositions"]);
+  assert.strictEqual(S.pick(list, "deposit").choices.length, 2);
+  assert.deepStrictEqual(S.find(list, "bills").map(c => c.label), ["Roommate dispute"]);   // only in a description: still found
+  assert.strictEqual(S.listing(list).best, undefined);
+});

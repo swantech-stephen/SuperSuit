@@ -66,7 +66,7 @@
       const at = document.activeElement;
       const box = at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && at.type !== "password" ? testifyFieldLabel(at) : "";
       return { result: {
-        matter: (caseData.caseInfo && caseData.caseInfo.caseTitle) || "",
+        matter: text((document.getElementById("matterTitle") || {}).firstChild) || (caseData.caseInfo && caseData.caseInfo.caseTitle) || "",
         tab: tab ? tab.label : "",
         ...(windows.length ? { windows } : {}),
         ...(page ? { page, ...(text(viewer.querySelector(".pv-source")) ? { file: text(viewer.querySelector(".pv-source")) } : {}) } : {}),
