@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **Show it on the screen** (#1496): the assistant, or Claude connected through the plugin, can open the page it is citing, a window by name (as Ctrl+K does) or a tab, so you look at it instead of hunting for it. It changes nothing, and can't open what replaces or sends the matter (demos, another case, import, export, undo).
 
 - **Backups to a folder, by themselves.** File → **Backups to a folder**: pick a folder on this computer, every day or every week, and how many to keep. While SuperSuit is open it writes the same full backup as the File menu's button (the case and its original files) when one is due, and removes that matter's oldest beyond the number kept. Nothing is sent anywhere. The menu line says when the last one was; any copy of SuperSuit opens one with **Open a backup**. The assistant and a linked AI app can ask, and make one now (`case_backups`).
 - **After an update, what changed.** When the page opens on newer code than last time, one line at the bottom says "Updated to v1.2.0 · abc1234" with **What changed**: the entries from this list that are new since you last had it open. The version tag's window has the same button any time. An ordinary reload says nothing.
