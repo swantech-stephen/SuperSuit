@@ -74,6 +74,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **Your Testify notes are your statements.** My statements lists every Testify note next to what you told the chat and the interview, the agent reads them before it asks you anything, and a statement typed there is saved as a Testify note.
 
 ### Fixed
+- `show_on_screen` said it had opened a page the document doesn't have, and a second page while one was open did nothing. It now refuses a page past the end, swaps the open page for the one asked for, and answers with the page that is showing. "timeline" is taken as the Chronology tab.
 - In Spanish, Next steps and the situations list stayed half in English ("Responder their 1 interrogatory"): a sentence with a marked legal term in it was never matched. Those sentences are now translated whole, and the five "Where you are" lines have Spanish.
 - Next steps said "Answer their 1 interrogatory by Nov 13" weeks after Nov 13. A response date that has gone by now reads "due Nov 13, 2026, now passed", and the step points at Ask for more time.
 - The assistant could pin a page to an amount no window has, where nobody would see it. `pin_source` now pins only a box or a list row that is on the screen, says which those are, and takes a row by the name a person would say ("Bag item: Suit").

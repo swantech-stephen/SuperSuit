@@ -8,13 +8,15 @@ test("show_on_screen opens a page, a window and a tab, in Ask mode too; demos an
   await page.evaluate(async () => {
     startEmptyCase(); normalizeCaseData(); renderAll();
     await handleFiles([new File(["Lease\nRent is $900 a month."], "lease.txt", { type: "text/plain" })], "exhibits");
+    await handleFiles([new File(["Receipt\nPaid $40."], "receipt.txt", { type: "text/plain" })], "exhibits");
     saveCaseState();
   });
   const call = args => page.evaluate(async args => {
     const run = ChatAgent.createRun("ask", { ...agentLimits() });
     return AgentTools.call("show_on_screen", args, { run, caseData, subagent: null, inPool: false, claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) });
   }, args);
-  const before = await page.evaluate(() => JSON.stringify(caseData));
+  // the fingerprint of the case is worked out a moment after a file is added, so it is left out of the comparison
+  const before = await page.evaluate(() => JSON.stringify({ ...caseData, caseHash: "" }));
 
   // the list, and a search of it
   const all = (await call({})).result;
@@ -49,6 +51,12 @@ test("show_on_screen opens a page, a window and a tab, in Ask mode too; demos an
   // and the other way: what the person has open
   const look = () => page.evaluate(async () => (await AgentTools.call("look_at_screen", {}, { run: ChatAgent.createRun("ask", { ...agentLimits() }), caseData, subagent: null, inPool: false, claimEdit: () => "no", fail: error => ({ result: { error } }) })).result);
   expect(await look()).toMatchObject({ tab: "Chronology", page: "Exhibit 1, Pg 1", file: "lease.txt" });
+  // a page the document doesn't have is refused, and a second page takes the open viewer's place
+  expect((await call({ page: "Exhibit 1, Pg 7" })).result.error).toMatch(/has 1 page; "Exhibit 1, Pg 7" isn't one of them/);
+  expect((await call({ page: "exhibit 2 page 1" })).result).toEqual({ showing: "Exhibit 2, Pg 1" });
+  await expect(page.locator("dialog.page-viewer")).toHaveCount(1);
+  expect(await look()).toMatchObject({ page: "Exhibit 2, Pg 1", file: "receipt.txt" });
+  expect((await call({ tab: "timeline" })).result.showing).toBe("Chronology tab");
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog.page-viewer")).toHaveCount(0);
   await call({ window: "Damages" });
@@ -71,5 +79,5 @@ test("show_on_screen opens a page, a window and a tab, in Ask mode too; demos an
   expect((await call({ step: 99 })).result.error).toMatch(/isn't one of them/);
 
   // nothing in the matter changed
-  expect(await page.evaluate(() => JSON.stringify(caseData))).toBe(before);
+  expect(await page.evaluate(() => JSON.stringify({ ...caseData, caseHash: "" }))).toBe(before);
 });
