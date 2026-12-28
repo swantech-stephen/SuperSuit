@@ -22,6 +22,11 @@ test("the workspace fits a phone screen", async ({ page }) => {
 
   // The last menu (Demos) opens inside the screen
   await page.evaluate(() => window.scrollTo(0, 0));
+  // The less-used buttons (Undo, save, share, File, Demos) are under More on a phone (#1518)
+  await expect(page.locator("#undoBtn")).toBeHidden();
+  await page.locator("#toolbarMoreBtn").click();
+  await expect(page.locator("#toolbarMoreBtn")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#undoBtn")).toBeVisible();
   await page.locator(".header-actions details.menu > summary").last().click();
   const menu = await page.locator("details.menu[open] > .menu-list").boundingBox();
   expect(menu.x).toBeGreaterThanOrEqual(0);
@@ -62,4 +67,27 @@ test("inside a window, links and plain controls are big enough to tap", async ({
     expect(small, open).toEqual([]);
     await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
   }
+});
+
+// #1518: the phone is the quickest way in, so the matter shows on the first screen, not only bars and buttons
+test("on a phone the matter's own content shows without scrolling, and every toolbar button is one press away", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  await page.evaluate(async () => { await loadSampleMatter("farm"); });
+  const home = page.locator("#recordsHomeSection");
+  await expect(home).toBeVisible();
+  expect((await home.boundingBox()).y, "Your records starts on the first screen").toBeLessThan(700);
+  expect((await page.locator("#workspace .header-actions").boundingBox()).height, "the toolbar is three rows or fewer").toBeLessThan(150);
+  // Folded: there, but under More
+  for (const id of ["undoBtn", "tourBtn", "caseBoardBtn", "phoneAppsBtn"]) await expect(page.locator(`#${id}`)).toBeHidden();
+  for (const id of ["testifyBtn", "waitingBtn", "toolbarMoreBtn", "toolbarSearchBtn"]) await expect(page.locator(`#${id}`)).toBeVisible();
+  await page.locator("#toolbarMoreBtn").click();
+  for (const id of ["undoBtn", "tourBtn", "caseBoardBtn"]) await expect(page.locator(`#${id}`)).toBeVisible();
+  await expect(page.locator("#toolbarMoreBtn")).toHaveText("Less");
+  expect((await page.locator("#toolbarMoreBtn").boundingBox()).height).toBeGreaterThanOrEqual(32);
+  // A wide screen has no More button and nothing folded
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => toggleToolbarMore(false));
+  await expect(page.locator("#toolbarMoreBtn")).toBeHidden();
+  await expect(page.locator("#undoBtn")).toBeVisible();
 });

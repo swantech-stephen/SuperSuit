@@ -1,0 +1,12 @@
+/* The toolbar's More button (#1518): only on a phone, where it folds the less-used buttons away */
+#workspace .toolbar-more-btn { display: none; }
+@media (max-width: 640px) {
+  #workspace .toolbar-more-btn { display: inline-flex; }
+  #workspace .header-actions:not(.toolbar-more-open) .toolbar-extra { display: none; }
+  /* The search box comes first: it finds every tool, folded or not */
+  #workspace .toolbar-search { order: -1; }
+  /* The status chips in one row that scrolls sideways, instead of wrapping to two or three */
+  .app-bar .app-bar-status { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-basis: 100%; }
+  .app-bar .app-bar-status::-webkit-scrollbar { display: none; }
+  .app-bar .app-bar-status .status-chip { flex: none; }
+}

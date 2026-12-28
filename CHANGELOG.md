@@ -10,6 +10,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **The assistant can fix a document's description and the case details.** *Describe this document* sets the short description (and the longer summary) of an exhibit, a discovery document or the answer; a description you wrote yourself is kept unless you ask for it to be replaced. *Set the case details* fills in the judge, case number, who to serve and your contact details from a filing or from what you tell it.
 
 ### Changed
+- **On a phone, the matter shows on the first screen.** The top bar and toolbar took most of a phone's screen before anything of yours appeared. The toolbar now keeps what is used every day (New document, the menus, Testify, Waiting on you, the search box) and folds the rest (Undo, save, share, File, Demos, the case board, the tour) under **More**; the status chips sit in one row that scrolls sideways. A wider screen is unchanged.
 - **The front page and the README point at the download.** With 1.2.0 published, "Download the app" goes straight to the newest installers.
 
 ### Fixed
