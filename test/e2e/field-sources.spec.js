@@ -58,6 +58,12 @@ test("pin an amount to its page: the chip offers, pins, survives a redraw, unpin
   expect((await call("ask", { field: dateKey, document: "Exhibit 1", page: 1 })).result.error).toBeTruthy();
   expect((await call("agent", { field: dateKey, document: "Exhibit 1", page: 1 })).result).toEqual({ field: dateKey, source: "Exhibit 1, Pg 1" });
   await expect(win.locator(".fs-chip.fs-pinned")).toHaveCount(2);
+  // a name no window has is refused, with the ones that can be pinned (a pin nobody could see is no use)
+  const madeUp = (await call("agent", { field: "Damages: Straw house", document: "Exhibit 1", page: 1 })).result.error;
+  expect(madeUp).toMatch(/No box or row in the open window is called "Damages: Straw house"/);
+  expect(madeUp).toContain(key);
+  expect((await call("ask", {})).result.canPinNow).toContain(key);
+  expect(await page.evaluate(() => Object.keys(caseData.fieldSources).length)).toBe(2);
   // unpin from the chip
   await win.getByLabel("Fare paid").locator("xpath=following-sibling::button[1]").click();
   const again = page.locator("dialog.app-dialog", { hasText: "Where this came from" });
@@ -122,6 +128,15 @@ test("pin a row's amount, draft the window's letter, and the pinned page is list
   const id = await page.evaluate(() => AirlineRefund.read(caseData).bagItems[0].id);
   expect(await page.evaluate(() => Object.keys(caseData.fieldSources))).toEqual([expect.stringMatching(new RegExp(`: Bag item #${id}$`))]);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  // the assistant pins the other row by the name a person would say, and gets the row's value and name with it
+  const pinned = await page.evaluate(async () => {
+    const run = ChatAgent.createRun("agent", { ...agentLimits() });
+    return (await AgentTools.call("pin_source", { field: "bag item: suit", document: "Exhibit 1", page: 1 }, { run, caseData, subagent: null, inPool: false, claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) })).result;
+  });
+  expect(pinned.source).toBe("Exhibit 1, Pg 1");
+  await expect(rows.nth(1).locator(".fs-chip.fs-pinned")).toHaveAttribute("data-words", "Exhibit 1, Pg 1");
+  expect(await page.evaluate(k => caseData.fieldSources[k], pinned.field)).toMatchObject({ name: "Suit", value: "$3.00" });
+  await page.evaluate(k => { FieldSources.remove(caseData, k); drawFieldSourceChips(); document.querySelectorAll(".fs-chip.fs-row.fs-pinned").forEach((c, i) => { if (i) c.remove(); }); drawRowSourceChips(); }, pinned.field);
   // the window redraws; the pin stays on its row
   await win.getByLabel("Checked bag fee paid").fill("35");
   await win.getByLabel("File reference (from the bag report)").focus();
