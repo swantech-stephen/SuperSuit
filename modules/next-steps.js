@@ -41,6 +41,18 @@ window.putOffRecordsOffer = function putOffRecordsOffer(offer) {
   return true;
 };
 
+/** The steps the Next steps panel shows for this matter, for the panel and the assistant's tools alike:
+ *  { records, stage, about, steps }. A records matter (#1379) has its own short list (what is due, what needs a
+ *  look, what is missing); a lawsuit has the guide's. */
+window.currentNextSteps = function currentNextSteps({ limit = 0 } = {}) {
+  if (!MatterType.isCourt(caseData)) {
+    const steps = RecordsOverview.nextSteps(caseData, { farm: MatterType.of(caseData) === "farm" });
+    return { records: true, stage: "Keeping your records", about: "What is due soon, what needs a look, and what is still missing.", steps: limit ? steps.slice(0, limit) : steps };
+  }
+  const stage = ProSeGuide.stage(caseData);
+  return { records: false, stage: stage.label, about: stage.about, steps: ProSeGuide.nextSteps(caseData, { limit, lang: typeof currentLanguage === "function" ? currentLanguage() : "en" }) };
+};
+
 window.renderNextSteps = function renderNextSteps() {
   const section = document.getElementById("nextStepsSection");
   const list = document.getElementById("nextStepsList");
@@ -55,7 +67,7 @@ window.renderNextSteps = function renderNextSteps() {
 
   // A records matter (#1379) has its own short list: what is due, what needs a look, what is missing
   if (!MatterType.isCourt(caseData)) {
-    const recs = RecordsOverview.nextSteps(caseData, { farm: MatterType.of(caseData) === "farm" });
+    const recs = currentNextSteps().steps;
     list.innerHTML = `
       <p class="next-steps-stage"><strong>Keeping your records.</strong> What is due soon, what needs a look, and what is still missing.</p>
       <ol class="next-steps-list">${recs.map(s => `
