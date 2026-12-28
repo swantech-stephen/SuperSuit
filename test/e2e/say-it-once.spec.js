@@ -67,3 +67,31 @@ test("what was typed in one window is offered in another, and one press fills it
   await acct.getByLabel("Employer").dispatchEvent("change");
   expect(await page.evaluate(() => JSON.stringify(caseData.boxMemory))).toBe(before);
 });
+
+test("what is remembered can be seen, forgotten and turned off", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    startEmptyCase(); normalizeCaseData();
+    BoxMemory.remember(caseData, { label: "Employer", value: "Harbor Freight Lines LLC", kind: "text" }, "Unpaid wages and overtime");
+    BoxMemory.remember(caseData, { label: "Claim number", value: "WC-2026-004417", kind: "text" }, "Workers' compensation");
+    saveCaseState(); renderAll(); openSeverance();
+  });
+  const sev = page.locator("dialog.app-dialog", { hasText: "Severance agreement" });
+  await expect(sev.locator(".bx-sug")).toHaveCount(1);
+  await sev.getByRole("button", { name: "What's remembered" }).click();
+  const list = page.locator("dialog.app-dialog", { hasText: "Say it once: what is remembered" });
+  await expect(list.locator(".sio-table tbody tr")).toHaveCount(2);
+  await expect(list.locator(".sio-table tbody")).toContainText("WC-2026-004417");
+  if (process.env.SHOT) await list.screenshot({ path: process.env.SHOT });
+  await list.getByRole("button", { name: "Forget Claim number" }).click();
+  await expect(list.locator(".sio-table tbody tr")).toHaveCount(1);
+  expect(await page.evaluate(() => Object.keys(caseData.boxMemory))).toEqual(["employer"]);
+  // off: the offer waiting in the window behind goes, and nothing new is kept
+  await list.getByLabel("Offer what I typed before").uncheck();
+  await expect(sev.locator(".bx-tray")).toHaveCount(0);
+  expect(await page.evaluate(() => [caseData.sayItOnceOff, BoxMemory.remember(caseData, { label: "Landlord", value: "Harbor Homes LLC", kind: "text" }, "Security deposit")])).toEqual([true, ""]);
+  await list.getByLabel("Offer what I typed before").check();
+  await list.getByRole("button", { name: "Forget all 1" }).click();
+  await expect(list).toContainText("Nothing is remembered yet.");
+  expect(await page.evaluate(() => "boxMemory" in caseData)).toBe(false);
+});

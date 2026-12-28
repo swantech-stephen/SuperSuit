@@ -5,7 +5,7 @@
 //   BoxMemory.worth(box)                      is this a box whose value is worth remembering? { label, kind, type, value, secret }
 //   BoxMemory.remember(caseData, box, window) keeps it (or forgets it, when the box was cleared in the window it came from)
 //   BoxMemory.recall(caseData, boxes, opts)   → [{ box, value, why }] for the window's empty boxes
-//   BoxMemory.forget(caseData, label)
+//   BoxMemory.forget(caseData, label), forgetAll(caseData), setOff(caseData, true): the person's say over it
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.BoxMemory = factory();
@@ -20,7 +20,7 @@
   // Never spread around, whatever the window
   const PRIVATE = /pass(word|code|phrase)|\bpin\b|social security|\bssn\b|\bitin\b|card (number|no)|\bcvv\b|\bcvc\b|security code|routing|date of birth|\bdob\b|birth ?date|\bsecret\b|\btoken\b|api.?key/i;
   // Windows about the program, not the matter: what is typed there isn't the matter's
-  const NOT_THE_MATTER = /\b(settings?|connectors?|account|sign.?in|log.?in|password|two.factor|claude|backup|plugins?|update|language)\b/i;
+  const NOT_THE_MATTER = /\b(settings?|connectors?|account|sign.?in|log.?in|password|two.factor|claude|backup|plugins?|update|language|say it once|packs)\b/i;
 
   /** The label as its key: "Landlord's name:", "Landlord (who you pay)" and "Landlord or manager" are all "landlord";
    *  "Your name" stays "your name" */
@@ -48,11 +48,15 @@
   }
 
   const counts = title => !!str(title).trim() && !NOT_THE_MATTER.test(str(title));
+  /** Off for this matter: nothing new is remembered and nothing is offered (what was remembered stays until forgotten) */
+  const isOff = caseData => !!(caseData && caseData.sayItOnceOff);
+  function setOff(caseData, off) { if (off) caseData.sayItOnceOff = true; else delete caseData.sayItOnceOff; return isOff(caseData); }
+  function forgetAll(caseData) { const n = Object.keys(store(caseData, false)).length; delete caseData.boxMemory; return n; }
   const store = (caseData, make) => (caseData.boxMemory && typeof caseData.boxMemory === "object" ? caseData.boxMemory : make ? (caseData.boxMemory = {}) : {});
 
   /** Keeps what was typed. → "kept", "forgotten" (cleared in the window it came from) or "" (nothing changed) */
   function remember(caseData, box, windowTitle, now = Date.now()) {
-    if (!caseData || !worth(box) || !counts(windowTitle)) return "";
+    if (!caseData || isOff(caseData) || !worth(box) || !counts(windowTitle)) return "";
     const k = key(box.label), v = str(box.value).replace(/\s+/g, " ").trim(), win = str(windowTitle).replace(/\s+/g, " ").trim().slice(0, 80);
     const mem = store(caseData, true);
     if (!v) {
@@ -74,7 +78,7 @@
   function recall(caseData, boxes, { window: windowTitle = "", names = null, skip = null } = {}) {
     const mem = store(caseData, false), out = [], seen = new Set();
     const win = str(windowTitle).replace(/\s+/g, " ").trim().slice(0, 80);
-    if (!counts(win)) return out;
+    if (!counts(win) || isOff(caseData)) return out;
     (boxes || []).forEach((b, i) => {
       if (!worth(b) || str(b.value).trim()) return;
       const k = key(b.label), m = mem[k];
@@ -96,5 +100,5 @@
 
   const list = caseData => Object.entries(store(caseData, false)).map(([k, m]) => ({ key: k, ...m })).sort((a, b) => str(b.at).localeCompare(str(a.at)));
 
-  return { key, worth, counts, remember, recall, forget, list, MAX };
+  return { key, worth, counts, remember, recall, forget, forgetAll, isOff, setOff, list, MAX };
 });

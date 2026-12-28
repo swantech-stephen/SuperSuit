@@ -541,6 +541,8 @@ name) is remembered with the matter. When another window asks for the same thing
 **Dismiss all** if it isn't right for this window. Nothing is filled in by itself, and no AI is involved. Dates,
 amounts, lists, long text, passwords, card and Social Security numbers and anything typed in a settings window are
 never remembered, nor are labels that mean something different in every window (Name, To, Notes, Address).
+**What's remembered** (in the suggestions, or Ctrl+K → "Say it once") lists every value kept, with **Forget** beside
+each, **Forget all**, and a switch that turns the offers off for the matter.
 
 ![The employer typed in one window, offered in the next](screenshots/say-it-once.png)
 

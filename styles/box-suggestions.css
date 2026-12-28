@@ -35,3 +35,10 @@ dialog.app-dialog .bx-tray .bx-sug-no, dialog.app-dialog .bx-tray .bx-clear { bo
 dialog.app-dialog .bx-target { outline: 2px solid var(--accent, var(--border-strong)); outline-offset: 2px; }
 @media (max-width: 520px) { dialog.app-dialog .bx-sug { grid-template-columns: minmax(0, 1fr); } }
 dialog.app-dialog .bx-sug-why { color: var(--text-muted, var(--text)); font-size: 0.85em; }
+dialog.app-dialog .bx-tray .bx-remembered { margin-left: auto; border-color: transparent; color: var(--text-muted, var(--text)); text-decoration: underline; }
+/* Say it once: the window that lists what is remembered (#1513) */
+.sio .sio-switch { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 8px 0; }
+.sio .sio-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.92rem; }
+.sio .sio-table th, .sio .sio-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; overflow-wrap: break-word; }
+.sio .sio-table th { color: var(--text-muted, var(--text)); font-weight: 600; }
+.sio .btn { min-height: 32px; }
