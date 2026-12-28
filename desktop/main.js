@@ -2,7 +2,7 @@
 // own window, and runs a local AI model with the bundled llama.cpp server on the port SuperSuit already uses for LM
 // Studio (1234). Case data lives in the user's app-data folder. If LM Studio (or anything else) already answers on
 // that port, it's used and the bundled runner isn't started.
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell } = require("electron");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 const fs = require("fs");
@@ -11,7 +11,11 @@ const net = require("net");
 const path = require("path");
 const Runner = require("./runner");
 const Updates = require("./updates");
+const PageLibs = require("./page-libs");
 
+// A copy built under the earlier name kept its data in the "OpenCase" folder: keep using it, so nothing is left behind
+const OLD_DATA = path.join(app.getPath("appData"), "OpenCase");
+if (!fs.existsSync(path.join(app.getPath("userData"), "desktop.json")) && fs.existsSync(path.join(OLD_DATA, "desktop.json"))) app.setPath("userData", OLD_DATA);
 const DATA = app.getPath("userData");
 const SETTINGS = path.join(DATA, "desktop.json");
 const MODELS_DIR = path.join(DATA, "models");
@@ -56,6 +60,7 @@ async function startServer() {
   if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
   process.env.JWT_SECRET = fs.readFileSync(secretFile, "utf8").trim();
   process.env.HOST = "127.0.0.1";
+  process.env.SUPERSUIT_DESKTOP = "1";   // the server opens on the sign-in page, not the landing page
   const port = await freePort(13641);
   process.env.PORT = String(port);
   require("./app/server.js");
@@ -198,10 +203,22 @@ function buildMenu() {
   ]));
 }
 
+// The pages ask public CDNs for their PDF, Word, zip and OCR libraries. The installer carries copies (page-libs.js),
+// served by the app's own server: a request for one that is there goes to the copy, so nothing needs the internet.
+function usePageLibs() {
+  const dir = path.join(__dirname, "app", "page-libs");
+  if (!fs.existsSync(dir)) return;
+  session.defaultSession.webRequest.onBeforeRequest({ urls: PageLibs.HOSTS.map(h => `https://${h}/*`) }, (details, done) => {
+    const rel = PageLibs.localPath(details.url);
+    done(rel && appUrl && fs.existsSync(path.join(dir, rel)) ? { redirectURL: `${appUrl}page-libs/${rel}` } : {});
+  });
+}
+
 app.whenReady().then(async () => {
   buildMenu();
   try { await startServer(); }
   catch (err) { dialog.showErrorBox("SuperSuit", err.message); return app.quit(); }
+  usePageLibs();
   const settings = Runner.readSettings(SETTINGS);
   const externalUp = await answers(`http://127.0.0.1:${Runner.RUNNER_PORT}/v1/models`);
   const plan = Runner.plan({ externalUp, settings, serverPath: Runner.findServer(RUNNER_DIR) });

@@ -60,8 +60,15 @@ test("the agent's equipment tool adds and logs", async ({ page }) => {
     const a = await t.run({ action: "add", name: "Hay barn", kind: "building", bought: "2020-05-01" }, ctx);
     await t.run({ action: "log", id: a.result.id, what: "inspection", text: "Roof checked", date: "2026-01-10" }, ctx);
     const bad = await t.run({ action: "log", id: "nope", text: "x" }, ctx);
-    return { list: (await t.run({ action: "list" }, ctx)).result.inventory, bad: bad.result.error };
+    // by name, with the work given as "what": the kind is read from its words
+    const named = await t.run({ action: "log", name: "the hay barn", what: "Roof repair after the storm", date: "2026-02-02" }, ctx);
+    const none = await t.run({ action: "log", text: "x" }, ctx);
+    const log = Equipment.list(caseData)[0].log.map(l => `${l.what}: ${l.text}`);
+    return { list: (await t.run({ action: "list" }, ctx)).result.inventory, bad: bad.result.error, named: named.result.logged, none: none.result.error, log };
   });
-  expect(out.list).toContain("Hay barn: Building or structure, bought 2020-05-01, 1 log entry");
-  expect(out.bad).toContain("Use list");
+  expect(out.list).toContain("Hay barn: Building or structure, bought 2020-05-01, 2 log entries");
+  expect(out.bad).toBe('No equipment called "nope". There is: Hay barn. Use list.');
+  expect(out.named).toBe("repair on 2026-02-02");
+  expect(out.none).toBe("Say which one, by id or name. There is: Hay barn.");
+  expect(out.log).toContain("repair: Roof repair after the storm");
 });

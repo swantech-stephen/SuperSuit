@@ -14,7 +14,7 @@ window.renderDeadlines = function renderDeadlines() {
           <span class="deadline-when">${esc(d.due ? DeadlineRules.pretty(d.due) : "Date unknown")}</span>
           <span class="deadline-title">${esc(d.title)}</span>
           <span class="deadline-left">${esc(d.when)}</span>
-          ${d.rule ? `<span class="deadline-rule muted">${esc(d.rule)}</span>` : ""}
+          ${d.rule ? `<span class="deadline-rule muted">${esc(ClerkDates.readable(d.rule))}</span>` : ""}
         </div>`).join("") + (open.length > 6 ? `<p class="muted">and ${open.length - 6} more.</p>` : "")
       : window.MatterType && !MatterType.isCourt(caseData)
         ? `<p class="muted">${tr("Nothing coming up. Add licenses, permits, leases, insurance and other dates in Dates and renewals.")}</p>`

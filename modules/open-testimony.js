@@ -21,7 +21,7 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
   const focused = document.activeElement && wrap.contains(document.activeElement) && document.activeElement.classList.contains("ts-search");
 
   wrap.innerHTML = `
-    <p class="field-hint">Everything you've told SuperSuit about what happened, in your own words and dated, so you never have to say it twice or lose track of it. The AI reads this before it asks you anything.</p>
+    <p class="field-hint">Everything you've told SuperSuit about what happened, in your own words and dated, so you never have to say it twice or lose track of it: what you told the chat and the interview, and every Testify note. The AI reads this before it asks you anything.</p>
     <div class="ts-bar">
       <input type="search" class="field-input ts-search" placeholder="Find a name, date or event" aria-label="Find in my statements" value="${esc(q)}">
       <button type="button" class="btn ts-copy">Copy all</button>
@@ -45,6 +45,7 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
         <p class="ts-text">${esc(s.text).replace(/\n/g, "<br>")}</p>
         <div class="ts-actions">${s.source === "interview"
           ? `<button type="button" class="btn btn-sm ts-interview">Open the interview</button>`
+          : s.note ? `<button type="button" class="btn btn-sm ts-testify">Open in Testify (${esc(s.note)})</button>`
           : `<button type="button" class="btn btn-sm ts-edit">Edit</button><button type="button" class="btn btn-sm ts-remove">Remove</button>`}</div>
       </li>`).join("") || `<li class="ts-empty">${q ? "Nothing here mentions that." : "Nothing yet. Tell the chat or the case interview what happened, or add a statement above."}</li>`}</ol>
     <h3 class="ts-heading">Case memory <span class="ts-count">${total.notes}</span></h3>
@@ -60,6 +61,28 @@ window.renderTestimonyPanel = function renderTestimonyPanel({ first = false } = 
       </li>`).join("") || `<li class="ts-empty">No notes yet.</li>`}</ul>
     <div class="ts-bar"><input class="field-input ts-note-new" maxlength="${Testimony.MAX_NOTE}" placeholder="A fact to keep in mind, such as who someone is" aria-label="New Case memory note"><button type="button" class="btn ts-note-add">Add note</button></div>`;
   if (focused) { const s = wrap.querySelector(".ts-search"); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+};
+
+/**
+ * Keeps what the person said as a Testify note (#1428): a chat message that tells what happened, a story told to be
+ * split into facts, an answer to one of the AI's questions. One list holds everything they have put down; My
+ * statements shows it with where it was said. Returns the note, or null when it was a request, empty or already kept.
+ */
+window.keepStatement = function keepStatement(text, { source = "chat", ref = "", force = false } = {}) {
+  const t = String(text || "").trim();
+  if (!t || !window.Testimony || !window.Testify) return null;
+  if (!force && source === "chat" && !Testimony.looksLikeTestimony(t)) return null;
+  const norm = x => String(x).replace(/\s+/g, " ").trim().toLowerCase();
+  if (Testimony.all(caseData).some(s => norm(s.text) === norm(t))) return null;
+  const out = Testify.add(caseData, { text: t }, { source: source === "chat" ? "chat" : "computer", ref: ref || Testimony.SOURCES[source] || "" });
+  if (!out.note) return null;
+  out.note.said = Testimony.SOURCES[source] ? source : "typed";
+  // The lists a kept memory note needs exist from here on, so the agent making them later isn't a change to undo
+  if (!Array.isArray(caseData.testimony)) caseData.testimony = [];
+  if (!Array.isArray(caseData.caseMemory)) caseData.caseMemory = [];
+  // The fingerprint takes a moment; the note is already in the list. keepStatementDone settles when it is on.
+  window.keepStatementDone = testifyHash(out.note).then(h => { out.note.sha256 = h || ""; saveCaseState(); }).catch(() => {});
+  return out.note;
 };
 
 function testimonyChanged() {
@@ -89,7 +112,12 @@ window.openTestimony = async function openTestimony() {
     if (has("ts-add")) {
       const text = wrap.querySelector(".ts-new-text").value;
       if (!text.trim()) return notify("Write what happened first.", "error");
-      if (!Testimony.record(caseData, text, { source: "typed", force: true })) return notify("That statement is already on the sheet.", "info");
+      // What you type here is a Testify note (#1428): one place for everything you write down
+      const norm = t => String(t).replace(/\s+/g, " ").trim().toLowerCase();
+      if (Testimony.all(caseData).some(s => norm(s.text) === norm(text))) return notify("That statement is already on the sheet.", "info");
+      const out = await addTestifyNote({ text }, { ref: "My statements" });
+      if (out.error) return notify(out.error, "error");
+      notify(`Saved as Testify note ${out.note.id}.`, "success");
       return testimonyChanged();
     }
     if (has("ts-copy") || has("ts-download")) {
@@ -118,6 +146,7 @@ window.openTestimony = async function openTestimony() {
       Testimony.remove(caseData, id);
       return testimonyChanged();
     }
+    if (has("ts-testify")) { wrap.closest("dialog")?.close(); return openTestify(); }
     if (has("ts-interview")) { wrap.closest("dialog")?.close(); return openCaseInterview(); }
     if (has("ts-note-add")) {
       const input = wrap.querySelector(".ts-note-new");

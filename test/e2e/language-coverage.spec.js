@@ -3,7 +3,7 @@
 const { test, expect, openApp } = require("./helpers");
 
 // Names that are the same in both languages, or that name a case or a source in its own words
-const KEEP = [/^(English|Español)$/, /^#[0-9a-f-]+$/, /^Count [IVXLC]+ – /, /^[A-Z]+-\d{6} – /, / de \d{4}$/, / v\. /, /^(Georgia|Florida|Alabama|Tennessee|California|Texas|Virginia)$/, /\b(Act|Rules?|Code)\b.*\(/];
+const KEEP = [/^(English|Español)$/, /^v\d+\.\d+\.\d+( · [0-9a-f]+)?$/, /^#[0-9a-f-]+$/, /^Count [IVXLC]+ – /, /^[A-Z]+-\d{6} – /, / de \d{4}$/, / v\. /, /^(Georgia|Florida|Alabama|Tennessee|California|Texas|Virginia)$/, /\b(Act|Rules?|Code)\b.*\(/];
 
 const KEEP_RE = KEEP;
 

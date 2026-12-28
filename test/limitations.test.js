@@ -70,3 +70,13 @@ test("the last day shows on the deadlines list and the calendar, and reminders s
   assert.match(due[0].key, /limitations-c1:90$/);
   assert.equal(AppNotify.due(c, { now: new Date("2026-10-01T09:00:00") }).length, 0);
 });
+
+test("the dates a count's own words give, when the date it arose is missing", () => {
+  const count = { title: "Trespass (Straw House)", description: "On April 6, 2026, Defendant destroyed the house; see also 4/7/2026, Sept. 3rd, 2025 and 2026-04-05. Not dates: Feb 30, 2026, Mayhem 12, 2026." };
+  assert.deepStrictEqual(Limitations.datesIn(count), ["2025-09-03", "2026-04-05", "2026-04-06", "2026-04-07"]);
+  assert.deepStrictEqual(Limitations.datesIn({}), []);
+  const c = { caseInfo: {}, counts: [count] };
+  assert.deepStrictEqual(Limitations.forCount(c, count).mentioned, ["2025-09-03", "2026-04-05", "2026-04-06", "2026-04-07"]);
+  // once the person has said when it arose, nothing is suggested
+  assert.strictEqual(Limitations.forCount(c, { ...count, limitations: { arose: "2026-04-06" } }).mentioned, undefined);
+});

@@ -41,6 +41,18 @@ window.putOffRecordsOffer = function putOffRecordsOffer(offer) {
   return true;
 };
 
+/** The steps the Next steps panel shows for this matter, for the panel and the assistant's tools alike:
+ *  { records, stage, about, steps }. A records matter (#1379) has its own short list (what is due, what needs a
+ *  look, what is missing); a lawsuit has the guide's. */
+window.currentNextSteps = function currentNextSteps({ limit = 0 } = {}) {
+  if (!MatterType.isCourt(caseData)) {
+    const steps = RecordsOverview.nextSteps(caseData, { farm: MatterType.of(caseData) === "farm" });
+    return { records: true, stage: "Keeping your records", about: "What is due soon, what needs a look, and what is still missing.", steps: limit ? steps.slice(0, limit) : steps };
+  }
+  const stage = ProSeGuide.stage(caseData);
+  return { records: false, stage: stage.label, about: stage.about, steps: ProSeGuide.nextSteps(caseData, { limit, lang: typeof currentLanguage === "function" ? currentLanguage() : "en" }) };
+};
+
 window.renderNextSteps = function renderNextSteps() {
   const section = document.getElementById("nextStepsSection");
   const list = document.getElementById("nextStepsList");
@@ -55,7 +67,7 @@ window.renderNextSteps = function renderNextSteps() {
 
   // A records matter (#1379) has its own short list: what is due, what needs a look, what is missing
   if (!MatterType.isCourt(caseData)) {
-    const recs = RecordsOverview.nextSteps(caseData, { farm: MatterType.of(caseData) === "farm" });
+    const recs = currentNextSteps().steps;
     list.innerHTML = `
       <p class="next-steps-stage"><strong>Keeping your records.</strong> What is due soon, what needs a look, and what is still missing.</p>
       <ol class="next-steps-list">${recs.map(s => `
@@ -71,10 +83,10 @@ window.renderNextSteps = function renderNextSteps() {
   const all = ProSeGuide.nextSteps(caseData, { limit: 0, lang: typeof currentLanguage === "function" ? currentLanguage() : "en" });
   const steps = nextStepsShowAll ? all : all.slice(0, 6);
   list.innerHTML = `
-    <p class="next-steps-stage"><strong>Where you are: ${esc(stage.label)}.</strong> ${ProSeGuide.annotate(stage.about)}</p>
+    <p class="next-steps-stage"><strong>Where you are: ${esc(stage.label)}.</strong> <span data-lang-whole>${ProSeGuide.annotate(stage.about)}</span></p>
     ${steps.length ? `<ol class="next-steps-list">${steps.map(s => `
       <li class="next-step${s.urgent ? " is-urgent" : ""}" data-step="${esc(s.id)}">
-        <div class="next-step-text"><strong>${ProSeGuide.annotate(s.title)}</strong><span>${ProSeGuide.annotate(s.detail)}</span></div>
+        <div class="next-step-text"><strong data-lang-whole>${ProSeGuide.annotate(s.title)}</strong><span data-lang-whole>${ProSeGuide.annotate(s.detail)}</span></div>
         ${guideActionHtml(s.action)}
       </li>`).join("")}</ol>
     ${all.length > 6 ? `<button type="button" class="btn btn-small btn-ghost next-steps-all" onclick="toggleNextStepsAll()">${nextStepsShowAll ? "Show fewer" : `Show all ${all.length}`}</button>` : ""}` : `<p class="notice-success">Nothing urgent right now. Keep adding facts and evidence as they come in.</p>`}
@@ -96,7 +108,7 @@ window.openProSeChecklist = function openProSeChecklist(id) {
   content.className = "pro-se-checklist";
   content.innerHTML = `
     <ul>${list.items.map((item, i) => `
-      <li><label><input type="checkbox" data-i="${i}"${saved[i] ? " checked" : ""}> <span>${ProSeGuide.annotate(item.text)}</span></label>
+      <li><label><input type="checkbox" data-i="${i}"${saved[i] ? " checked" : ""}> <span data-lang-whole>${ProSeGuide.annotate(item.text)}</span></label>
       ${guideActionHtml(item.action, "btn btn-small btn-ghost")}</li>`).join("")}</ul>
     <p class="next-steps-disclaimer">${esc(ProSeGuide.DISCLAIMER)}</p>`;
   content.addEventListener("change", e => {
@@ -115,7 +127,7 @@ window.openProSeHelp = function openProSeHelp() {
   content.innerHTML = `
     <ul class="pro-se-help">${ProSeGuide.resources(caseData).map(r => `
       <li><strong>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>` : esc(r.title)}</strong>
-      <span>${ProSeGuide.annotate(r.about)}</span></li>`).join("")}</ul>
+      <span data-lang-whole>${ProSeGuide.annotate(r.about)}</span></li>`).join("")}</ul>
     <p class="next-steps-disclaimer">${esc(ProSeGuide.DISCLAIMER)}</p>`;
   return openDialog({ title: "Where to get help", content, actions: [{ label: "Close", value: null }] });
 };
@@ -134,6 +146,7 @@ window.addSectionHelp = function addSectionHelp() {
     btn.setAttribute("aria-label", `What is ${h.textContent.trim()}?`);
     const note = document.createElement("p");
     note.className = "section-help hidden";
+    note.setAttribute("data-lang-whole", "");   // one sentence for the language pass, legal terms and all
     note.innerHTML = ProSeGuide.annotate(text);
     btn.addEventListener("click", e => {
       e.preventDefault(); e.stopPropagation();

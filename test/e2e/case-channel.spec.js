@@ -72,8 +72,10 @@ test("Case channel: a note rolling on the channel goes into the case with one pr
   const [win] = await Promise.all([page.waitForEvent("popup"), dlg.getByRole("button", { name: "Open the channel window" }).click()]);
   await win.setViewportSize({ width: 1280, height: 720 });
   await expect(win.locator(".ch-guide")).toBeVisible();
-  // find the note card
-  for (let i = 0; i < 6 && !(await win.locator(".ch-card", { hasText: "Saw the wolf" }).count()); i++) await win.keyboard.press("ArrowRight");
+  // find the note's card in Notes. Which segment comes first changes with the day, and the same note can also be a
+  // Loose ends card ("A note not in the case yet"), which leaves the program once the note is in the case.
+  const onNote = async () => (await win.locator(".ch-card", { hasText: "Saw the wolf" }).count()) && !(await win.locator(".ch-card", { hasText: "not in the case yet" }).count());
+  for (let i = 0; i < 14 && !(await onNote()); i++) await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card")).toContainText("Saw the wolf at the fence again");
   await win.keyboard.press("a");
   await expect(win.locator(".ch-toast")).toHaveText("Note N1 added to the chronology as Pending.");
@@ -108,7 +110,9 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
   // pause on the guide so the checks have time
   await win.keyboard.press(" ");
   await expect(win.locator(".ch-guide li")).toHaveCount(4);
-  await expect(win.locator(".ch-guide li").last()).toContainText("Loose ends");
+  // the countdown and Coming up open the hour; the day's seed orders the rest
+  await expect(win.locator(".ch-guide li", { hasText: "Loose ends" })).toHaveCount(1);
+  await expect(win.locator(".ch-guide li").nth(1)).toContainText("Coming up");
   await expect(win.locator(".ch-guide li").first()).toContainText("Countdown");
   await expect(win.locator("#chTicker")).toContainText("Next: Hearing on the motion to compel, in 9 days");
   if (process.env.CC_SHOT5) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT5 });
@@ -120,7 +124,8 @@ test("Case channel: the guide, a live countdown to the next court date, the stor
   await expect(win.locator(".ch-count div").first()).toContainText(/^(8|9)days$/);
   await expect(win.locator("#chUp")).toHaveText("Next: Coming up");
   if (process.env.CC_SHOT6) await win.waitForTimeout(700), await win.screenshot({ path: process.env.CC_SHOT6 });
-  for (let i = 0; i < 8 && !(await win.locator(".ch-track").count()); i++) await win.keyboard.press("ArrowRight");
+  // the story may come after Loose ends today: step until a story card is on, with its place on the track
+  for (let i = 0; i < 24 && !(await win.locator(".ch-track li.is-at").count()); i++) await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-track li.is-at")).toHaveCount(1);
   await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-track li.is-past")).toHaveCount(1);
@@ -210,12 +215,13 @@ test("Case channel in Spanish (#1261): the channel's words follow the app's lang
   await expect(win.locator("#chPlay")).toHaveText("Pausa");
   expect(await win.evaluate(() => document.documentElement.lang)).toBe("es");
   if (process.env.CC_SHOTES) await win.waitForTimeout(900), await win.screenshot({ path: process.env.CC_SHOTES });
-  // the journal entry plays as written
-  for (let i = 0; i < 80 && (await win.evaluate(() => channelState().seg)) !== "journal"; i++) await win.keyboard.press("ArrowRight");
-  expect(await win.evaluate(() => channelState().seg)).toBe("journal");
+  // the journal entry became a Testify note when the case was opened, and plays as written
+  expect(await page.evaluate(() => [caseData.journal, caseData.testify.map(n => [n.journal, n.text])])).toEqual([undefined, [["j1", "Fence down again on the north side"]]]);
+  for (let i = 0; i < 80 && (await win.evaluate(() => channelState().seg)) !== "notes"; i++) await win.keyboard.press("ArrowRight");
+  expect(await win.evaluate(() => channelState().seg)).toBe("notes");
   await win.keyboard.press("ArrowRight");
-  await expect(win.locator(".ch-card p").first()).toHaveText("Fence down again on the north side");
-  await expect(win.locator("#chLower")).toContainText("Diario");
+  await expect(win.locator(".ch-card")).toContainText("Fence down again on the north side");
+  await expect(win.locator("#chLower")).toContainText("Notas");
   await page.evaluate(() => localStorage.removeItem("opencase-language"));
 });
 
@@ -353,7 +359,7 @@ test("Case channel: Open in the case brings up a card's record in the workspace 
   await expect(win.locator("#chCase")).toContainText("Wolfe");
   await page.evaluate(() => document.querySelector("dialog[open]")?.close());
   // to the second claim
-  for (let i = 0; i < 20 && !(await win.evaluate(() => channelState().seg === "claims" && channelState().card === 1)); i++) await win.keyboard.press("ArrowRight");
+  for (let i = 0; i < 60 && !(await win.evaluate(() => channelState().seg === "claims" && channelState().card === 1)); i++) await win.keyboard.press("ArrowRight");
   await expect(win.locator(".ch-card h2")).toContainText("Count 2");
   await expect(win.locator("#chOpen")).toHaveText("Open in the case (O)");
   await win.keyboard.press("o");
@@ -361,7 +367,7 @@ test("Case channel: Open in the case brings up a card's record in the workspace 
   expect((await win.evaluate(() => channelState())).paused).toBe(true);
   await expect(page.locator("#countsList .timeline-item.action-highlight")).toContainText("Count II");
   // a fact in the story opens in the chronology
-  for (let i = 0; i < 20 && !(await win.evaluate(() => channelState().seg === "story" && channelState().card >= 0)); i++) await win.keyboard.press("ArrowRight");
+  for (let i = 0; i < 60 && !(await win.evaluate(() => channelState().seg === "story" && channelState().card >= 0)); i++) await win.keyboard.press("ArrowRight");
   await win.locator("#chOpen").click();
   await expect(page.locator("#timelineList .timeline-item.action-highlight")).toBeVisible();
   if (process.env.OPEN_SHOT) await win.screenshot({ path: process.env.OPEN_SHOT });

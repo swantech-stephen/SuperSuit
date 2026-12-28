@@ -30,3 +30,4 @@
 .getting-started .getting-started-kind[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .getting-started .getting-started-kind[aria-pressed="true"] strong::after { content: " ✓"; color: var(--accent); }
 @media (max-width: 640px) { .getting-started .getting-started-kinds { grid-template-columns: 1fr; } }
+.getting-started .getting-started-bring { margin-bottom: 8px; }

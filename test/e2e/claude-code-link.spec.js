@@ -6,7 +6,7 @@ const { test, expect, openApp } = require("./helpers");
 
 // The real MCP script, spoken to over stdio like Claude Code does
 function mcp(env) {
-  const child = spawn(process.execPath, [path.join(__dirname, "..", "..", "claude-code-plugin", "opencase-mcp.js")], { env: { ...process.env, ...env, HOME: "/nonexistent" } });
+  const child = spawn(process.execPath, [path.join(__dirname, "..", "..", "claude-code-plugin", "supersuit-mcp.js")], { env: { ...process.env, ...env, HOME: "/nonexistent" } });
   let buf = "", seq = 0;
   const waiting = new Map();
   child.stdout.on("data", d => {
@@ -30,13 +30,19 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
   });
   const token = await page.evaluate(async () => (await (await fetch("/api/bridge/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json()).token);
   expect(token).toBeTruthy();
+  // the settings under the project's earlier name still work
   const client = mcp({ OPENCASE_URL: test.info().project.use.baseURL, OPENCASE_TOKEN: token });
   try {
-    expect((await client.ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-code", version: "1" } })).result.serverInfo.name).toBe("opencase");
+    expect((await client.ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-code", version: "1" } })).result.serverInfo.name).toBe("supersuit");
     // Link off: only the status tool, and it says how to connect
     let list = (await client.ask("tools/list")).result.tools.map(t => t.name);
-    expect(list).toEqual(["opencase_status"]);
-    expect((await client.ask("tools/call", { name: "opencase_status", arguments: {} })).result.content[0].text).toMatch(/no tab is connected/);
+    expect(list).toEqual(["supersuit_status", "supersuit_version", "supersuit_problems", "update_supersuit"]);   // the version tools need no tab (#1484)
+    expect((await client.ask("tools/call", { name: "supersuit_status", arguments: {} })).result.content[0].text).toMatch(/no tab is connected/);
+    // the tools about SuperSuit itself answer over the real plugin, with no tab: the link has no signed-in person
+    const problems = await client.ask("tools/call", { name: "supersuit_problems", arguments: {} });
+    expect(problems.result.isError).toBeFalsy();
+    expect(problems.result.content[0].text).not.toMatch(/answered 5\d\d/);
+    expect((await client.ask("tools/call", { name: "supersuit_version", arguments: {} })).result.content[0].text).toMatch(/^SuperSuit v\d/);
 
     // The person turns the link on in the Claude Code dialog (Settings menu); the app bar then shows it's on
     await page.locator("#settingsMenu > summary").click();
@@ -50,19 +56,26 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     expect(list).not.toContain("add_timeline_event");
     const overview = await client.ask("tools/call", { name: "get_case_overview", arguments: {} });
     expect(overview.result.content[0].text).toContain("Harbor Storage LLC");
+    // Skills as prompts (#1443): read-only, so a skill that changes the case isn't offered; a pack that is off isn't either
+    let prompts = (await client.ask("prompts/list")).result.prompts;
+    expect(prompts.map(p => p.name)).toContain("whats-next");
+    expect(prompts.map(p => p.name)).not.toContain("packs");
+    expect(prompts.map(p => p.name)).not.toContain("funeral-home");
+    const next = await client.ask("prompts/get", { name: "whats-next", arguments: {} });
+    expect(next.result.messages[0].content.text).toBe(await page.evaluate(() => AgentSkills.list().find(s => s.id === "whats-next").prompt));
     // Documents as resources (#618): the list, one page, and the whole document
     const resources = (await client.ask("resources/list")).result.resources;
     const lease = resources.find(r => r.name === "Exhibit 1");
-    expect(lease.uri).toBe("opencase://document/Exhibit%201");
+    expect(lease.uri).toBe("supersuit://document/Exhibit%201");
     expect(lease.description).toContain("2 pages");
-    const pg2 = (await client.ask("resources/read", { uri: "opencase://document/Exhibit%201/page/2" })).result.contents[0];
+    const pg2 = (await client.ask("resources/read", { uri: "supersuit://document/Exhibit%201/page/2" })).result.contents[0];
     expect(pg2.text).toContain("Exhibit 1, Pg 2");
     expect(pg2.text).toContain("30 days written notice");
     expect(pg2.text).not.toContain("Unit 14");
     const whole = (await client.ask("resources/read", { uri: lease.uri })).result.contents[0].text;
     expect(whole).toContain("Unit 14");
     expect(whole).toContain("30 days written notice");
-    expect((await client.ask("resources/read", { uri: "opencase://document/Exhibit%209" })).error.message).toMatch(/no document called Exhibit 9/);
+    expect((await client.ask("resources/read", { uri: "supersuit://document/Exhibit%209" })).error.message).toMatch(/no document called Exhibit 9/);
     expect((await client.ask("resources/templates/list")).result.resourceTemplates[0].uriTemplate).toContain("{page}");
 
     const refused = await client.ask("tools/call", { name: "add_timeline_event", arguments: { date: "Mar 3, 2026", event: "The unit was emptied." } });
@@ -71,13 +84,38 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
     // Changes allowed: the edit goes through the tab and into History
     await page.locator("#claudeCodeEdits").check();
     await expect.poll(async () => (await client.ask("tools/list")).result.tools.map(t => t.name)).toContain("add_timeline_event");
+    await expect.poll(async () => (await client.ask("prompts/list")).result.prompts.map(p => p.name)).toContain("packs");
+    // a date the calendar doesn't have is refused, for the older tools and the registered ones alike
+    const noSuchDay = await client.ask("tools/call", { name: "add_timeline_event", arguments: { date: "2026-02-30", event: "Nothing happened." } });
+    expect(noSuchDay.result.isError).toBe(true);
+    expect(noSuchDay.result.content[0].text).toContain("February 2026 has 28 days");
+    const noSuchRenewal = await client.ask("tools/call", { name: "renewals", arguments: { add: { title: "Policy", due: "2027-02-30" } } });
+    expect(noSuchRenewal.result.content[0].text).toContain("February 2027 has 28 days");
+    expect(await page.evaluate(() => (caseData.timeline || []).length + (caseData.renewals || []).length)).toBe(0);
+    // A pack that is off keeps its tools out of the list, as in the chat; a call to one says which pack to turn
+    // on, and turning it on brings them
+    const names = async () => (await client.ask("tools/list")).result.tools.map(t => t.name);
+    await page.evaluate(() => setPack("trial", false));
+    await expect.poll(names).not.toContain("jury_notes");
+    expect(await names()).toContain("manage_packs");
+    const packOff = await client.ask("tools/call", { name: "jury_notes", arguments: {} });
+    expect(packOff.result.content[0].text).toContain("jury_notes is in the Trial pack, which is off for this matter. Turn it on first: manage_packs with turn_on");
+    const turned = await client.ask("tools/call", { name: "manage_packs", arguments: { turn_on: "trial" } });
+    expect(turned.result.content[0].text).toContain("Trial");
+    await expect.poll(names).toContain("jury_notes");
     const added = await client.ask("tools/call", { name: "add_timeline_event", arguments: { date: "Mar 3, 2026", event: "The unit was emptied without notice." } });
     expect(added.result.isError).toBeFalsy();
     await expect.poll(() => page.evaluate(() => caseData.timeline.some(e => /emptied without notice/.test(e.event)))).toBe(true);
-    await expect(page.locator("#claudeCodeBox .cc-call", { hasText: "add_timeline_event" })).toHaveClass(/is-done/);
+    await expect(page.locator("#claudeCodeBox .cc-call", { hasText: "Added to the chronology" })).toHaveClass(/is-done/);
     const history = await page.evaluate(() => (caseHistory && caseHistory.entries || []).map(e => e.label).join(" | "));
     expect(history).toMatch(/Claude Code: add timeline event/);
     if (process.env.SHOT) await page.locator(".app-dialog").screenshot({ path: process.env.SHOT });
+
+    // A step that wants SuperSuit's own model, with none connected: Claude Code is told it can do the reading itself
+    const check = JSON.parse((await client.ask("tools/call", { name: "check_filings", arguments: {} })).result.content[0].text);
+    expect(check.note).toContain("No AI model is connected");
+    expect(check.you_can).toContain("You can do that part yourself");
+    expect(JSON.parse((await client.ask("tools/call", { name: "get_case_overview", arguments: {} })).result.content[0].text).you_can).toBeUndefined();
 
     // Off again: Claude Code is told how to reconnect
     await page.locator("#claudeCodeOn").uncheck();
@@ -91,9 +129,9 @@ test("Claude Code reads the open case through the plugin, and changes it only wh
 
 test("a wrong link token is refused", async ({ page }) => {
   await openApp(page);
-  const client = mcp({ OPENCASE_URL: test.info().project.use.baseURL, OPENCASE_TOKEN: "not-a-token" });
+  const client = mcp({ SUPERSUIT_URL: test.info().project.use.baseURL, SUPERSUIT_TOKEN: "not-a-token" });
   try {
-    const r = await client.ask("tools/call", { name: "opencase_status", arguments: {} });
+    const r = await client.ask("tools/call", { name: "supersuit_status", arguments: {} });
     expect(r.result.isError).toBe(true);
     expect(r.result.content[0].text).toMatch(/not valid/);
   } finally { client.close(); }
@@ -106,7 +144,7 @@ test("another host gets a short list and reaches the rest with find_tools and ca
     normalizeCaseData(); saveCaseState(); renderAll();
   });
   const token = await page.evaluate(async () => (await (await fetch("/api/bridge/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json()).token);
-  const client = mcp({ OPENCASE_URL: test.info().project.use.baseURL, OPENCASE_TOKEN: token });
+  const client = mcp({ SUPERSUIT_URL: test.info().project.use.baseURL, SUPERSUIT_TOKEN: token });
   try {
     const hello = await client.ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "another-host", version: "1" } });
     expect(hello.result.instructions).toContain("find_tools");
@@ -115,7 +153,7 @@ test("another host gets a short list and reaches the rest with find_tools and ca
     const list = (await client.ask("tools/list")).result.tools;
     const names = list.map(t => t.name);
     expect(names.length).toBeLessThan(20);
-    expect(names).toEqual(expect.arrayContaining(["opencase_status", "get_case_overview", "read_pages", "find_tools", "call_tool"]));
+    expect(names).toEqual(expect.arrayContaining(["supersuit_status", "get_case_overview", "read_pages", "find_tools", "call_tool"]));
     expect(names).not.toContain("add_timeline_event");
     expect(JSON.stringify(list).length).toBeLessThan(12000);
 
@@ -156,7 +194,7 @@ test("another host gets a short list and reaches the rest with find_tools and ca
     expect(extra.result.content[0].text).toMatch(/page isn't an argument of this tool, so it was left out\. This tool takes: date, event, exhibits\./);
     // The status names the case without the "Sample" chip's text
     await page.evaluate(() => { caseData.isSample = true; renderMatterHeader(); setClaudeCodeEdits(true); });
-    await expect.poll(async () => (await client.ask("tools/call", { name: "opencase_status", arguments: {} })).result.content[0].text).toContain("Open case: Avery Stone v. Harbor Storage LLC. ");
+    await expect.poll(async () => (await client.ask("tools/call", { name: "supersuit_status", arguments: {} })).result.content[0].text).toContain("Open case: Avery Stone v. Harbor Storage LLC. ");
 
     // The tab reloads: the link comes back by itself, and the next call isn't lost to the old tab's poll
     await page.reload();

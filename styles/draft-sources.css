@@ -1,0 +1,26 @@
+/* Where a draft's figures come from (#1477): a strip above the paper in the editor, not printed */
+#pleadingModal .draft-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  margin: 0 auto 12px;
+  padding: 8px 12px;
+  max-width: 8.5in;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+}
+#pleadingModal .draft-sources[hidden] { display: none; }
+#pleadingModal .draft-sources-head { font-weight: 600; margin-right: 4px; }
+#pleadingModal .draft-source {
+  padding: 2px 8px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+#pleadingModal .draft-source:hover, #pleadingModal .draft-source:focus-visible { border-color: var(--text); }
+@media print { #pleadingModal .draft-sources { display: none; } }

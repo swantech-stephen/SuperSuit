@@ -9,25 +9,8 @@ const path = require("path");
 const { test: base, expect } = require("@playwright/test");
 
 const CDN_HOSTS = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//;
-// URL ending -> file under <E2E_LIB_DIR>/node_modules
-const LOCAL_LIBS = {
-  "pdf.min.js": "pdfjs-dist/build/pdf.min.js",
-  "pdf.worker.min.js": "pdfjs-dist/build/pdf.worker.min.js",
-  "mammoth.browser.min.js": "mammoth/mammoth.browser.min.js",
-  "idb-keyval/6.3.0/umd.js": "idb-keyval/dist/umd.js",
-  "fflate@0.8.2/umd/index.js": "fflate/umd/index.js",
-  "exifr@7.1.3/dist/full.umd.js": "exifr/dist/full.umd.js",
-  "pdf-lib@1.17.1/dist/pdf-lib.min.js": "pdf-lib/dist/pdf-lib.min.js",
-  "qrcode-generator@1.4.4/qrcode.js": "qrcode-generator/qrcode.js",
-  "leaflet@1.9.4/dist/leaflet.js": "leaflet/dist/leaflet.js",
-  "leaflet@1.9.4/dist/leaflet.css": "leaflet/dist/leaflet.css",
-};
-// Folders served whole (tesseract.js loads its worker, core and language data from these)
-const LOCAL_DIRS = {
-  "tesseract.js@7.0.0/dist/": "tesseract.js/dist/",
-  "tesseract.js-core@7.0.0/": "tesseract.js-core/",
-  "@tesseract.js-data/eng@1.0.0/4.0.0_best_int/": "@tesseract.js-data/eng/4.0.0_best_int/"
-};
+// URL ending -> file under <E2E_LIB_DIR>/node_modules: the table the desktop installer copies its libraries by
+const { LIBS: LOCAL_LIBS, DIRS: LOCAL_DIRS } = require("../../desktop/page-libs");
 const TYPES = { ".js": "application/javascript", ".wasm": "application/wasm", ".gz": "application/gzip" };
 const PASSWORD = "e2e-password-123";
 // Errors that say nothing about the app: blocked or missing network resources
@@ -93,7 +76,14 @@ const test = base.extend({
   }, { scope: "worker" }],
   errors: async ({}, use) => { await use([]); },
   // Sample cases keep the dates they were written with (the app moves them up to today, which tests can't check against)
-  context: async ({ context }, use) => { await routeExternal(context); await context.addInitScript(() => { window.DEMO_FIXED_DATES = true; }); await use(context); },
+  // E2E_CLOCK="2026-12-31T23:40:00" runs every test with the browser's clock fixed at that local time (timers keep
+  // running), to find tests that only pass at some hours or dates (#1394). A test that sets its own time still does.
+  context: async ({ context }, use) => {
+    await routeExternal(context);
+    await context.addInitScript(() => { window.DEMO_FIXED_DATES = true; });
+    if (process.env.E2E_CLOCK) await context.clock.setFixedTime(new Date(process.env.E2E_CLOCK));
+    await use(context);
+  },
   page: async ({ page, errors, admin }, use, testInfo) => {
     collectErrors(page, errors);
     const email = `e2e-${testInfo.workerIndex}-${Date.now()}@example.test`;

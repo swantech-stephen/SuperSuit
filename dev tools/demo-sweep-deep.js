@@ -5,12 +5,14 @@
 // Run: node "dev tools/demo-sweep-deep.js" /tmp/site /tmp/deep.log [first] [last] [port]
 // Set SWEEP_CASE to a demo case's key (pigs, goldilocks, jack, hansel, piper, farm), SWEEP_MAX to the number of
 // buttons pressed per window (0 for all of them), and SWEEP_FILL=1 to fill each window's empty fields with
-// plausible values first, so the code after a form's checks runs too. It exits 1 on a script error or a failed
+// plausible values first, so the code after a form's checks runs too. SWEEP_WORDS=1 lists the lines of each
+// window that use a lawsuit's words (case, exhibit, the other side), to read against a records matter, and presses
+// nothing (a button in Kind of matter would turn the matter into a lawsuit). It exits 1 on a script error or a failed
 // request (not on a form's message).
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 const root = process.argv[2], from = Number(process.argv[4] || 0), to = Number(process.argv[5] || 1e9), port = Number(process.argv[6] || 13980);
-const demoCase = process.env.SWEEP_CASE || "", maxPress = process.env.SWEEP_MAX === undefined ? 14 : Number(process.env.SWEEP_MAX) || 1e9, fill = process.env.SWEEP_FILL === "1";
+const demoCase = process.env.SWEEP_CASE || "", maxPress = process.env.SWEEP_WORDS === "1" ? -1 : process.env.SWEEP_MAX === undefined ? 14 : Number(process.env.SWEEP_MAX) || 1e9, fill = process.env.SWEEP_FILL === "1", words = process.env.SWEEP_WORDS === "1";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/json" };
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split("?")[0]).replace(/^\/SuperSuit/, "");
@@ -55,6 +57,11 @@ const srv = http.createServer((req, res) => {
         window.__deepTop = top;
         return btns.length;
       });
+      // SWEEP_WORDS=1: list each window's lines that use a lawsuit's words (for a records matter, #1380)
+      if (words) for (const line of await page.evaluate(() => {
+        const top = window.__deepTop; if (!top) return [];
+        return [...new Set((top.innerText || "").split("\n").map(t => t.trim()).filter(t => t && /\b(the|your|this|a) case\b|\bexhibits?\b|\bthe other side\b|\bopposing\b|\bfil(?:e|ed|ing)\b.*\bcourt\b|\bplaintiff|\bdefendant|\blawsuit\b|\bdiscovery\b|\bevidence\b/i.test(t)))].slice(0, 12);
+      })) log.push(`${cur} | words | ${line.slice(0, 200)}`);
       // Fill what is empty: a date for a date, a number for a number, the second choice of a list, words elsewhere
       if (fill) await page.evaluate(() => {
         const top = window.__deepTop, day = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);

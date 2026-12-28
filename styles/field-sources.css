@@ -1,0 +1,28 @@
+/* The page an amount or a date came from (#1472): a quiet chip after the box */
+dialog.app-dialog .fs-chip {
+  margin: 3px 0 0 0;
+  width: fit-content;
+  justify-self: start;
+  align-self: start;
+  padding: 1px 8px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-muted, var(--text));
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+dialog.app-dialog .fs-chip.fs-pinned { border-style: solid; color: var(--text); background: var(--surface); }
+dialog.app-dialog .fs-chip:hover, dialog.app-dialog .fs-chip:focus-visible { border-color: var(--text); }
+.fs-pick { display: grid; gap: 10px; min-width: min(420px, 80vw); }
+.fs-pick label { display: grid; gap: 4px; }
+dialog.app-dialog .fs-chip::after { content: attr(data-words); }
+dialog.app-dialog .fs-chip.fs-stale { border-color: var(--warning); color: var(--warning); }
+.fs-pick-stale { color: var(--warning); }
+
+/* A row of a list (#1477): the chip waits quietly at the end of the row's amount until it is pinned */
+dialog.app-dialog .fs-chip.fs-row { margin-left: 6px; vertical-align: baseline; }
+dialog.app-dialog .fs-chip.fs-row:not(.fs-pinned) { opacity: 0.6; }
+dialog.app-dialog li:hover .fs-chip.fs-row, dialog.app-dialog tr:hover .fs-chip.fs-row, dialog.app-dialog .fs-chip.fs-row:focus-visible { opacity: 1; }

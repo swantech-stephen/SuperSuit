@@ -57,6 +57,30 @@ function langTextNode(node, lang) {
   if (now !== value) node.nodeValue = value;
 }
 
+// A sentence drawn with marked-up words inside it (the guide's legal terms, each an <abbr> with its meaning) is
+// several text nodes, so no one of them is a sentence the strings file has. Its element says so with
+// data-lang-whole, and is translated as one: the translation replaces the marked-up English, which is kept.
+const langWholeHtml = new WeakMap();   // element -> its English HTML
+function langWhole(el, lang) {
+  el.__langWhole = false;
+  if (langSkipped(el.parentElement)) return;
+  let html = langWholeHtml.get(el);
+  if (html !== undefined && el.textContent !== el.__langOut) html = undefined;   // the app drew it again
+  if (html === undefined) html = el.innerHTML;
+  const probe = document.createElement("span");
+  probe.innerHTML = html;
+  const out = /[A-Za-z]/.test(probe.textContent) ? screenText(probe.textContent, lang) : null;
+  if (out == null) {
+    if (langWholeHtml.has(el)) el.innerHTML = html;
+    langWholeHtml.delete(el);
+    return;   // its text nodes are then tried one by one, like any other
+  }
+  langWholeHtml.set(el, html);
+  el.__langOut = out;
+  el.__langWhole = true;
+  if (el.textContent !== out) el.textContent = out;
+}
+
 function langAttrs(el, lang) {
   if (langSkipped(el) && !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
   for (const a of LANG_ATTRS) {
@@ -79,8 +103,11 @@ window.translateTree = function translateTree(root, lang = currentLanguage()) {
   if (root.nodeType === 3) { langTextNode(root, lang); return; }
   if (root.nodeType !== 1 && root.nodeType !== 9) return;
   if (root.nodeType === 1) { if (root.closest && root.closest(LANG_SKIP) && root.matches && !root.matches("input, textarea")) return; langAttrs(root, lang); }
+  if (root.nodeType === 1 && root.matches("[data-lang-whole]")) langWhole(root, lang);
+  root.querySelectorAll("[data-lang-whole]").forEach(el => langWhole(el, lang));
+  if (root.__langWhole) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-    acceptNode: n => (n.nodeType === 1 && n.matches(LANG_SKIP) && !n.matches("input, textarea") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+    acceptNode: n => (n.nodeType === 1 && (n.__langWhole || (n.matches(LANG_SKIP) && !n.matches("input, textarea"))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
   });
   let n;
   while ((n = walker.nextNode())) {
@@ -157,7 +184,7 @@ window.untranslatedText = function untranslatedText(root = document.body, lang =
     seen.set(t, { text: t, where: kind ? `${where} [${kind}]` : where });
   };
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-    acceptNode: n => (n.nodeType === 1 && n.matches(LANG_SKIP) && !n.matches("input, textarea") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+    acceptNode: n => (n.nodeType === 1 && (n.__langWhole || (n.matches(LANG_SKIP) && !n.matches("input, textarea"))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
   });
   let n;
   while ((n = walker.nextNode())) {

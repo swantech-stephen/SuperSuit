@@ -11,4 +11,4 @@ COPY . .
 
 EXPOSE 13641
 
-CMD ["node", "server.js"]
+CMD ["node", "start.js"]

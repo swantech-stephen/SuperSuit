@@ -76,9 +76,16 @@ window.openBrowserRoom = async function openBrowserRoom() {
       caseHasContent() ? "This case is saved in this browser as you work." : "There's nothing in this case to save yet.",
       BrowserRoom.roomLine(room)
     ];
-    const cloud = !caseHasContent() ? "" : inSync
-      ? `The cloud copy on this server matches${cloudSyncedAt ? ` (saved ${formatDateTime(cloudSyncedAt)})` : ""}.`
-      : (cloudSyncedAt ? `The cloud copy on this server is older (saved ${formatDateTime(cloudSyncedAt)}).` : "There is no cloud copy on this server yet.");
+    // The places the matter is kept, added up (#1498)
+    const folder = window.loadBackupFolder ? await loadBackupFolder().catch(() => null) : null;
+    const matter = folder && folder.allowed ? backupMatterName() : "";
+    const last = matter ? BackupSchedule.lastAt(folder.files, matter) : 0;
+    const where = BrowserRoom.copies({
+      hasContent: caseHasContent(), browser: { failed: !!caseSaveProblem },
+      cloud: { can: signedIn, inSync, at: cloudSyncedAt ? formatDateTime(cloudSyncedAt) : "" },
+      folder: { can: !!(folder && folder.allowed), on: !!(folder && folder.on), missing: !!(folder && folder.missing), last,
+        overdue: matter ? BackupSchedule.overdue(folder, folder.files, matter) : false, lastSaid: last ? `Last backup of this matter: ${BackupSchedule.ago(last)}.` : "" } });
+    const fixLabel = { retry: "Try saving again", cloud: "Save it now", "folder-setup": "Set up", "folder-now": "Back up now" };
     const kept = caseHistory ? caseHistory.entries : [];
     const ways = BrowserRoom.ways({ cloud: signedIn, history: { versions: kept.length, bytes: kept.reduce((n, e) => n + (Number(e.bytes) || 0), 0) } }).filter(w => problem || w.id !== "retry");
     wrap.innerHTML = `
@@ -86,7 +93,8 @@ window.openBrowserRoom = async function openBrowserRoom() {
       ${lines.map(l => `<p>${esc(l)}</p>`).join("")}
       ${!problem && BrowserRoom.keptLine(room) ? `<p class="br-kept${room.kept ? "" : " is-not"}">${esc(BrowserRoom.keptLine(room))}</p>` : ""}
       ${room.known ? `<div class="br-meter${room.low ? " is-low" : ""}" role="img" aria-label="${Math.round(room.share * 100)}% of this browser's room used"><span style="width:${Math.max(1, Math.round(room.share * 100))}%"></span></div>` : ""}
-      ${cloud ? `<p class="br-cloud">${esc(cloud)}</p>` : ""}
+      ${caseHasContent() ? `<p class="br-sum${where.only || caseSaveProblem ? " is-only" : ""}" data-br-count="${where.count}">${esc(where.summary)}</p>
+      <ul class="br-places">${where.places.map(p => `<li class="br-place is-${p.state}" data-br-place="${p.id}"><span class="br-dot" aria-hidden="true"></span><span class="br-place-text"><strong>${esc(p.name)}</strong> ${esc(p.line)}</span>${p.fix && !(problem && p.fix === "retry") ? `<button type="button" class="btn btn-sm" data-br-way="${p.fix}">${esc(fixLabel[p.fix])}</button>` : ""}</li>`).join("")}</ul>` : ""}
       <ul class="br-ways">${ways.map(w => `<li><button type="button" class="btn btn-sm${problem && w.id === "backup" ? " btn-primary" : ""}" data-br-way="${w.id}">${esc(w.label)}</button><span>${esc(w.why)}</span></li>`).join("")}</ul>
       <p class="br-said" aria-live="polite"></p>`;
   };
@@ -109,6 +117,8 @@ window.openBrowserRoom = async function openBrowserRoom() {
           return;
         }
       }
+      else if (way === "folder-setup") { await openBackupFolderSettings(); }
+      else if (way === "folder-now") { const out = await backupToFolderNow(); if (out && out.error) notify(out.error, "error"); }
       else if (way === "retry") { const ok = await retryCaseSave(); await draw(); wrap.querySelector(".br-said").textContent = ok ? "Saved in this browser." : "Still not saved. Keep a copy with one of the buttons above."; return; }
     } catch (err) {
       notify(`Couldn't do that: ${err.message}`, "error");

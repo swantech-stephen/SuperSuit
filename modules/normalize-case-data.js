@@ -6,6 +6,8 @@ window.normalizeCaseData = function normalizeCaseData() {
   // (issue #82). Single-file exhibits from before multi-page exhibits get their page first.
   migrateExhibitsToGroupedFormat();
   CaseDocs.migrate(caseData);
+  // Pins kept under a window's or a box's earlier words move to its present ones (#1477)
+  if (window.FieldSources) FieldSources.migrate(caseData);
   // Lasting keys and Bates numbers are set here, not while drawing: a render that wrote them would change a pop-out
   // window's copy of the case, and it would save its older copy over an edit made in the main window.
   (Array.isArray(caseData.documents) ? caseData.documents : []).forEach(d => { if (d && typeof d === "object") ProductionExport.keyOf(d); });
@@ -28,6 +30,8 @@ window.normalizeCaseData = function normalizeCaseData() {
   if (info.courtDistrict == null) info.courtDistrict = "";
 
   if (!Array.isArray(caseData.timeline)) caseData.timeline = [];
+  // The incident journal is part of Testify now: its entries become notes, each with its old id and fingerprint
+  if (Testify.takeJournal(caseData)) setTimeout(() => window.testifyHashMoved?.(), 0);
   caseData.timeline.forEach(item => {
     // Blank dates used to be stored as the word "Undated", which leaked into pleadings
     if (item && typeof item === "object" && item.date === "Undated") item.date = "";

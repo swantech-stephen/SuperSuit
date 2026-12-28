@@ -29,7 +29,7 @@
     const D = lib("deadline-digest"); if (!D) return [];
     const d = D.build(caseData, { now, prefs: { days, overdue: true, admissions: true } });
     const gap = e => Math.round((Date.parse(`${e.date}T00:00:00Z`) - Date.parse(`${d.today}T00:00:00Z`)) / 86400000);
-    const when = e => { const n = gap(e); return n === 0 ? "due today" : n === 1 ? `due tomorrow (${e.date})` : n > 0 ? `due in ${n} days (${e.date})` : n === -1 ? `was due yesterday (${e.date})` : `was due ${-n} days ago (${e.date})`; };
+    const when = e => { const n = gap(e); return n === 0 ? "due today" : n === 1 ? `due tomorrow, ${e.date}` : n > 0 ? `due in ${n} days, ${e.date}` : n === -1 ? `was due yesterday, ${e.date}` : `was due ${-n} days ago, ${e.date}`; };
     const line = (e, passed) => ({ title: `${passed ? "Passed: " : ""}${clip(e.title)}`, date: e.date, detail: when(e), open: "openDeadlines", urgent: passed || e.date === d.today });
     const rfa = new Set(d.admissions);
     return [...d.overdue.map(e => line(e, true)), ...d.admissions.map(e => line(e, e.date < d.today)), ...d.upcoming.filter(e => !rfa.has(e)).map(e => line(e, false))];

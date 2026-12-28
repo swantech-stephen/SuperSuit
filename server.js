@@ -63,8 +63,18 @@ if (!JWT_SECRET || JWT_SECRET === JWT_SECRET_PLACEHOLDER) {
     console.error('JWT_SECRET must be set to a long random value in production (see docs/DEVELOPMENT.md). Refusing to start.');
     process.exit(1);
   }
-  JWT_SECRET = crypto.randomBytes(32).toString('hex');
-  console.warn('JWT_SECRET is not set; using a random secret for this run, so logins reset on restart.');
+  // Kept in data/, so a restart (an update, #1484) keeps everyone signed in. OPENCASE_FRESH_SECRET=1: a new one each run.
+  const secretFile = path.join('data', 'jwt-secret');
+  try {
+    if (process.env.OPENCASE_FRESH_SECRET === '1') throw new Error('fresh');
+    if (!fs.existsSync('data')) fs.mkdirSync('data');
+    if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+    JWT_SECRET = fs.readFileSync(secretFile, 'utf8').trim();
+    if (JWT_SECRET.length < 32) throw new Error('short');
+  } catch {
+    JWT_SECRET = crypto.randomBytes(32).toString('hex');
+    console.warn('JWT_SECRET is not set and data/jwt-secret could not be kept; using a random secret for this run, so logins reset on restart.');
+  }
 }
 
 if (!fs.existsSync('./data')) {
@@ -221,8 +231,12 @@ const CITATIONS_PATH = '/api/freelaw/citations';
 const citationsJson = express.json({ limit: '20mb' });
 // Page images kept apart from the cloud copy (#1340) come many MB at a time; case-images-server.js reads those bodies
 const CASE_IMAGES_PATH = /^\/api\/(case\/images(\/missing|\/get)?|shared\/[0-9a-f]{32}\/images)$/;
-app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call'].includes(req.path) || CASE_IMAGES_PATH.test(req.path) ? next() : smallJson(req, res, next)));
+app.use((req, res, next) => ([CASE_SAVE_PATH, AI_CHAT_PATH, CITATIONS_PATH, '/api/citations/check', '/api/bridge/hello', '/api/bridge/result', '/api/bridge/call', '/mcp', '/api/connectors', '/api/connectors/test', '/api/connectors/call'].includes(req.path) || CASE_IMAGES_PATH.test(req.path) ? next() : smallJson(req, res, next)));
 app.use(cookieParser());
+// The problems log (#1486): notes each request answered with a 5xx, and errors nothing caught
+const appProblems = require('./modules/problems-server').create();
+appProblems.watch(app);
+appProblems.watchProcess();
 
 // --- 1. AUTH MIDDLEWARES ---
 const requireAuth = (req, res, next) => {
@@ -337,6 +351,11 @@ app.get('/login.html', (req, res) => {
 app.use('/public', express.static(path.join(__dirname, 'public')));
 
 // --- 3. AUTHENTICATION API ENDPOINTS ---
+// A fresh install has no account yet: the sign-in page opens on "create the first account" (says only yes or no)
+app.get('/api/auth/first-run', (req, res) => {
+  db.get(`SELECT COUNT(*) as count FROM users`, (err, row) => res.json({ firstRun: !err && !!row && row.count === 0 }));
+});
+
 app.post('/api/auth/register', async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'Missing fields' });
@@ -1393,6 +1412,10 @@ app.get('/', (req, res) => {
   if (req.cookies.token){
     res.sendFile(path.join(__dirname, 'opencase.html'));
   }
+  // The desktop app is already installed: its first page is the sign-in, not the page that offers the download
+  else if (process.env.SUPERSUIT_DESKTOP === '1') {
+    res.redirect('/login.html');
+  }
   else{
     res.sendFile(path.join(__dirname, 'index.html'));
   }
@@ -1402,6 +1425,10 @@ app.use('/styles', express.static(path.join(__dirname, 'styles')));
 app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').sendFile(path.join(__dirname, 'manifest.webmanifest')));
 app.get('/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').type('application/javascript').sendFile(path.join(__dirname, 'sw.js')));
 app.use('/icons', express.static(path.join(__dirname, 'icons')));
+// The desktop app's own copies of the page's libraries (desktop/page-libs.js); the folder exists only in an install
+if (fs.existsSync(path.join(__dirname, 'page-libs'))) {
+  app.use('/page-libs', (req, res, next) => { res.set('Access-Control-Allow-Origin', '*'); next(); }, express.static(path.join(__dirname, 'page-libs'), { maxAge: '30d' }));
+}
 // The landing page's pictures are the README's screenshots (fictional demo cases only)
 app.use('/docs/screenshots', express.static(path.join(__dirname, 'docs', 'screenshots'), { maxAge: '1h' }));
 // No-account demo (issue #56): the workspace with a fictional demo case, linked from the sales page.
@@ -1971,7 +1998,9 @@ const TESTIFY_MAX_FILE = 25 * 1024 * 1024;
 const TESTIFY_MAX_INBOX = 300 * 1024 * 1024;
 const TESTIFY_MAX_NOTES = 1000;
 db.run(`CREATE TABLE IF NOT EXISTS testify_links (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_used TEXT)`);
-db.run(`CREATE TABLE IF NOT EXISTS testify_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, text TEXT, at TEXT, files TEXT, received_at TEXT)`);
+db.run(`CREATE TABLE IF NOT EXISTS testify_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, text TEXT, at TEXT, files TEXT, received_at TEXT)`,
+  // where it happened and who was there (#1419), on a table made before notes could say
+  () => db.run(`ALTER TABLE testify_inbox ADD COLUMN extra TEXT`, () => {}));
 // The phone's own id for each note, so a note it sends twice (a retry after a dropped answer) is kept once
 const testifySeen = new Map(); // `${token}:${cid}` -> the time it was received
 db.run(`CREATE TABLE IF NOT EXISTS testify_files (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, case_key INTEGER NOT NULL, name TEXT, type TEXT, bytes BLOB, received_at TEXT)`);
@@ -2021,9 +2050,10 @@ app.delete('/api/testify/link', requireAuth, caseTarget, async (req, res) => {
 // The workspace collects what the phone sent: notes (with the ids of their files), then each file, then clears them
 app.get('/api/testify/inbox', requireAuth, caseTarget, async (req, res) => {
   try {
-    const notes = await dbAllP(`SELECT id, text, at, files, received_at FROM testify_inbox WHERE user_id = ? AND case_key = ? ORDER BY id LIMIT 200`, [req.user.id, req.caseOwnerId]);
+    const notes = await dbAllP(`SELECT id, text, at, files, extra, received_at FROM testify_inbox WHERE user_id = ? AND case_key = ? ORDER BY id LIMIT 200`, [req.user.id, req.caseOwnerId]);
     const all = await dbAllP(`SELECT id, name, type, length(bytes) AS size, received_at FROM testify_files WHERE user_id = ? AND case_key = ? ORDER BY id`, [req.user.id, req.caseOwnerId]);
-    const out = notes.map(n => ({ id: n.id, text: n.text || '', at: n.at || '', files: JSON.parse(n.files || '[]'), receivedAt: n.received_at }));
+    const extraOf = n => { try { const e = JSON.parse(n.extra || '{}'); return { ...(e.where ? { where: String(e.where) } : {}), ...(e.who ? { who: String(e.who) } : {}) }; } catch { return {}; } };
+    const out = notes.map(n => ({ id: n.id, text: n.text || '', at: n.at || '', ...extraOf(n), files: JSON.parse(n.files || '[]'), receivedAt: n.received_at }));
     // A file the phone sent for a note it's still writing waits for that note; one sent on its own comes after 15 minutes
     const named = new Set(out.flatMap(n => n.files));
     const files = all.filter(f => named.has(f.id) || Date.now() - Date.parse(f.received_at) > 15 * 60 * 1000).map(({ received_at, ...f }) => f);
@@ -2092,7 +2122,8 @@ app.post('/api/t/:token/note', express.json({ limit: '100kb' }), async (req, res
   const now = new Date().toISOString();
   if (cid) { testifySeen.set(cid, now); if (testifySeen.size > 5000) testifySeen.delete(testifySeen.keys().next().value); }
   try {
-    await dbRun(`INSERT INTO testify_inbox (user_id, case_key, text, at, files, received_at) VALUES (?, ?, ?, ?, ?, ?)`, [l.user_id, l.case_key, text, String(b.at || '').slice(0, 16), JSON.stringify(files), now]);
+    const where = String(b.where || '').trim().slice(0, 300), who = String(b.who || '').trim().slice(0, 600);
+    await dbRun(`INSERT INTO testify_inbox (user_id, case_key, text, at, files, extra, received_at) VALUES (?, ?, ?, ?, ?, ?, ?)`, [l.user_id, l.case_key, text, String(b.at || '').slice(0, 16), JSON.stringify(files), where || who ? JSON.stringify({ where, who }) : '', now]);
     await dbRun(`UPDATE testify_links SET last_used = ? WHERE token = ?`, [now, l.token]);
   } catch { return res.status(500).json({ error: 'Could not keep the note.' }); }
   res.json({ received: true, at: now });
@@ -2902,7 +2933,7 @@ if (process.env.SMTP_URL) {
 }
 
 // --- Claude Code link (#612) ---------------------------------------------------------------------------------
-// Claude Code's MCP script (claude-code-plugin/opencase-mcp.js) calls SuperSuit's agent tools; the open tab runs them.
+// Claude Code's MCP script (claude-code-plugin/supersuit-mcp.js) calls SuperSuit's agent tools; the open tab runs them.
 // The script signs in with a link token (only its hash is stored); the tab uses the ordinary sign-in cookie.
 const ClaudeBridge = require('./modules/claude-bridge');
 const claudeBridge = ClaudeBridge.create();
@@ -2912,12 +2943,48 @@ const bridgeHash = t => crypto.createHash('sha256').update(String(t)).digest('he
 const bridgeAuth = (req, res, next) => {
   const m = /^Bearer\s+(\S+)$/.exec(String(req.headers.authorization || ''));
   if (!m) return res.status(401).json({ error: 'No SuperSuit link token. In SuperSuit, open AI settings → Connect Claude Code and copy the token.' });
-  db.get(`SELECT b.user_id AS id, u.status FROM bridge_tokens b JOIN users u ON u.id = b.user_id WHERE b.token_hash = ?`, [bridgeHash(m[1])], (err, row) => {
-    if (err || !row || (row.status && row.status !== 'approved')) return res.status(401).json({ error: 'That SuperSuit link token is not valid any more. Make a new one in AI settings → Connect Claude Code.' });
-    req.bridgeUser = row.id;
-    next();
+  const hash = bridgeHash(m[1]);
+  const gone = () => res.status(401).json({ error: 'That SuperSuit link token is not valid any more. Make a new one in AI settings → Connect Claude Code.' });
+  db.get(`SELECT b.user_id AS id, u.status FROM bridge_tokens b JOIN users u ON u.id = b.user_id WHERE b.token_hash = ?`, [hash], (err, row) => {
+    if (err || (row && row.status && row.status !== 'approved')) return gone();
+    if (row) { req.bridgeUser = row.id; return next(); }
+    // A link of its own for one app (#1445): its own token, its own name, and read only if the person made it so
+    db.get(`SELECT l.id AS link, l.user_id AS id, l.name, l.read_only, u.status FROM bridge_links l JOIN users u ON u.id = l.user_id WHERE l.token_hash = ?`, [hash], (err2, link) => {
+      if (err2 || !link || (link.status && link.status !== 'approved')) return gone();
+      req.bridgeUser = link.id;
+      req.bridgeLink = { id: link.link, name: link.name, readOnly: !!link.read_only };
+      const at = Date.now();
+      if (at - (bridgeLinkSeen.get(link.link) || 0) > 60000) { bridgeLinkSeen.set(link.link, at); db.run(`UPDATE bridge_links SET last_used = ? WHERE id = ?`, [new Date(at).toISOString(), link.link]); }
+      next();
+    });
   });
 };
+db.run(`CREATE TABLE IF NOT EXISTS bridge_links (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, read_only INTEGER DEFAULT 0, created_at TEXT, last_used TEXT)`);
+const bridgeLinkSeen = new Map();
+const MAX_BRIDGE_LINKS = 12;
+const bridgeLinkRow = r => ({ id: r.id, name: r.name, readOnly: !!r.read_only, createdAt: r.created_at, lastUsed: r.last_used || null });
+app.get('/api/bridge/links', requireAuth, async (req, res) => {
+  try { res.json({ links: (await dbAllP(`SELECT * FROM bridge_links WHERE user_id = ? ORDER BY created_at`, [req.user.id])).map(bridgeLinkRow) }); }
+  catch (err) { res.status(500).json({ error: err.message }); }
+});
+// The token is shown once, here; only its hash is kept
+app.post('/api/bridge/links', requireAuth, bridgeJson, async (req, res) => {
+  const name = String(req.body && req.body.name || '').replace(/[^\w .()/-]/g, '').trim().slice(0, 40);
+  if (!name) return res.status(400).json({ error: 'Give the link a name: the app it is for.' });
+  try {
+    const have = await dbAllP(`SELECT name FROM bridge_links WHERE user_id = ?`, [req.user.id]);
+    if (have.length >= MAX_BRIDGE_LINKS) return res.status(400).json({ error: `That is ${MAX_BRIDGE_LINKS} links already: remove one you no longer use.` });
+    if (have.some(l => l.name.toLowerCase() === name.toLowerCase())) return res.status(400).json({ error: `There is already a link called ${name}.` });
+    const token = crypto.randomBytes(24).toString('base64url');
+    const row = { id: crypto.randomBytes(8).toString('hex'), name, read_only: req.body.readOnly ? 1 : 0, created_at: new Date().toISOString() };
+    await dbRun(`INSERT INTO bridge_links (id, user_id, name, token_hash, read_only, created_at) VALUES (?, ?, ?, ?, ?, ?)`, [row.id, req.user.id, row.name, bridgeHash(token), row.read_only, row.created_at]);
+    res.json({ link: bridgeLinkRow(row), token, url: `http://localhost:${PORT}` });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+app.delete('/api/bridge/links/:id', requireAuth, async (req, res) => {
+  try { await dbRun(`DELETE FROM bridge_links WHERE id = ? AND user_id = ?`, [String(req.params.id), req.user.id]); res.json({ ok: true }); }
+  catch (err) { res.status(500).json({ error: err.message }); }
+});
 // The tab: a new token (the old one stops working), shown once; saved for Claude Code on this computer when asked
 app.post('/api/bridge/token', requireAuth, async (req, res) => {
   const token = crypto.randomBytes(24).toString('base64url');
@@ -2928,13 +2995,18 @@ app.post('/api/bridge/token', requireAuth, async (req, res) => {
   let savedTo = null;
   if (req.body && req.body.save && fromThisComputer(req)) {
     try {
-      const dir = path.join(require('os').homedir(), '.opencase');
+      const home = require('os').homedir();
+      // SUPERSUIT_LINK_DIR: somewhere else to keep it (the browser tests, so they leave the real file alone)
+      const dir = process.env.SUPERSUIT_LINK_DIR || path.join(home, '.supersuit');
       fs.mkdirSync(dir, { recursive: true });
       savedTo = path.join(dir, 'claude-code.json');
       fs.writeFileSync(savedTo, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
+      // A plugin installed under the project's earlier name reads ~/.opencase: keep its copy current while it exists
+      const old = path.join(home, '.opencase', 'claude-code.json');
+      if (!process.env.SUPERSUIT_LINK_DIR && fs.existsSync(old)) fs.writeFileSync(old, JSON.stringify({ url, token }, null, 2), { mode: 0o600 });
     } catch (err) { savedTo = null; }
   }
-  res.json({ token, url, savedTo });
+  res.json({ token, url, savedTo, script: path.join(__dirname, 'claude-code-plugin', 'supersuit-mcp.js') });
 });
 app.post('/api/bridge/hello', requireAuth, bridgeJson, (req, res) => res.json(claudeBridge.hello(req.user.id, req.body || {})));
 app.post('/api/bridge/bye', requireAuth, (req, res) => res.json(claudeBridge.bye(req.user.id)));
@@ -2949,13 +3021,39 @@ app.get('/api/bridge/next', requireAuth, async (req, res) => {
 });
 app.post('/api/bridge/result', requireAuth, bridgeJson, (req, res) => res.json(claudeBridge.result(req.user.id, req.body && req.body.id, req.body && req.body.result)));
 // Claude Code's side
-app.get('/api/bridge/status', bridgeAuth, (req, res) => res.json(claudeBridge.status(req.bridgeUser)));
-app.get('/api/bridge/tools', bridgeAuth, (req, res) => res.json({ ...claudeBridge.status(req.bridgeUser), tools: claudeBridge.tools(req.bridgeUser) }));
+const bridgeRead = req => ({ readOnly: !!(req.bridgeLink && req.bridgeLink.readOnly) });
+app.get('/api/bridge/status', bridgeAuth, (req, res) => res.json(claudeBridge.status(req.bridgeUser, bridgeRead(req))));
+// Tools marked internal are for the plugin's script (receive_file, behind its add_file): a script from before
+// they existed doesn't ask for them, so it never lists one as if it were the assistant's to call
+app.get('/api/bridge/tools', bridgeAuth, (req, res) => res.json({ ...claudeBridge.status(req.bridgeUser, bridgeRead(req)), tools: claudeBridge.tools(req.bridgeUser, bridgeRead(req)).filter(t => !t.internal || req.headers['x-supersuit-internal'] === '1') }));
+app.get('/api/bridge/prompts', bridgeAuth, (req, res) => res.json({ prompts: claudeBridge.prompts(req.bridgeUser, bridgeRead(req)) }));
 app.post('/api/bridge/call', bridgeAuth, bridgeJson, async (req, res) => {
   req.setTimeout(ClaudeBridge.CALL_MS + 60000);
   const body = req.body || {};
-  res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments) });
+  res.json({ result: await claudeBridge.call(req.bridgeUser, String(body.name || ''), body.arguments, { app: req.bridgeLink ? req.bridgeLink.name : req.headers['x-supersuit-app'], ...bridgeRead(req) }) });
 });
+// Connectors (#1450): outside MCP servers SuperSuit's own assistant may use. Kept per person, encrypted like AI keys.
+require('./modules/mcp-connectors-server').create({
+  store: {
+    get: async userId => { const row = await dbGet(`SELECT value FROM app_settings WHERE key = ?`, [`connectors:${userId}`]); return (row && decryptAiKeys(userId, row.value) || {}).list || []; },
+    set: (userId, list) => dbRun(`INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [`connectors:${userId}`, encryptAiKeys(userId, { list })])
+  }
+}).mount(app, { requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
+// The version tag and update in place (#1484): which code is running, and pull, restart and reload without a new sign-in
+const appUpdate = require('./modules/app-update-server').create({ root: __dirname, version: require('./package.json').version });
+appProblems.mount(app, { requireAuth, json: bridgeJson, bridgeAuth });
+appProblems.setCommit(() => appUpdate.info().commit || '');
+appUpdate.mount(app, { requireAuth, json: bridgeJson, bridgeAuth, fromThisComputer, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
+// The inbox folder (#1481): a folder on this computer whose new files the workspace offers to the matter
+require('./modules/backup-folder-server').mount(app, { db, dbRun, dbGet, requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
+require('./modules/inbox-folder-server').mount(app, { db, dbRun, dbGet, requireAuth, json: bridgeJson, mayUseLocal: req => fromThisComputer(req) || req.user.role === 'admin' });
+// Claude Desktop installs the link from an extension file with a double-click (#1453): the manifest and the plugin's script
+app.get('/api/bridge/claude-desktop.mcpb', requireAuth, (req, res) => {
+  const file = require('./modules/desktop-extension').build({ version: require('./package.json').version, url: `http://localhost:${PORT}` });
+  res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="supersuit.mcpb"', 'Cache-Control': 'no-store' }).send(file);
+});
+// The same tools for an AI app that connects by address instead of running the script (#1442)
+require('./modules/mcp-http').create({ bridge: claudeBridge, update: appUpdate, problems: appProblems }).mount(app, { auth: bridgeAuth, json: bridgeJson, callMs: ClaudeBridge.CALL_MS });
 
 app.listen(PORT, HOST, () => {
   console.log(`SuperSuit running at http://localhost:${PORT}`);

@@ -1,7 +1,7 @@
 {
-  "name": "opencase-desktop",
-  "productName": "OpenCase",
-  "version": "1.0.0",
+  "name": "supersuit-desktop",
+  "productName": "SuperSuit",
+  "version": "1.2.0",
   "description": "SuperSuit on your own computer: the app, its server and a local AI model in one install.",
   "main": "main.js",
   "private": true,
@@ -30,11 +30,21 @@
   },
   "devDependencies": {
     "electron": "^39.2.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "@tesseract.js-data/eng": "1.0.0",
+    "exifr": "7.1.3",
+    "fflate": "0.8.2",
+    "idb-keyval": "6.3.0",
+    "leaflet": "1.9.4",
+    "mammoth": "1.6.0",
+    "pdfjs-dist": "3.11.174",
+    "qrcode-generator": "1.4.4",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
   },
   "build": {
-    "appId": "org.opencase.desktop",
-    "productName": "OpenCase",
+    "appId": "org.supersuit.desktop",
+    "productName": "SuperSuit",
     "asar": false,
     "directories": {
       "output": "dist",
@@ -45,6 +55,7 @@
       "preload.js",
       "updates.js",
       "runner.js",
+      "page-libs.js",
       "setup.html",
       "models.json",
       "app/**/*",

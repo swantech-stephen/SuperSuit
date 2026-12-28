@@ -25,7 +25,7 @@ window.draftParentingPlan = function draftParentingPlan(which = "plan") {
 window.renderParentingPlan = function renderParentingPlan(wrap, view) {
   const P = ParentingPlan, e = esc, p = P.read(caseData), names = parentingNames();
   const who = w => (w === "us" ? (names.us ? `Me (${names.us})` : "Me") : (names.them ? `Other parent (${names.them})` : "Other parent"));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = DiscoveryResponse.todayIso();
   const from = view.from || (p.startsOn && p.startsOn > today ? p.startsOn : today);
   view.from = from;
   const cal = P.calendar(caseData, from, 28), on = P.overnights(caseData), s = P.logSummary(caseData);
@@ -77,7 +77,7 @@ window.renderParentingPlan = function renderParentingPlan(wrap, view) {
       <label>Whose time <select class="field-input" data-pp-log="who"><option value="them">${e(who("them"))}</option><option value="us">${e(who("us"))}</option></select></label>
       <label>What happened <select class="field-input" data-pp-log="outcome">${opt(P.OUTCOMES, "happened")}</select></label>
       <label>Minutes late <input class="field-input" data-pp-log="minutesLate" inputmode="numeric"></label>
-      <label class="pp-wide">Note <input class="field-input" data-pp-log="note" placeholder="Texted at 5:40 that he wasn't coming"></label>
+      <label class="pp-wide">Note <input class="field-input" data-pp-log="note" data-testify="Exchange note" placeholder="Texted at 5:40 that he wasn't coming"></label>
       <button type="button" class="btn" data-pp-add-log>Log it</button>
     </div>
     <div class="pp-warn">${P.warnings(caseData).map(x => `<p>${e(x)}</p>`).join("")}</div>

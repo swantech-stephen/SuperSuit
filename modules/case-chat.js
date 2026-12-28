@@ -27,7 +27,8 @@ window.renderCaseChat = function renderCaseChat() {
     return;
   }
 
-  container.innerHTML = caseData.chatMessages.map(msg => {
+  const lastAt = caseData.chatMessages.length - 1;
+  container.innerHTML = caseData.chatMessages.map((msg, at) => {
     // A step the agent took (issue #80): one line, linking to the exhibit it changed
     if (msg.kind === "step") {
       const ref = msg.ref
@@ -67,6 +68,7 @@ window.renderCaseChat = function renderCaseChat() {
           <div class="chat-msg-content${isUser ? "" : " md"}">${textHtml}</div>
           ${isUser ? "" : `<button type="button" class="chat-read-aloud btn-link" onclick="readChatMessage(this)" aria-label="${esc(tr("Read aloud"))}" title="${esc(tr("Read aloud"))}">🔊</button>`}
         </div>
+        ${!isUser && at === lastAt && Array.isArray(msg.suggestions) && msg.suggestions.length ? `<div class="chat-suggestions" role="group" aria-label="${esc(tr("Next steps"))}">${msg.suggestions.map(s => `<button type="button" class="chat-chip" data-prompt="${esc(s.prompt)}" title="${esc(s.prompt)}" onclick="sendQuickChatMessage(this.dataset.prompt)">${esc(s.label)}</button>`).join("")}</div>` : ""}
       </div>
     `;
   }).join("");
@@ -430,7 +432,7 @@ async function runChatToolLoop({ thread, tools: offered, pool = null, run, statu
         result = found.length
           ? { added: found.map(f => ({ name: f.name, about: f.about })), note: "These tools are now available. Call the one you need." }
           : { error: `No tool matches "${need}". Describe what you want to do in other words, or tell the user it can't be done from the chat.` };
-      } else if (!allNames.includes(toolName)) {
+      } else if (!allNames.includes(toolName) && !(AgentTools.has(toolName) && Packs.offTools(caseData).has(toolName)) /* named outright though its pack is off: it still runs */) {
         result = { error: `There is no tool named ${toolName}. Closest: ${ToolRouter.nearest(toolName, allNames).join(", ")}.${tools.some(t => t.function.name === ToolRouter.FIND) ? " Or call find_tools with what you need." : ""}` };
       } else if (ToolRouter.sameCall(seenCalls, call)) {
         result = { error: "You already made this exact call and have its result above. Don't repeat it: use that result, try something different, or give your answer." };
@@ -521,7 +523,7 @@ async function runSubagents(args, { run, statusText, systemPrompt }) {
     const label = `Subagent ${i + 1}/${tasks.length} · ${task.title}`;
     const only = (task.tools || []).filter(n => known.has(n));
     const unknown = (task.tools || []).filter(n => !known.has(n));
-    const pool = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length || task.exact ? only : null, exact: !!task.exact });
+    const pool = Packs.filterTools(caseData, ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { subagent: true, extraActions: registered.actions, only: only.length || task.exact ? only : null, exact: !!task.exact }));
     // Each subagent is offered the tools that fit its own task; it can load others with find_tools
     let subTokens = 0;
     try { subTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
@@ -581,8 +583,8 @@ Instructions:
 1. Provide accurate, clear, and actionable legal and litigation assistance.
 2. Ground your analysis directly in the case facts, counts, timeline, discovery items, and exhibits above.
 3. Use your read-only tools (${readTools.join(", ") || "the ones you are given"}) whenever you need the full OCR text of an exhibit, the Answer, or exact discovery wording.
-4. Suggest concrete strategy, discoverable topics, questions, objections, or defenses where helpful.
-5. Format answers in Markdown: short paragraphs, bulleted or numbered lists, **bold** for key points, and tables where they help.${routed}${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent"), keep) : ""}`;
+4. ${ChatAgent.REPLY_STYLE.join("\n   ")}
+5. Markdown is shown: **bold** for the one thing that matters most, a table only for figures.${routed}${isAgent ? "\n" + ChatAgent.systemAddendum(run.limits, AgentTools.guideLines("agent"), keep) : ""}`;
   };
 }
 
@@ -592,7 +594,7 @@ async function planRunPrompt(run, text) {
   try { contextTokens = typeof modelContextTokens === "function" ? await modelContextTokens() : 0; } catch {}
   const caseContext = buildCaseChatContext({ budget: AgentContext.caseBudget(contextTokens, CaseContext.BUDGET), query: text });
   const registered = AgentTools.schemas("agent");
-  const poolNames = ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions }).map(t => t.function.name);
+  const poolNames = Packs.filterTools(caseData, ChatAgent.toolsFor("agent", [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions })).map(t => t.function.name);
   run.promptFor = chatPromptFor(run, caseContext, poolNames);
   return run.promptFor(poolNames);
 }
@@ -625,7 +627,8 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
   caseChatRun = run;
   // What the person tells the chat about what happened goes on My statements, word for word (#451). Saved
   // before the agent's History step, so undoing the agent's changes doesn't take back what the person said.
-  const said = window.Testimony && !quick ? Testimony.record(caseData, text, { source: "chat", ref: `Chat message ${(caseData.chatMessages || []).length + 1}` }) : null;
+  const said = window.keepStatement && !quick ? keepStatement(text, { source: "chat", ref: `Chat message ${(caseData.chatMessages || []).length + 1}` }) : null;
+  if (said) await window.keepStatementDone;   // its fingerprint is on before the agent's step starts, so it isn't one of the agent's changes
   if (said && isAgent && caseHistory) { clearTimeout(saveCaseTimer); try { await writeCaseToBrowser(); } catch {} }
   // Everything the agent changes in this run is one step in History, so it can be undone at once
   if (isAgent) holdCaseHistory("the agent's changes");
@@ -650,7 +653,8 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
     const caseContext = buildCaseChatContext({ budget: AgentContext.caseBudget(contextTokens, CaseContext.BUDGET), query: text });
     // The tools for this request: all of them when AI settings says so, else the ones that fit what was asked
     const registered = AgentTools.schemas(run.mode);
-    const pool = ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions });
+    // The tools of packs that are off for this matter aren't offered (packs.js)
+    const pool = Packs.filterTools(caseData, ChatAgent.toolsFor(run.mode, [...window.CHAT_TOOLS, ...registered.read], { extraActions: registered.actions }));
     const poolNames = pool.map(t => t.function.name);
     // Plan first (#575): a big job gets a plan to edit and run instead of starting at once
     if (isAgent && typeof planFirstFor === "function" && planFirstFor(text, { quick })) {
@@ -660,7 +664,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
       return;
     }
     const earlier = caseData.chatMessages.slice(0, -1).filter(m => m.role === "user" && !m.kind).slice(-3).map(m => m.text);
-    const picked = ToolRouter.pick({ text, recent: earlier, tools: pool, skills: AgentSkills.list(), max: ModelProfile.toolsFor(run.limits.tools, ChatAgent.DEFAULT_LIMITS.tools, ModelProfile.profile(contextTokens)) });
+    const picked = ToolRouter.pick({ text, recent: earlier, tools: pool, must: ["suggest_next"] /* next steps are buttons, not prose */, skills: AgentSkills.list(), max: ModelProfile.toolsFor(run.limits.tools, ChatAgent.DEFAULT_LIMITS.tools, ModelProfile.profile(contextTokens)) });
     const promptFor = chatPromptFor(run, caseContext, poolNames);
     run.promptFor = promptFor;
     const systemPrompt = promptFor(picked.names);
@@ -695,6 +699,7 @@ window.handleCaseChatSubmit = async function handleCaseChatSubmit(e) {
     caseData.chatMessages.push({
       role: "assistant",
       text: reply,
+      ...(run.suggestions && run.suggestions.length && !run.stopped ? { suggestions: run.suggestions } : {}),
       timestamp: new Date().toISOString()
     });
     saveCaseState();

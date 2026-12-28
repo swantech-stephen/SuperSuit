@@ -47,7 +47,9 @@ AgentTools.register({
     const rows = Limitations.all(caseData).map(r => ({
       count: r.index + 1, title: r.count.title || "", kind: r.typeLabel || null, kindGuessed: r.guessed || undefined,
       arose: r.arose || null, periodYears: r.years || null, statute: r.cite || null, fromMemory: r.years && !r.checked ? true : undefined,
-      lastDay: r.lastDay || null, daysLeft: r.daysLeft, filed: r.filed || undefined, stillNeeded: r.missing.length ? r.missing : undefined
+      lastDay: r.lastDay || null, daysLeft: r.daysLeft, filed: r.filed || undefined, stillNeeded: r.missing.length ? r.missing : undefined,
+      // somewhere to start, not an answer: the person says which date the claim arose
+      datesTheCountMentions: r.mentioned && r.mentioned.length ? r.mentioned : undefined
     }));
     return {
       result: {

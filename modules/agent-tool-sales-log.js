@@ -13,15 +13,27 @@ AgentTools.register({
         paid: { type: "string", enum: Object.keys(Sales.PAID) },
         note: { type: "string" }
       }, required: ["item"] },
+      item: { type: "string", description: "A sale to add can also be given flat: item, qty, price, on, paid, note" },
+      qty: { type: "number" },
+      price: { type: "string" },
+      on: { type: "string", description: "YYYY-MM-DD" },
+      paid: { type: "string", enum: Object.keys(Sales.PAID) },
+      note: { type: "string" },
       remove: { type: "string", description: "The id of a sale to remove, e.g. SL12" },
       from: { type: "string", description: "Read only sales on or after this day, YYYY-MM-DD" },
       to: { type: "string", description: "Read only sales on or before this day, YYYY-MM-DD" }
     }
   },
   edits: true,
+  cents: ["total", "cash", "card", "other"],   // answered in dollars (agent-tool-registry.js)
   subagents: true,
   guide: "sales_log reads what sold (today, this month, by day, by item); add: {item, qty, price, on, paid} records a sale; remove: id.",
-  run: async (args = {}, ctx) => {
+  run: async (given = {}, ctx) => {
+    // A sale given flat ({ item: "Eggs", quantity: 30, price: 5.5, date }) is the sale to add: without this the
+    // call answered with the totals and looked like it had worked
+    const flat = !given.add && !given.remove && typeof given.item === "string" && given.item.trim();
+    const args = flat ? { ...given, add: { item: given.item, qty: given.qty, price: given.price, on: given.on, paid: given.paid, note: given.note } } : given;
+    if (args.add && typeof args.add.price === "number") args.add.price = String(args.add.price);
     if (args.add || args.remove) {
       const blocked = ctx.claimEdit();
       if (blocked) return ctx.fail(blocked);

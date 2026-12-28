@@ -7,7 +7,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const isNode = typeof module === "object" && module.exports;
   const mod = (file, name) => { try { return isNode ? require(`./${file}`) : self[name]; } catch { return null; } };
-  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const arr = v => (Array.isArray(v) ? v : []);
   const obj = v => (v && typeof v === "object" ? v : {});
   const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -16,7 +16,6 @@
 
   const AREAS = [
     { id: "testify", label: "Testify", group: "Everyday", open: "openTestify", count: c => arr(c.testify).filter(n => n && !n.archived).length, flags: (c, today) => { const todos = arr(c.testify).filter(n => n && !n.archived && /(^|\s)- \[ \]/.test(n.text || "")).length; return todos ? [`${todos} note${todos === 1 ? "" : "s"} with unchecked to-dos.`] : []; } },
-    { id: "journal", label: "Journal", group: "Everyday", open: "openIncidentJournal", count: c => arr(c.journal).length, flags: () => [] },
     { id: "people", label: "People", group: "Everyday", open: "openPeople", count: c => arr(c.people).length, flags: () => [] },
     { id: "renewals", label: "Dates and renewals", group: "Everyday", open: "openRenewals", count: c => arr(c.renewals).filter(r => r && !r.done).length,
       flags: (c, today) => { const R = mod("renewals", "Renewals"); const rows = R ? R.list(c).filter(r => !r.done) : []; const past = rows.filter(r => r.due < today), soon = rows.filter(r => r.due >= today && r.due <= addDays(today, 30));

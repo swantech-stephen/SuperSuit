@@ -31,7 +31,7 @@ window.renderMistrial = function renderMistrial(wrap) {
     <fieldset class="mi-new"><legend>Log what happened</legend>
       <label>Kind ${sel(X.KINDS, "other", "kind").replace('data-mi-f="kind"', "data-mi-new-kind")}</label>
       <label>When <input type="date" class="field-input" data-mi-new-day value="${e(DiscoveryResponse.todayIso())}"></label>
-      <label class="mi-wide">What the jury saw or heard <textarea class="field-input" rows="2" data-mi-new-what placeholder="e.g. Their lawyer told the jury my insurance already paid for the repairs"></textarea></label>
+      <label class="mi-wide">What the jury saw or heard <textarea class="field-input" rows="2" data-mi-new-what data-testify-row="What the jury saw or heard" placeholder="e.g. Their lawyer told the jury my insurance already paid for the repairs"></textarea></label>
       <label>Who <input class="field-input" data-mi-new-who placeholder="e.g. Defense counsel in opening"></label>
       <div class="mi-remedies field-hint" data-mi-remedies>${X.remedies("other").map(t => `<p>${e(t)}</p>`).join("")}</div>
       <button type="button" class="btn btn-primary" data-mi-add>Log it</button>

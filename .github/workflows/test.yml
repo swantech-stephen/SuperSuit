@@ -4,10 +4,11 @@ on:
     branches: [main]
   pull_request:
 # A newer push to the same pull request makes the older run pointless: cancel it, so runs don't queue behind
-# ones nobody is waiting for. Runs on main are each left to finish.
+# ones nobody is waiting for. The same on main: when several pull requests merge close together, only the newest
+# commit's run is kept, since it tests everything the earlier ones would have.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 jobs:
   unit:
     runs-on: ubuntu-latest
@@ -19,6 +20,22 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      # Again on a US clock: a date cut from a UTC timestamp is tomorrow's all evening there (#1415)
+      - run: npm test
+        env:
+          TZ: America/Los_Angeles
+  # Update in place (#1484) starts the server again by exit code, and Windows treats processes and signals
+  # differently: the restart test runs there too (#1489). Only that file, so the job stays short.
+  restart-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node --test test/app-update.test.js
   # The browser tests run one file at a time (workers: 1), so they are split across parallel jobs to keep
   # each one well under its time limit as the suite grows. Add a shard here if a job gets near 30 minutes.
   e2e:
@@ -27,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       # A pull request that changes only documents and pictures skips the browser tests (#1357): the job still
@@ -40,6 +57,9 @@ jobs:
         run: |
           gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
           node "dev tools/ci-docs-only.js" "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          # A pull request runs the browser tests that have to do with what it changed, plus the ones that walk
+          # the whole app; "all" when the change could affect anything. main runs every test.
+          node "dev tools/ci-affected-specs.js" "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/specs.txt"
       - if: steps.scope.outputs.docs_only != 'true'
         uses: actions/setup-node@v4
         with:
@@ -49,7 +69,10 @@ jobs:
       - if: steps.scope.outputs.docs_only != 'true'
         run: npx playwright install --with-deps chromium
       - if: steps.scope.outputs.docs_only != 'true'
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+        run: |
+          specs=""
+          if [ -f "$RUNNER_TEMP/specs.txt" ] && [ "$(head -n 1 "$RUNNER_TEMP/specs.txt")" != "all" ]; then specs=$(tr '\n' ' ' < "$RUNNER_TEMP/specs.txt"); fi
+          npm run test:e2e -- $specs --shard=${{ matrix.shard }}/6 --pass-with-no-tests
         env:
           CI: "1"
       - if: failure()

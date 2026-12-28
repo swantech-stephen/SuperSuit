@@ -30,9 +30,13 @@ window.renderSaveStatus = function renderSaveStatus(state) {
       return;
     }
     const inSync = fingerprintCase(caseData) === cloudSyncHash;
+    // A current backup in the folder is a second place too (#1498): the chip doesn't warn then
+    const f = window.backupFolderState && backupFolderState.info;
+    const matter = f && f.allowed && f.on && !f.missing && window.backupMatterName ? backupMatterName() : "";
+    const backedUp = !!matter && !!BackupSchedule.lastAt(f.files, matter) && !BackupSchedule.overdue(f, f.files, matter);
     el.textContent = inSync
       ? `Saved to cloud${cloudSyncedAt ? ` · ${formatDateTime(cloudSyncedAt)}` : ""}`
-      : "Saved in this browser · not in cloud yet";
-    el.className = `status-chip ${inSync ? "is-ok" : "is-warn"}`;
+      : backedUp ? "Saved in this browser · backed up to a folder" : "Saved in this browser · not in cloud yet";
+    el.className = `status-chip ${inSync || backedUp ? "is-ok" : "is-warn"}`;
   }, 400);
 }

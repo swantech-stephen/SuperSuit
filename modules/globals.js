@@ -74,7 +74,7 @@ var aiAvailable = false;
 
 // What the combined document list in the left sidebar shows (issue #82): a category filter and a sort order.
 // See document-list.js; kept for this page visit only.
-var documentView = { filter: "all", sort: "category" };
+var documentView = { filter: "all", sort: "category", layout: "cards", size: "m", wide: false, open: "" };
 
 // The recorded agent run the demo is playing or has played (demo-agent-run.js): { key, turns, at, fast }, or null.
 // While it is set the chat shows without an AI model, and the model's messages come from the recording.
@@ -267,3 +267,22 @@ window.networkState = { offline: false, log: null };
 // Start with your papers (#1370): the next batch of uploads is shown sorted when it has been read
 window.paperSortAfterUpload = false;
 window.screenDialect = "court";   // "records" on a matter that isn't a lawsuit: its windows say document, not exhibit (#1380)
+
+// Connectors (#1450): the outside MCP servers the person added, and the agent tools that come from them now.
+// The Claude Code link leaves those tools out: an outside app gets SuperSuit's tools, not a way through SuperSuit
+// to the person's other services.
+// The version tag (#1484): what the server said when this page opened, and what it says now
+window.versionState = { loaded: null, info: null, updating: false, told: false };
+// Backups to a folder (#1488): the folder's settings and files as last read
+window.backupFolderState = { info: null, running: false, failedAt: 0 };
+window.versionState = { loaded: null, info: null, updating: false, told: false, changelog: null, changes: [] };
+// The problems log (#1486): what this page has still to send, the list last read, and when the page opened
+window.problemsState = { waiting: [], timer: 0, list: [], openedAt: Date.now() };
+// The inbox folder (#1481): what the server last said is in it, and whether files are being added now
+window.inboxFolderState = { info: null, adding: false };
+window.connectorState = { list: [], tools: [], problems: [], loaded: false, lastRun: null };
+window.connectorSignInWait = null;   // the sign-in a Connectors window is waiting on (#1466)
+window.connectorToolNames = new Set();
+
+// Until when the next window to open counts as one the assistant opened (agent-tool-show-screen.js)
+window.assistantOpensUntil = 0;

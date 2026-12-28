@@ -15,12 +15,19 @@ document.addEventListener("DOMContentLoaded", () => { window.caseStateReady = Pr
 document.addEventListener("DOMContentLoaded", () => { window.caseStateReady.then(() => { if (typeof caseChannelMarkDay === "function") caseChannelMarkDay(); }); });
 document.addEventListener("DOMContentLoaded", () => initWorkspaceTabs());
 document.addEventListener("DOMContentLoaded", () => watchUnlabeledFields());
+document.addEventListener("DOMContentLoaded", () => { initFieldSourcePins(); initBoxSuggestions(); initSayItOnce(); });
+document.addEventListener("DOMContentLoaded", () => initInboxFolder());
+document.addEventListener("DOMContentLoaded", () => initBackupFolder());
+document.addEventListener("DOMContentLoaded", () => initVersionTag());
+initProblems();
 document.addEventListener("DOMContentLoaded", () => loadNetworkState());
 document.addEventListener("DOMContentLoaded", () => { const sel = document.getElementById("chatPlanFirst"); if (sel && typeof planFirstSetting === "function") sel.value = planFirstSetting(); });
 // Enabled plugins load after the app's own modules (issue #314), and after the saved case: a plugin that writes
 // its data as it loads would otherwise have it replaced when the case arrives
 document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => loadPlugins()));
 document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => initClaudeCodeLink()));
+// Connectors (#1450): the tools of the outside services the person added, offered to the assistant
+document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => loadConnectorTools()).catch(() => {}));
 document.addEventListener("DOMContentLoaded", () => addSectionHelp());
 // The chosen language (#310): nothing runs in English
 document.addEventListener("DOMContentLoaded", () => { renderLanguagePicker(); if (currentLanguage() !== "en") setLanguage(currentLanguage()); });

@@ -1,0 +1,26 @@
+/* The version tag in the header and its window (#1484) */
+.app-bar-status button#versionTag.status-chip {
+  border: 0;
+  color: inherit;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.app-bar-status button#versionTag.status-chip:hover, .app-bar-status button#versionTag.status-chip:focus-visible { opacity: 1; }
+.app-bar-status button#versionTag.status-chip.is-warn { opacity: 1; background: var(--warning-bg); color: var(--warning); }
+.app-bar-status button#versionTag[hidden] { display: none; }
+@media (max-width: 640px) { .app-bar-status button#versionTag.status-chip { min-height: 32px; } }
+.version-window p { margin: 4px 0; }
+.version-window .version-state[data-state="reload"], .version-window .version-state[data-state="restart"], .version-window .version-state[data-state="behind"] { color: var(--warning); }
+.version-window .version-incoming { margin: 6px 0; padding-left: 18px; font-size: 0.9rem; }
+/* What changed (#1487): the line after an update, and the list */
+.updated-line {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 900;
+  display: flex; gap: 12px; align-items: center;
+  padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg);
+}
+.updated-line .btn-link { min-height: 32px; min-width: 32px; }
+.whats-new .whats-new-list { margin: 6px 0; padding-left: 18px; max-height: 55vh; overflow: auto; }
+.whats-new .whats-new-list li { margin: 8px 0; }

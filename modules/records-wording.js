@@ -13,15 +13,26 @@
   const SENTENCES = new Map(Object.entries({
     "Attached evidence": "Attached documents",
     "Your case": "Your records",
+    "Saved to this case": "Saved to these records",
+    "Saved to this case.": "Saved to these records.",
     "Work the case": "Work your records",
     "Today in the case": "Today in your records",
     "Know your case (a quiz)": "Know your records (a quiz)",
-    "Start over with an empty case": "Start over with empty records"
+    "Start over with an empty case": "Start over with empty records",
+    "Your cases": "Your matters",
+    "Case details": "Your details",
+    "My cases": "My matters",
+    "Cases shared with me": "Matters shared with me",
+    "Download full backup (case and original files)": "Download full backup (records and original files)",
+    "Export case file (JSON, no original files)": "Export matter file (JSON, no original files)",
+    "Import case file or restore a backup": "Import a matter file or restore a backup"
   }));
 
   // Sentences and parts of paragraphs, each long enough to mean one thing only
   const FRAGMENTS = [
     ["to review before filing or producing.", "to review before sharing."],
+    ["facts cite a document or an admission", "facts cite a document"],
+    ["fact cites a document or an admission", "fact cites a document"],
     ["A playbook works through the whole case in a set order", "A playbook works through your records in a set order"],
     ["Playbooks: where things stand, fill in what's missing, check before filing", "Playbooks: where your records stand, close out the month, get ready for tax time"],
     ["The screenshots stay as the evidence; each message points to the one it came from.", "The screenshots stay as they are; each message points to the one it came from."],
@@ -36,7 +47,16 @@
     ["Look things up in the case before each question", "Look things up in your records before each question"],
     ["Nothing goes into the case until you add it.", "Nothing goes into your records until you add it."],
     ["Start from what's in the case", "Start from what's in your records"],
-    ["Documents and evidence", "Documents"],
+    ["Documents and evidence", "Your documents"],
+    ["Exhibits and evidence", "Your documents"],
+    ["Also compare it with the case's facts (AI)", "Also compare it with what your records say (AI)"],
+    ["Documents you saved from your drafts, in this case or earlier ones.", "Documents you saved from your drafts, in these records or earlier ones."],
+    ["Starting from one swaps in this case's names and number", "Starting from one swaps in these records' names and number"],
+    ["Courts ask for these at scheduling, and SuperSuit warns you when a hearing, deposition or deadline lands on one.", "SuperSuit warns you when a date or deadline lands on one."],
+    ["Nothing on the court calendar or in your deadlines lands on these dates.", "Nothing in your dates or deadlines lands on these dates."],
+    ["It can't tell you what to do in your case or how a court will decide.", "It can't tell you what to do about your own situation."],
+    ["Save it as a PDF to hand up, or a video to play at a hearing.", "Save it as a PDF to hand over, or a video to play."],
+    ['Private room: show "Plaintiff" and "Defendant" instead of names, and no pictures or private exhibits (for a screen others can see)', "Private room: no pictures or private documents (for a screen others can see)"],
     ["Use the comment button on an exhibit, chronology fact, claim or discovery request.", "Use the comment button on a document or a chronology fact."],
     ["nothing in the case changes on its own", "nothing in your records changes on its own"],
     ["A channel made from this case,", "A channel made from these records,"],

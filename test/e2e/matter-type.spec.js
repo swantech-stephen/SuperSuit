@@ -254,3 +254,98 @@ test("what a records matter exports says Document, with the court tools or in a 
   await expect(page.locator("#matterTitle")).toContainText("Piper");
   expect(await page.evaluate(() => exportDocText("See Exhibit 3, Pg 1"))).toBe("See Exhibit 3, Pg 1");
 });
+
+test("general windows on a records matter leave the lawsuit parts out (#1380)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadSampleMatter("farm"));
+  await expect(page.locator("#matterTitle")).toContainText("MacDonald Family Farm");
+  const closeTop = () => page.evaluate(() => document.querySelector("dialog[open]")?.close());
+
+  // Night shift offers the two jobs that work on documents, not discovery, filings or the case board
+  await page.evaluate(() => { openNightShift(); });
+  let dlg = page.locator("dialog[open]").last();
+  await expect(dlg.locator(".ns-job strong")).toHaveText(["Page digests", "Index for search by meaning"]);
+  await closeTop();
+
+  // People has no witness list to make
+  await page.evaluate(() => { openPeople(); });
+  dlg = page.locator("dialog[open]").last();
+  await expect(dlg.getByRole("button", { name: "Close" })).toBeVisible();
+  await expect(dlg.getByRole("button", { name: "Make witness list" })).toHaveCount(0);
+  await dlg.getByRole("button", { name: "Close" }).click();
+
+  // The interview goes over the records, not their answer or their discovery
+  await page.evaluate(() => { openCaseInterview(); });
+  dlg = page.locator("dialog[open]").last();
+  const focuses = await dlg.locator("[data-focus] option").allTextContents();
+  expect(focuses.some(t => /discovery|complaint/i.test(t))).toBe(false);
+  expect(focuses).toContain("Money and harm");
+  await closeTop();
+
+  // Deadlines says nothing about counting under court rules; the channel has no claims to show
+  await page.evaluate(() => { openDeadlines(); });
+  dlg = page.locator("dialog[open]").last();
+  await expect(dlg.locator("p.muted", { hasText: "Counted under" })).toBeHidden();
+  await closeTop();
+  await page.evaluate(() => { openCaseChannel(); });
+  dlg = page.locator("dialog[open]").last();
+  await expect(dlg.locator('[data-seg="notes"]')).toHaveCount(1);
+  await expect(dlg.locator('[data-seg="claims"], [data-seg="proof"]')).toHaveCount(0);
+  await expect(dlg).toContainText("Private room: no pictures or private documents");
+  await expect(dlg).not.toContainText("Plaintiff");
+  await closeTop();
+  // Find contradictions (their answers against the evidence) is out of the menus until the court tools are shown;
+  // Dates I can't make stays, in plain words
+  await page.evaluate(() => { openUnavailableDates(); });
+  await expect(page.locator("dialog[open]").last()).toContainText("SuperSuit warns you when a date or deadline lands on one.");
+  await closeTop();
+  for (const fn of ["openContradictions()"]) expect(await page.locator(`button.menu-item[onclick="${fn}"]`).evaluate(el => getComputedStyle(el).display)).toBe("none");
+
+  // A lawsuit has all of it
+  await page.evaluate(() => { loadSampleMatter("piper"); });
+  await page.locator("dialog[open]").getByRole("button", { name: "Load sample" }).click();
+  await expect(page.locator("#matterTitle")).toContainText("Piper");
+  await page.evaluate(() => { openNightShift(); });
+  await expect(page.locator("dialog[open]").last().locator(".ns-job")).toHaveCount(8);
+  await closeTop();
+  await page.evaluate(() => { openPeople(); });
+  await expect(page.locator("dialog[open]").last().getByRole("button", { name: "Make witness list" })).toBeVisible();
+});
+
+// The chronology of a records matter says nothing of sides, admissions or exhibits; with the court tools showing it does
+test("a records matter's chronology leaves the court parts out", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(async () => { await loadSampleMatter("farm"); });
+  await page.getByRole("tab", { name: /Chronology/ }).click();
+  const list = page.locator("#timelineList");
+  await expect(list.locator(".timeline-item").first()).toBeVisible();
+  expect(await list.innerText()).not.toMatch(/other side|admission|Plaintiff|Not yet answered/i);   // what shows, not what is hidden
+  await expect(list.locator(".exhibit-tag").first()).toHaveText(/^Document \d+, Pg \d+$/);
+  await expect(list.locator("#sideFilter-timeline, .side-filter").first()).toBeHidden();
+  await expect(page.locator("#workspace")).toContainText("What happened, in date order, each with the page that shows it.");
+  // Editing one: no "Admission requested by", no served date
+  await list.locator('.timeline-item button[title="Edit"]').first().click();
+  await expect(list.locator("#edit-tl-event")).toBeVisible();
+  await expect(list.locator("#edit-tl-side")).toBeHidden();
+  await expect(list.locator("#edit-tl-status")).toBeHidden();
+  await list.getByRole("button", { name: "Cancel" }).click();
+  // Your details: where you are and how to reach you, none of the court's boxes
+  const info = page.locator("#caseInfoContainer");
+  await page.getByRole("tab", { name: "All", exact: true }).click();
+  await expect(page.locator("#caseDetailsTitle")).toContainText("Your details");
+  await expect(info.getByLabel("State")).toBeVisible();
+  await expect(info.getByLabel("Mailing address")).toHaveValue(/Sample Farm Lane/);
+  const labels = await info.locator("label, .subsection-title").evaluateAll(els => els.filter(e => e.offsetParent !== null).map(e => e.innerText.trim()));
+  expect(labels).toEqual(["State", "County", "Your contact details", "Mailing address", "Telephone", "Email"]);
+  await page.getByRole("tab", { name: /Chronology/ }).click();
+  // The File menu says matters, not cases
+  await page.locator("#workspace .header-actions details.menu", { has: page.locator("summary", { hasText: "File" }) }).locator("summary").click();
+  await expect(page.getByRole("button", { name: "My matters" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => setShowCourtTools(true));
+  await expect(list.locator(".timeline-item").first()).toContainText(/ours/i);
+  await page.getByRole("tab", { name: "All", exact: true }).click();
+  await expect(page.locator("#caseDetailsTitle")).toContainText("Case details");
+  await expect(info.getByLabel("Plaintiff(s)")).toBeVisible();
+  await expect(info.getByText("Your contact details")).toBeHidden();
+});

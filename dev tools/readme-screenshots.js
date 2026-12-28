@@ -443,6 +443,23 @@ async function main() {
       await closeDialogs();
     }
 
+    // Say it once (#1513): the employer typed in one window, offered in the next
+    if (!process.env.ONLY || process.env.ONLY.split(",").includes("say-it-once")) {
+      try {
+        await page.evaluate(() => {
+          BoxMemory.remember(caseData, { label: "Employer", value: "Harbor Freight Lines LLC", kind: "text" }, "Unpaid wages and overtime");
+          openSeverance();
+        });
+        await page.waitForSelector("dialog[open] .bx-sug", { timeout: 5000 });
+        await page.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll("dialog[open], dialog[open] *").forEach(el => { el.scrollTop = 0; }); });
+        await page.waitForTimeout(400);
+        const box = await clipOf("dialog[open]", 0);
+        await shot("say-it-once", { clip: { ...box, height: Math.min(box.height, 420) } });
+        await page.evaluate(() => { BoxMemory.forget(caseData, "Employer"); });
+      } catch (err) { problems.push(`say-it-once: ${err.message}`); }
+      await closeDialogs();
+    }
+
     await page.evaluate(key => loadSampleMatter(key), DEMO_CASE);
     await page.waitForTimeout(500);
     await page.evaluate(() => document.querySelectorAll(".toast-region").forEach(t => t.remove()));

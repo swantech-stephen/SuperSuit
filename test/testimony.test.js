@@ -86,8 +86,8 @@ test("the context block puts kept notes first and the statements that fit the qu
 });
 
 test("the sheet text lists every statement with its date and source", () => {
-  const c = { interview: { turns: [{ role: "q", text: "What happened?", at: Date.UTC(2026, 0, 2) }, { role: "a", text: "He shoved me.", at: Date.UTC(2026, 0, 2) }] } };
-  T.record(c, "I called the police on January 3.", { at: Date.UTC(2026, 0, 3) });
+  const c = { interview: { turns: [{ role: "q", text: "What happened?", at: new Date(2026, 0, 2, 12).getTime() }, { role: "a", text: "He shoved me.", at: new Date(2026, 0, 2, 12).getTime() }] } };
+  T.record(c, "I called the police on January 3.", { at: new Date(2026, 0, 3, 12).getTime() });
   const s = T.sheetText(c);
   assert.match(s, /1\. 2026-01-02 · Case interview\n   Question: What happened\?\n   He shoved me\./);
   assert.match(s, /2\. 2026-01-03 · Chat\n   I called the police on January 3\./);
@@ -97,4 +97,33 @@ test("reading adds nothing to the case", () => {
   const c = { timeline: [] };
   T.all(c); T.search(c, "x"); T.contextBlock(c, { query: "x" }); T.counts(c); T.sheetText(c);
   assert.deepEqual(Object.keys(c), ["timeline"]);
+});
+
+test("Testify notes are statements too: read live, not the archived, empty or already-sent ones", () => {
+  const c = { testimony: [{ id: "st1", text: "The locks were changed on May 3.", source: "typed", at: Date.parse("2026-05-04"), ref: "Testify T2" }],
+    testify: [
+      { id: "T1", text: "Dale texted that the heat would be fixed Friday.", createdAt: "2026-04-02T15:00:00.000Z", at: "2026-04-01T09:30", where: "Unit 4", who: ["Dale"] },
+      { id: "T2", text: "Locks changed.", createdAt: "2026-05-03T15:00:00.000Z" },
+      { id: "T3", text: "Old note", createdAt: "2026-01-01T00:00:00.000Z", archived: true },
+      { id: "T4", text: "  ", files: ["u1"], createdAt: "2026-01-02T00:00:00.000Z" }] };
+  const before = JSON.stringify(c);
+  const all = T.all(c);
+  assert.deepEqual(all.map(s => s.id), ["tf-T1", "st1"]);
+  assert.equal(all[0].source, "testify");
+  assert.equal(all[0].note, "T1");
+  assert.equal(all[0].text, "Dale texted that the heat would be fixed Friday.\n(Where: Unit 4. Who was there: Dale)");
+  assert.equal(new Date(all[0].at).toISOString().slice(0, 10), "2026-04-01");
+  assert.equal(JSON.stringify(c), before);                       // reading changes nothing
+  assert.equal(T.all({}).length, 0);
+  assert.match(T.contextBlock(c, { query: "heat" }), /\(2026-04-01, Testify\) Dale texted that the heat/);
+  assert.equal(T.search(c, "heat").statements[0].id, "tf-T1");
+  assert.equal(T.counts(c).statements, 2);
+  assert.match(T.edit(c, "tf-T1", "x").error, /change it in Testify/);
+  assert.match(T.remove(c, "tf-T1").error, /in Testify/);
+});
+
+test("a statement's day is the day where the person is, not UTC's", () => {
+  const evening = new Date(2026, 4, 12, 21, 30).getTime();   // 9:30 pm local on May 12
+  assert.equal(T.dayOf(evening), "2026-05-12");
+  assert.equal(T.dayOf(0), "");
 });

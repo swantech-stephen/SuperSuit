@@ -92,4 +92,15 @@ test("Sales log: tap sales on the phone, accept them, add one by hand, totals an
   expect(tool.sales).toBe(3);
   expect(tool.top).toEqual({ item: "Eggs", qty: 6, total: "$30.00" });
   expect(tool.by).toBe("agent");
+
+  // a sale given flat, under the names a person would use, is added (it used to answer with the totals, unchanged)
+  const flat = await page.evaluate(async () => {
+    const run = ChatAgent.createRun("agent");
+    const out = await AgentTools.call("sales_log", { item: "Eggs", quantity: 30, price: 5.5, date: "2026-12-19" }, { run, caseData, subagent: null, inPool: false, claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) });
+    return { added: out.result.added, readAs: out.result.readAs, ignored: out.result.ignoredArguments, n: Sales.list(caseData).length };
+  });
+  expect(flat.added).toMatchObject({ item: "Eggs", qty: 30, cents: 550, on: "2026-12-19" });
+  expect(flat.readAs).toBe("quantity was read as qty; date was read as on.");
+  expect(flat.ignored).toBeUndefined();
+  expect(flat.n).toBe(4);
 });

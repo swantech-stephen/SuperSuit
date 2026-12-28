@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const ClaudeBridge = require("../modules/claude-bridge");
-const MCP = require("../claude-code-plugin/opencase-mcp");
+const MCP = require("../claude-code-plugin/supersuit-mcp");
 
 const fakeTimers = () => {
   const list = [];
@@ -67,6 +67,17 @@ test("a tool the tab didn't offer is refused with a hint about changes", async (
   assert.match(r.error, /change the case/);
 });
 
+test("a tool put away with its pack says which pack to turn on", async () => {
+  const b = ClaudeBridge.create();
+  b.hello(1, { tools, allowEdits: true, packsOff: { jury_notes: { id: "trial", label: "Trial" }, "Bad Name": { id: "x", label: "X" }, no_label: { id: "y" } } });
+  assert.strictEqual((await b.call(1, "jury_notes", {})).error, 'jury_notes is in the Trial pack, which is off for this matter. Turn it on first: manage_packs with turn_on "trial".');
+  assert.match((await b.call(1, "no_label", {})).error, /has no tool called no_label/);
+  b.hello(1, { tools: tools.slice(0, 1), allowEdits: false, packsOff: { jury_notes: { id: "trial", label: "Trial" } } });
+  assert.match((await b.call(1, "jury_notes", {})).error, /turn_on "trial" \(the person has to allow changes, or turn it on in Case → More → Packs\)\.$/);
+  assert.deepStrictEqual(ClaudeBridge.cleanPacksOff({ a_tool: { id: "After Judgment!", label: "<b>After</b> judgment" }, b_tool: "trial" }), { a_tool: { id: "fterudgment", label: "bAfterb judgment" } });
+  assert.deepStrictEqual(ClaudeBridge.cleanPacksOff([1, 2]), {});
+});
+
 test("a tab that stops polling counts as gone", async () => {
   let t = 1000;
   const b = ClaudeBridge.create({ now: () => t, timers: fakeTimers() });
@@ -128,7 +139,7 @@ test("every plugin command names only tools that exist", () => {
   const fs = require("node:fs"), path = require("node:path");
   const dir = path.join(__dirname, "..", "claude-code-plugin", "commands");
   const mods = path.join(__dirname, "..", "modules");
-  const known = new Set(["opencase_status"]);
+  const known = new Set(["supersuit_status"]);
   for (const f of fs.readdirSync(mods)) for (const m of fs.readFileSync(path.join(mods, f), "utf8").matchAll(/name: "([a-z0-9_]+)"/g)) known.add(m[1]);
   const files = fs.readdirSync(dir).filter(f => f.endsWith(".md"));
   assert.ok(files.length >= 4);
@@ -142,15 +153,15 @@ test("every plugin command names only tools that exist", () => {
 });
 
 test("document resource addresses round-trip", () => {
-  assert.strictEqual(MCP.docUri("Exhibit 3"), "opencase://document/Exhibit%203");
-  assert.strictEqual(MCP.docUri("Discovery 2", 4), "opencase://document/Discovery%202/page/4");
-  assert.deepStrictEqual(MCP.parseDocUri("opencase://document/Exhibit%203/page/2"), { ref: "Exhibit 3", page: 2 });
+  assert.strictEqual(MCP.docUri("Exhibit 3"), "supersuit://document/Exhibit%203");
+  assert.strictEqual(MCP.docUri("Discovery 2", 4), "supersuit://document/Discovery%202/page/4");
+  assert.deepStrictEqual(MCP.parseDocUri("supersuit://document/Exhibit%203/page/2"), { ref: "Exhibit 3", page: 2 });
   assert.deepStrictEqual(MCP.parseDocUri(MCP.docUri("Answer")), { ref: "Answer", page: null });
   assert.strictEqual(MCP.parseDocUri("file:///etc/passwd"), null);
-  assert.strictEqual(MCP.parseDocUri("opencase://document/%E0%A4%A"), null);
+  assert.strictEqual(MCP.parseDocUri("supersuit://document/%E0%A4%A"), null);
 });
 
-const Plugin = require("../claude-code-plugin/opencase-mcp.js");
+const Plugin = require("../claude-code-plugin/supersuit-mcp.js");
 const { create: makeTools } = require("../modules/agent-tool-registry");
 
 test("a short tool list for hosts that load every tool (#1326): core tools, find_tools and call_tool", () => {
@@ -177,21 +188,21 @@ test("a short tool list for hosts that load every tool (#1326): core tools, find
 });
 
 test("which hosts get the short list (#1326)", async () => {
-  const env = process.env.OPENCASE_TOOLS;
+  const env = process.env.SUPERSUIT_TOOLS;
   try {
-    delete process.env.OPENCASE_TOOLS;
+    delete process.env.SUPERSUIT_TOOLS;
     await Plugin.handle({ id: 1, method: "initialize", params: { clientInfo: { name: "claude-code" } } });
     assert.strictEqual(Plugin.wantShort(500), false);
     const other = await Plugin.handle({ id: 2, method: "initialize", params: { clientInfo: { name: "some-desktop-app" } } });
     assert.strictEqual(Plugin.wantShort(500), true);
     assert.strictEqual(Plugin.wantShort(40), false);
     assert.match(other.result.instructions, /find_tools/);
-    process.env.OPENCASE_TOOLS = "all";
+    process.env.SUPERSUIT_TOOLS = "all";
     assert.strictEqual(Plugin.wantShort(500), false);
-    process.env.OPENCASE_TOOLS = "short";
+    process.env.SUPERSUIT_TOOLS = "short";
     assert.strictEqual(Plugin.wantShort(3), true);
   } finally {
-    if (env === undefined) delete process.env.OPENCASE_TOOLS; else process.env.OPENCASE_TOOLS = env;
+    if (env === undefined) delete process.env.SUPERSUIT_TOOLS; else process.env.SUPERSUIT_TOOLS = env;
   }
 });
 
@@ -249,9 +260,60 @@ test("an argument the tool doesn't have is named in the result (#1326)", async (
   const T = makeTools();
   T.register({ name: "find_words", description: "x", parameters: { type: "object", properties: { query: { type: "string" } } }, run: async args => (args.query ? { hits: 2 } : { error: "Give the words to look for." }) });
   T.register({ name: "no_args", description: "x", parameters: { type: "object", properties: {} }, run: async () => ({ ok: true }) });
-  assert.strictEqual((await T.call("find_words", { words: "goose" })).result.error, "Give the words to look for. This tool takes: query. (Not one of them: words.)");
+  assert.strictEqual((await T.call("find_words", { wordz: "goose" })).result.error, "Give the words to look for. This tool takes: query. (Not one of them: wordz.)");
+  // another name for the same argument is read as it, and the result says so
+  assert.deepStrictEqual((await T.call("find_words", { words: "goose" })).result, { hits: 2, readAs: "words was read as query." });
+  assert.deepStrictEqual((await T.call("find_words", { query: "goose", search: "duck" })).result.ignoredArguments.slice(0, 6), "search");
+  assert.deepStrictEqual(T.adoptArgs({ ref: "Exhibit 2", pages: "1" }, { properties: { document: {}, pages: {} } }), { args: { document: "Exhibit 2", pages: "1" }, readAs: ["ref was read as document"] });
+  assert.deepStrictEqual(T.adoptArgs({ exhibit: "1" }, { properties: { exhibit: {}, document: {} } }).readAs, []);
+  // inside an argument that is a set of named values too
+  assert.deepStrictEqual(T.adoptArgs({ add: { name: "Truck registration", date: "2027-03-01" } }, { properties: { add: { type: "object", properties: { title: {}, due: {} } } } }),
+    { args: { add: { title: "Truck registration", due: "2027-03-01" } }, readAs: ["add.name was read as add.title", "add.date was read as add.due"] });
+  // what was left out is said first, where it is read
+  assert.strictEqual(Object.keys((await T.call("find_words", { query: "goose", page: 2 })).result)[0], "ignoredArguments");
+  // "Unknown action." names the action and the ones there are
+  T.register({ name: "things", description: "x", parameters: { type: "object", properties: { action: { type: "string", enum: ["list", "add"] } } }, run: async (a, ctx) => (a.action === "list" ? { n: 0 } : ctx.fail("Unknown action.")) });
+  assert.strictEqual((await T.call("things", { action: "add_service" }, { fail: error => ({ result: { error } }) })).result.error, 'Unknown action "add_service". The actions are: list, add.');
   assert.deepStrictEqual((await T.call("find_words", { query: "goose", page: 2, exhibit: "1" })).result, { hits: 2, ignoredArguments: "page, exhibit aren't arguments of this tool, so they were left out. This tool takes: query." });
   assert.deepStrictEqual((await T.call("find_words", { query: "goose" })).result, { hits: 2 });
   assert.deepStrictEqual((await T.call("no_args", { x: 1 })).result, { ok: true });
   assert.deepStrictEqual(T.noteArgs([1, 2], { x: 1 }, { properties: {} }), [1, 2]);
+});
+
+test("the plugin reads what was set up under the project's earlier name", () => {
+  // the old document address, and the old name of the status tool, are still understood
+  assert.deepStrictEqual(MCP.parseDocUri("opencase://document/Exhibit%203/page/2"), { ref: "Exhibit 3", page: 2 });
+  assert.strictEqual(MCP.docUri("Exhibit 3"), "supersuit://document/Exhibit%203");
+  const fs = require("fs"), path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "claude-code-plugin", "supersuit-mcp.js"), "utf8");
+  for (const kept of ["OPENCASE_${name}", '".opencase"', '"opencase_status"']) assert.ok(src.includes(kept), kept);
+  const market = JSON.parse(fs.readFileSync(path.join(__dirname, "..", ".claude-plugin", "marketplace.json"), "utf8"));
+  assert.deepStrictEqual([market.name, market.plugins[0].name], ["supersuit", "supersuit"]);
+  const mcp = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "claude-code-plugin", ".mcp.json"), "utf8"));
+  assert.ok(fs.existsSync(path.join(__dirname, "..", "claude-code-plugin", mcp.mcpServers.supersuit.args[0].replace("${CLAUDE_PLUGIN_ROOT}/", ""))));
+});
+
+test("a read-only link (#1445) is never offered, and can't call, a tool that changes the case or the script's file tools", async () => {
+  const b = ClaudeBridge.create();
+  b.hello(1, { caseTitle: "A v. B", allowEdits: true, tools: [{ name: "read_it" }, { name: "change_it", edits: true }, { name: "send_file", internal: true }, { name: "receive_file", edits: true, internal: true }] });
+  assert.deepEqual(b.tools(1, { readOnly: true }).map(t => t.name), ["read_it"]);
+  assert.equal(b.tools(1).length, 4);
+  assert.deepEqual([b.status(1, { readOnly: true }).allowEdits, b.status(1, { readOnly: true }).readOnly, b.status(1, { readOnly: true }).tools], [false, true, 1]);
+  assert.deepEqual([b.status(1).allowEdits, b.status(1).readOnly, b.status(1).tools], [true, undefined, 2]);
+  assert.match((await b.call(1, "change_it", {}, { readOnly: true })).error, /read only/);
+  assert.match((await b.call(1, "send_file", {}, { readOnly: true })).error, /read only/);
+  // a read goes through to the tab, named for the link
+  const asked = b.call(1, "read_it", { a: 1 }, { readOnly: true, app: "Cursor" });
+  const got = await b.next(1, { wait: 50 });
+  assert.deepEqual([got.name, got.app], ["read_it", "Cursor"]);
+  b.result(1, got.id, { ok: 1 });
+  assert.deepEqual(await asked, { ok: 1 });
+});
+
+test("a read-only link is offered only the skills whose tools it has", () => {
+  const b = ClaudeBridge.create();
+  b.hello(1, { allowEdits: true, tools: [{ name: "read_it" }, { name: "change_it", edits: true }],
+    prompts: [{ name: "look", text: "Look.", tools: ["read_it"] }, { name: "fix", text: "Fix.", tools: ["read_it", "change_it"] }, { name: "old", text: "From a tab that sent no tools." }] });
+  assert.deepEqual(b.prompts(1).map(p => p.name), ["look", "fix", "old"]);
+  assert.deepEqual(b.prompts(1, { readOnly: true }).map(p => p.name), ["look"]);
 });

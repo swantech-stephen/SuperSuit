@@ -2,13 +2,15 @@
 // electron-builder packs it. Data is never copied: the desktop app keeps it in the user's app-data folder.
 const fs = require("fs");
 const path = require("path");
+const PageLibs = require("./page-libs");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(__dirname, "app");
 const FILES = ["server.js", "main.js", "style.css", "opencase.html", "index.html", "login.html", "admin.html",
   "phone-upload.html", "present.html", "channel.html", "testify-phone.html", "companion.html", "sw.js", "manifest.webmanifest", "package.json", "LICENSE"];
 // docs: the guides, and the screenshots the landing page shows
-const DIRS = ["modules", "styles", "icons", "plugins", "bench", "docs"];
+// claude-code-plugin: the MCP script, which the server also runs for apps that connect by address (/mcp)
+const DIRS = ["modules", "styles", "icons", "plugins", "bench", "docs", "claude-code-plugin"];
 
 function copy() {
   fs.rmSync(OUT, { recursive: true, force: true });
@@ -24,7 +26,9 @@ function copy() {
   const have = require("./package.json").dependencies || {};
   const missing = want.filter(d => !have[d]);
   if (missing.length) throw new Error(`desktop/package.json is missing dependencies: ${missing.join(", ")}`);
-  console.log(`Copied the app into ${path.relative(ROOT, OUT)}`);
+  // The page's libraries, so a first run needs no internet (page-libs.js)
+  const libs = PageLibs.copyInto(path.join(__dirname, "node_modules"), path.join(OUT, "page-libs"));
+  console.log(`Copied the app into ${path.relative(ROOT, OUT)}, with ${libs} page library files`);
 }
 
 if (require.main === module) copy();

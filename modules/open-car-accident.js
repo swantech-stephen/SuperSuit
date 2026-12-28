@@ -32,7 +32,7 @@ window.renderCarAccident = function renderCarAccident(wrap) {
       ${inp("otherDriver", "Other driver")}${inp("otherPlate", "Their plate")}${inp("otherInsurer", "Their insurer")}${inp("otherClaimNumber", "Claim number")}${inp("otherAdjuster", "Adjuster")}
       ${inp("myInsurer", "My insurer")}${inp("myClaimNumber", "My claim number")}</div>
     <h4>Damages</h4>
-    <ul class="cwr-list">${t.damages.map(x => `<li><span><strong>${e(C.KINDS[x.kind])}:</strong> ${e(C.money(x.amount))}${x.note ? ` · ${e(x.note)}` : ""}</span><button type="button" class="btn btn-sm" data-cwr-remove="damages" data-id="${e(x.id)}" aria-label="Remove ${e(C.KINDS[x.kind])}">Remove</button></li>`).join("") || '<li class="field-hint">None yet. Add the repair estimate, rental, towing and anything else the crash cost you.</li>'}</ul>
+    <ul class="cwr-list">${t.damages.map(x => `<li><span data-source-row="${e(x.id)}" data-source-label="Loss" data-source-name="${e(C.KINDS[x.kind])}" data-source-value="${e(C.money(x.amount))}"><strong>${e(C.KINDS[x.kind])}:</strong> ${e(C.money(x.amount))}${x.note ? ` · ${e(x.note)}` : ""}</span><button type="button" class="btn btn-sm" data-cwr-remove="damages" data-id="${e(x.id)}" aria-label="Remove ${e(C.KINDS[x.kind])}">Remove</button></li>`).join("") || '<li class="field-hint">None yet. Add the repair estimate, rental, towing and anything else the crash cost you.</li>'}</ul>
     ${tot.total ? `<p class="cwr-total">Total: <strong>${e(C.money(tot.total))}</strong></p>` : ""}
     <div class="cwr-add" data-list="damage">
       <select class="field-input" data-new="kind" aria-label="Kind of damage">${Object.entries(C.KINDS).map(([k, l]) => `<option value="${k}">${e(l)}</option>`).join("")}</select>

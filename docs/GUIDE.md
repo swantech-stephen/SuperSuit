@@ -62,6 +62,10 @@ Open any page in a viewer with zoom, rotate, page-by-page navigation and the ori
 
 Research also links site searches of the main social networks (Facebook, Instagram, X, LinkedIn, TikTok, YouTube, Reddit), and each saved finding with a web address has an **archived copies** link to the Internet Archive, for posts since deleted. **Capture page** keeps a finding as an exhibit with its checksum and time. **Check against their testimony** then sets the person's findings against what they said in their deposition (an exhibit marked with them as the witness) and, for a party, their answers: each conflict shows what they said, what the record shows, and why, and is kept only if both quotes are found word for word. The agent can do the same with `check_person_records`.
 **Scanned pages** (images and PDF pages with no text layer) are read with OCR when they're uploaded, in the browser: nothing is sent anywhere, and the OCR library (tesseract.js, about 7 MB) loads from the CDN the first time it's needed. The text is stored on the page marked as OCR, so search, ingest, depositions and the agent can use it; pages OCR found hard to read still go to the AI as images. Turn it off in AI settings to run it on request instead: **Read scanned pages** on a document, **Evidence → Read scanned pages (OCR)** for the whole case, or ask the agent. PDF text now keeps its line breaks.
+**Packs:** not every matter needs every tool. Case → More → **Packs** (also in the Records menu) lists the sets that can be switched per matter: Everyday disputes (the Situations button and its tools), Trial, After judgment, Business records and Farm records. A new lawsuit starts with Trial and After judgment on; a farm matter starts with Farm and Business records on; a pack whose tools you've already used stays on. On a lawsuit, **Hide what the case hasn't reached yet** keeps Trial and After judgment out of the menus until there is a trial or pretrial date, a judgment or a verdict; they come on by themselves then, and you are told. Turning a pack off hides its buttons and keeps the AI from being offered its tools (Claude connected through the plugin too: asked for one, it is told which pack to turn on); what you saved with them stays. Can't find a tool? Press Ctrl+K and type its name: tools in a pack that is off are listed with the pack's name, and choosing one offers to turn the pack on.
+
+**Take a note from a page:** in the page viewer, press Annotate and drag a square around what matters (it's the tool annotate mode starts with). SuperSuit reads the words in the square and shows them beside that piece of the page so you can fix anything read wrong; add why it matters and press **Save to Testify**. The note quotes the words, names the document and page, and has the document attached, so you can get back to the page from the note. A box is left on the page unless you untick it. A locked exhibit still takes notes; it just gets no box.
+
 **Redaction:** in the page viewer, Annotate → **Redact** (the black bar) marks what to black out. When evidence is produced, an exhibit with redactions goes out as a Bates-stamped PDF with the boxes burned in solid black and labelled "REDACTED - <privilege>", never as its original and never with the text of those pages. The privilege log has a section for each redacted exhibit (the privilege and what is redacted) and lists the redacted pages by Bates number, and the filled-in response says the exhibit is produced with redactions. On screen the box stays see-through, so you can check what it covers.
 **Evidence → Depositions** marks an uploaded transcript with the witness and date, and reads its page:line numbering. Search finds lines across the transcripts, each with its citation ("Hedgehog Dep. 42:2"); pick lines from:to and **Add to chronology** quotes them word for word with the citation and a link to the transcript page. **Draft outline** builds an outline for deposing someone under People: the chronology facts that mention them (denied ones first, to pin down), the exhibits to mark, their discovery answers and earlier testimony. In Agent mode the agent can search and quote transcripts, mark one, and draft an outline with further topics and questions.
 **Motions & trial → Trial exhibits** picks the exhibits for trial (the first time, the ones the chronology and counts cite are ticked) and numbers them P-1, P-2 … (D-1 … for the defense), apart from the working exhibit numbers. Once numbered, an exhibit keeps its number; ones added later go at the end. **Make exhibit list** drafts a captioned trial exhibit list with number, exhibit, description and Bates range, and Offered, Objection and Admitted columns, filled in from the exhibit log in Present (blank until then). **Download zip** gives the exhibits named by trial number ("P-1 - … .pdf"). The binder and the exhibit cards show each one's trial number.
@@ -138,6 +142,53 @@ Cases save in your browser as you work and to the server with **Save to cloud**.
 ## What's next
 
 The Overview tab's **Next steps** panel reads the case and says what to do now and why, most pressing first: deadlines and requests for admission, discovery to answer or chase, new docket entries, letters due for a follow-up, deficient answers to your discovery, and elements of your claims that nothing proves yet. Each step has the button that does it. **Show all** lists every step, and in the chat **What's next?** asks the agent for the same list.
+## Backups to a folder
+
+**File → Backups to a folder** keeps a copy of the open matter in a folder on this computer without you pressing
+anything. Pick the folder, **Every day** or **Every week**, and how many to keep (7 unless you say otherwise).
+
+- While SuperSuit is open, it writes a full backup (the case and every original file, the same file as **Download
+  full backup**) when one is due, and removes that matter's oldest beyond the number kept. Other files in the
+  folder, and other matters' backups, are left alone.
+- Nothing is sent anywhere. For the copy to survive this computer, pick a folder on another drive, or one your own
+  backup or sync program already copies.
+- A backup is made only while SuperSuit is open with that matter. The menu line says when the last one was, and
+  says so plainly when it has been more than twice as long as it should be.
+- To use one: **File → Open a backup** (or **Open a backup** on the start screen), on any copy of SuperSuit.
+
+It is set up on the computer SuperSuit runs on, or by an administrator.
+
+## Version and updating
+
+The small tag at the top (`v1.2.0 · 54c9e71`) is the version and commit that is running. Press it for the details.
+
+- **Reload**: this page is older than the code on the computer. **Reload this page** loads it.
+- **Restart**: the server is running older code than is on the computer. **Restart and reload** starts it again.
+- **Update**: after **Check for updates**, the repository has a newer version. **Update now** downloads it
+  (fast-forward only; a copy with changes that don't fit is left alone and says so), restarts the server if server
+  code changed and reloads the open pages.
+
+**Go back a version.** If an update breaks something, the tag's window offers **Go back a version**: SuperSuit
+returns to the version from before the last update and says so in the window. Your matters aren't touched, and
+nothing is deleted: **Update now** brings the newest back. If an update is refused because files in SuperSuit's
+folder were changed on this computer, the message names them.
+After an update, a line at the bottom says which version the page is now on, with **What changed**: the changelog's
+entries that are new since the page was last open. The tag's window has **What changed** at any time.
+
+Nobody signs in again: a copy started without `JWT_SECRET` keeps its login secret in `data/jwt-secret`. The server
+restarts by itself when it was started with `npm run start`; started another way it tells you to restart it. A page
+with a window open, or a box being typed in, waits and says so instead of reloading under you. Updating is done on
+the computer SuperSuit runs on, or by an administrator; the desktop app keeps its own updater in the File menu.
+
+**Problems.** If something goes wrong in SuperSuit itself, the tag shows a red dot. Its window's **Problems** button
+lists what happened on this page and on the server, newest first, with **Copy** (for a bug report) and **Clear**.
+The list holds only what the code said about itself, never your documents' words or what you typed, and it is kept
+in memory: a restart empties it. A linked AI app reads it with `supersuit_problems`.
+
+An AI app on the computer can do the same through the link: `supersuit_version` says what is running, and
+`update_supersuit` loads new code, for instance after Claude Code changed SuperSuit's own files while working with
+you. The chat's assistant has `app_version`.
+
 ## Explain this
 
 Select any legal text in SuperSuit, such as an order on an exhibit page, a rule, their motion or a draft, and press the **Explain** button that appears beside it. You get what the text says in plain words, what it means for your side, what you must do, its legal terms, and the deadline it sets. The AI only reads the deadline's rule out of the text ("within 14 days after service"); SuperSuit counts the date, moving it off weekends and court holidays. When the text counts from a date it doesn't state, enter that date. **Add to calendar** puts the deadline on the court calendar with the words that set it. In the chat, the agent's **Explain this** skill does the same. It's general information, not legal advice: check the rule or order itself.
@@ -145,6 +196,8 @@ Select any legal text in SuperSuit, such as an order on an exhibit page, a rule,
 ## Undo and history
 
 **Undo** (or Ctrl+Z outside a text field) takes back the last change to the case, and **File → History** lists the last 20 versions kept in this browser, each labelled with what changed it ("before deleting Exhibit 2", "before the agent's changes"), to restore any of them. An agent run, reading the answer or ingesting discovery is one step, and after an agent run the chat offers **Undo the agent's changes**. Restoring keeps the version you leave, and the chat thread stays as it is.
+
+**In how many places is it kept?** Press the save chip at any time. The window adds up the places this matter is kept (this browser, the cloud copy on this server, the backups folder), marks each as current, behind or not set up, and puts the button that fixes it beside it. A matter that is only in this browser says so in red: one cleared browser or lost computer away from gone.
 
 **If the browser runs out of room.** A case with many page images can fill the space a browser allows one site. The save chip at the top then reads **Not saved in this browser**; press it for **Where this case is saved**, which says how much room is used and offers a full backup file, a cloud copy, clearing the earlier versions kept for Undo, and trying the save again. Your work stays in the open tab meanwhile.
 
@@ -181,7 +234,19 @@ Every file you add goes into one **Documents** list in the left sidebar and star
 
 The buttons above the list filter by category or by tag, each with a count. **Sort by** orders the list by category, name, page count or tag. Tags are searched by Ctrl+F and listed with each exhibit for the AI.
 
+**Cards, List, Grid, Pages** choose how the documents are drawn. Cards shows everything about each one. List is one line each: name, description, tags and page count. Grid is a tile with each document's first page, and Pages is a tile for every page; **Tiles** sets their size. **Wider** makes the panel about half the window, for more tiles across. In List, Grid and Pages, a tile's picture opens the page full size, and its name opens the document's full card in place. A link to a document from a fact or a search opens its card the same way. The choice is kept on this computer.
+
 Cases saved before tags existed (with separate exhibit, answer and discovery lists) open as before: they are converted when they load, and keep everything.
+
+### Inbox folder
+
+Under the drop zone, **Set up an inbox folder** names a folder on the computer SuperSuit runs on (it suggests
+`Documents/SuperSuit Inbox`). Point your scanner at it or save downloads there. While the workspace is open, new files
+are listed under the drop zone and **Add them** puts each through the usual upload, oldest first, then moves it to the
+folder's **Added** folder; nothing is deleted. A file still being written waits; a file the upload doesn't read is left
+where it is, with why. Tick **Add new files by themselves** in **Folder settings** to skip the button. It is offered
+only on the computer itself (or to an administrator) and needs no network. The assistant can look in the folder
+(`check_inbox_folder`) and, in Agent mode, add what is there.
 
 ### Viewing pages
 
@@ -261,6 +326,10 @@ The AI doesn't read new uploads on its own: each document has its own button for
 **Several LM Studio computers at once.** Under **More LM Studio servers** in AI settings, press **+ Add a server** for each other computer running LM Studio and enter its address (such as `192.168.1.21`; port 1234 is assumed) and how many requests it takes **At once**. The address above gets its own **At once** too. Each AI request then goes to the least busy server with room; when all are full it waits for one to finish. A server that stops answering, or answers with an error, is skipped for a minute and its request goes to another. Subagents run as many at once as the servers take together: for example this computer at 3 plus three more at 3 each runs 12 at the same time. Load the same model on each, turn on **Serve on Local Network** and **Enable CORS** on each, and press **Test connection**, which checks every server.
 
 With a cloud provider, the case text and exhibit page images for each AI action are sent to that company. Use LM Studio if they must stay on this computer.
+
+**Connectors: another service's tools for the assistant.** **Settings → Connectors** adds an MCP server by its address (a calendar, a mail search, a records lookup, a program on your network), with a header for its key if it needs one. Its tools are then offered to SuperSuit's assistant next to SuperSuit's own. A tool the service marks read-only is offered at once; one that may do something there (send, book, change) only after you tick **Let it act** for that connector, and only in Agent mode. You can run any of its tools yourself under **Run a tool yourself**. What the assistant sends to a connector leaves SuperSuit and goes to that address: each request is listed in **Privacy & network**, and offline mode blocks a connector that isn't on this computer or your network. The key is stored encrypted and never shown again. **A service you sign in to** (most hosted mail, drive and calendar connectors) needs no key: leave the key empty, add it, and press **Sign in**. The service's own sign-in page opens in a new tab; SuperSuit never sees your password, keeps the sign-in encrypted like a key, renews it by itself and forgets it when you press **Sign out**. A service that doesn't let an app register itself can't be signed in to this way yet. **Keeping an answer.** After **Run** in that window, **Keep this in the case** adds the answer to the documents, headed with the connector's name and address, the tool, what was asked and the day, so it can be cited like any other page. The assistant can do the same in Agent mode (`keep_from_connector`), from read-only connector tools only.
+
+**The other direction: your AI app working in SuperSuit.** **Settings → Claude Code** links Claude Code, and **Another AI app** there gives the text to paste for Cursor, Claude Desktop, VS Code, LM Studio, Gemini CLI or Codex. See the [plugin's page](../claude-code-plugin/README.md).
 
 ### Chat and Agent mode
 
@@ -449,11 +518,57 @@ What a phone sends waits in the phone inbox. Nothing goes into the case until yo
 
 A phone link is a secret address: anyone who has it can send to your inbox until you turn it off, which you can do from the same window.
 
+## Where a number came from
+
+Any amount or date you type in a window (a fare, a deposit, the day a notice came) can be pinned to the page that
+proves it. While you are in the box, **Pin its page** appears under it: choose the document and the page. From then
+on the box shows the page, like `Exhibit 3, Pg 1`, each time the window opens; click it to open the page, pick
+another, or unpin. A box with no pin was typed by hand. In some lists (bag items, losses after a crash, payments) each row's
+amount has its own chip; that pin follows the row and goes when the row is removed. The assistant
+can list the pins and set one (`pin_source`), in Agent mode.
+
+The assistant can also put a page in front of you: asked where something comes from, it opens the page it cites
+(`show_on_screen`), or the window you should use next, the way Ctrl+K would. That works in Ask mode and for Claude
+connected through the plugin, changes nothing,
+and goes both ways: asked about "this page" or "what I selected", it looks at which page and window you have open
+(`look_at_screen`). It never opens a demo, another matter, an import or an export.
+
+## Filling in a window
+
+**Say it once.** What you type in a labelled box of one window (the employer, the landlord, a claim number, your
+name) is remembered with the matter. When another window asks for the same thing, it waits at the top of that window:
+*Employer: Harbor Freight Lines LLC, as in Unpaid wages and overtime*. Press **Use** to fill the box; **✕** or
+**Dismiss all** if it isn't right for this window. Nothing is filled in by itself, and no AI is involved. Dates,
+amounts, lists, long text, passwords, card and Social Security numbers and anything typed in a settings window are
+never remembered, nor are labels that mean something different in every window (Name, To, Notes, Address).
+**What's remembered** (in the suggestions, or Ctrl+K → "Say it once") lists every value kept, with **Forget** beside
+each, **Forget all**, and a switch that turns the offers off for the matter.
+
+![The employer typed in one window, offered in the next](screenshots/say-it-once.png)
+
+**Suggestions from your documents.** With a window open, ask the assistant to help fill it in ("fill this in from
+my receipt"). It reads the boxes (`look_at_screen`), and what it finds waits in the same place, each with the page
+it came from (`suggest_for_boxes`). **Use** fills the box and pins that page as its source; the page's button opens
+it so you can check first. A date has to be a real date, an amount a number, a list one of its choices; what isn't
+is left out, and the assistant is told why. This works in Ask mode and for Claude connected through the plugin,
+because nothing changes until you press Use.
+
+If you change the number after pinning, the box shows what it said before and asks you to check the page. A letter
+drafted from that window keeps the pinned pages: the editor lists them above the paper, a click opens each, and
+**List them as enclosures** writes them at the end of the letter so you know what to attach.
+
 ## Testify
 
-**Testify** (on the toolbar) is a notebook for the case. Jot what happened, what someone said, an idea or a to-do, with #tags and photos or files attached. Each note is time-stamped and fingerprinted when written, and an edit keeps the earlier text, so a note's history shows.
+**Testify** (on the toolbar) is the one notebook and journal for a matter. Jot what happened, what someone said, an idea or a to-do, with #tags and photos or files attached. Each note is time-stamped and fingerprinted when written, and an edit keeps the earlier version, so a note's history shows.
 
-A note can be sent on as a chronology fact, one of your statements or an incident journal entry, and the agent can search and add notes. Notes from a Memos server can be brought in. On the phone, Testify is one of the [phone apps](#phone-apps).
+- **A record of something that happened:** open **When, where, who was there** under the note and fill in what applies. It suits disputes that keep going, such as custody, a landlord or a workplace.
+- **Find it again:** search by words, a place or a person, pick a #tag or a day, or set **From** and **To** dates.
+- **Print the log** gives a printable table of the notes shown, oldest first, with when each was written, its fingerprint and its edits.
+- **Make it a fact** turns a note into a chronology fact (with where and who), citing its attachments. **Add to My statements** keeps it as your own words.
+- **From your phone:** Testify is one of the [phone apps](#phone-apps), and the phone upload page's **Write a journal entry** saves a note here.
+- The agent can search the notes (by words, tag, dates or person), add one you describe, and send notes to the chronology. Notes from a Memos server can be brought in.
+
+The incident journal used to be its own window. Its entries are Testify notes now: a case saved with journal entries gets them moved over the first time it is opened, each with the same words, time, place, people and attachments, its old number (J3) beside the new one, and the fingerprint it had kept on the printed log.
 
 ## Records
 
@@ -551,16 +666,6 @@ The chat agent can import docket text or a CSV you paste into the chat: it shows
 - **Record citations:** write `#[R. 12]` anywhere in the case and it opens that page, the way exhibit citations do.
 - **Brief:** write each section (statement of the case, issues, facts, standard of review, argument, conclusion). It counts words against the court's limit where one is on record, flags citations past the end of the record and facts with no record citation, and prints with a certificate of compliance.
 - The chat agent can read the appeal and add documents to the record.
-
-## Incident journal
-
-**Evidence → Incident journal** keeps a dated record of what happens as it happens: what happened, when, where, who was there, and the photos, videos or recordings that go with it. It suits disputes that keep going, such as custody, a landlord or a workplace.
-
-- **Writing from your phone:** on the phone upload page, press **Write a journal entry**. Attach photos, video or a voice note, then **Save entry**. It reaches the case while the phone upload window on your computer is open.
-- **Time-stamped and fingerprinted:** each entry records when it was saved and a SHA-256 fingerprint of its contents. Editing an entry keeps the earlier version and shows **Edited**; an entry changed outside the journal shows **Changed!**.
-- **Add to chronology** turns an entry into a chronology fact that cites its attachments as exhibits.
-- **Filter and print:** filter by dates or a person and press **Print the log** for a printable table with each entry's fingerprint and edits.
-- The chat agent can read the journal, add an entry you describe, and add entries to the chronology.
 
 ## Search a phone
 
@@ -796,7 +901,7 @@ The list on the left shows how many things each exhibit still needs. The chat ag
 
 ## Install as an app
 
-**File → Install as an app** puts SuperSuit on your home screen or in your apps, with its own window and shortcuts for **Journal entry**, **Add photos** and **Deadlines**. The app's screens are kept on the device, so SuperSuit opens without a connection and shows the case it last loaded; changes save when you're back online.
+**File → Install as an app** puts SuperSuit on your home screen or in your apps, with its own window and shortcuts for **Testify note**, **Add photos** and **Deadlines**. The app's screens are kept on the device, so SuperSuit opens without a connection and shows the case it last loaded; changes save when you're back online.
 
 **File → App notifications** turns on reminders on that device: deadlines 7, 3 and 1 days ahead, new docket entries, and subagent work finishing while SuperSuit is in the background. They come from the device itself; no push service is used.
 
@@ -817,6 +922,6 @@ Location history shows where a phone reported being, not who was holding it. Che
 
 ## Speak instead of typing
 
-- **Dictate:** click into any text box (the chat, the journal, a fact) and a microphone button appears at its corner. Press it, speak, and press it again; the words go where the cursor is. The audio is turned into text by the Whisper transcription service next to SuperSuit (see `docs/DEVELOPMENT.md`, Transcription), so it stays on your server and isn't kept. If that isn't set up, SuperSuit offers the browser's own speech recognition, and asks first, because most browsers send the audio to their maker.
+- **Dictate:** click into any text box (the chat, a Testify note, a fact) and a microphone button appears at its corner. Press it, speak, and press it again; the words go where the cursor is. The audio is turned into text by the Whisper transcription service next to SuperSuit (see `docs/DEVELOPMENT.md`, Transcription), so it stays on your server and isn't kept. If that isn't set up, SuperSuit offers the browser's own speech recognition, and asks first, because most browsers send the audio to their maker.
 - **Case → Tell your story:** say (or type) what happened in your own words, then **Split into facts**. The AI separates it into dated facts in your words, each checked against what you said; tick the ones to add to the chronology.
 - **Read aloud:** the 🔊 under each chat reply, and the speaker button in the page viewer, read the text with a voice installed on your device. Press again to stop.
