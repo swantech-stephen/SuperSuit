@@ -62,3 +62,26 @@ test("dates and renewals feed the deadline list, and the records start card poin
   const read = await page.evaluate(async () => (await AgentTools.get("renewals").run({}, { claimEdit: () => null, fail: e => ({ error: e }) })).result.items.length);
   expect(read).toBe(2);
 });
+
+// The assistant says which date by what it is called
+test("the renewals tool takes a date by its name", async ({ page }) => {
+  await openApp(page);
+  const out = await page.evaluate(async () => {
+    loadSampleMatter("farm");
+    await new Promise(r => setTimeout(r, 300));
+    const run = ChatAgent.createRun("agent");
+    const call = async a => (await AgentTools.call("renewals", a, { run, caseData, subagent: null, inPool: false, claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) })).result;
+    const before = Renewals.list(caseData).find(i => i.title === "Truck registration").due;
+    const renewed = await call({ renewed: "the truck registration" });
+    const none = await call({ renewed: "boat registration" });
+    const added = await call({ add: { name: "Scale certification", date: "2027-06-01" } });
+    const removed = await call({ remove: "scale certification" });
+    return { before, after: renewed.item.due, none: none.error, added: added.added.title, readAs: added.readAs, removed: removed.title, left: Renewals.list(caseData).some(i => i.title === "Scale certification") };
+  });
+  expect(out.after > out.before).toBe(true);
+  expect(out.none).toContain('No date called "boat registration". There are: ');
+  expect(out.added).toBe("Scale certification");
+  expect(out.readAs).toBe("add.name was read as add.title; add.date was read as add.due.");
+  expect(out.removed).toBe("Scale certification");
+  expect(out.left).toBe(false);
+});
