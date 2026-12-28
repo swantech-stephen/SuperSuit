@@ -22,6 +22,8 @@
     guide: "discovery_plan shows or drafts the Rule 26(f) report; add dates to the calendar only once the user says the court entered them.",
     run: async (args, ctx) => {
       const changes = ["conference", "with", "months"].some(k => args[k] != null) || args.draft || args.log_conference || args.to_calendar;
+      // a date that can't be read would clear the one already there
+      if (args.conference != null && args.conference !== "" && !DiscoveryPlan.realDay(args.conference)) return ctx.fail(`"${args.conference}" isn't a date. Give the conference date as YYYY-MM-DD.`);
       if (changes) { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }
       DiscoveryPlan.set(caseData, { conference: args.conference, with: args.with, months: args.months });
       const logged = args.log_conference ? DiscoveryPlan.logConference(caseData) : null;

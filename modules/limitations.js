@@ -84,6 +84,28 @@
   const dayOf = now => { const t = new Date(now); return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 
+  const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  /** The dates a count's own words give ("On April 6, 2026, Defendant…"), earliest first, as YYYY-MM-DD: somewhere to
+   *  start when the date the claim arose hasn't been entered. Only real dates; at most five. */
+  function datesIn(count) {
+    const text = `${str(count && count.title)} ${str(count && count.description)}`;
+    const found = new Set();
+    const add = (y, m, d) => {
+      const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const t = new Date(`${iso}T00:00:00Z`);
+      if (y >= 1900 && y <= 2200 && !isNaN(t) && t.toISOString().slice(0, 10) === iso) found.add(iso);
+    };
+    let m;
+    // "Apr", "Sept." and "April" are months; "Mayhem" is not
+    const named = /\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/g;
+    while ((m = named.exec(text))) { const mo = MONTH_NAMES.findIndex(n => n.startsWith(m[1].toLowerCase())); if (mo >= 0) add(+m[3], mo + 1, +m[2]); }
+    const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
+    while ((m = iso.exec(text))) add(+m[1], +m[2], +m[3]);
+    const slashed = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g;
+    while ((m = slashed.exec(text))) add(+m[3], +m[1], +m[2]);
+    return [...found].sort().slice(0, 5);
+  }
+
   /** The count's time limit to file, as far as it can be worked out */
   function forCount(caseData, count, { now = Date.now() } = {}) {
     const lim = (count && count.limitations) || {};
@@ -102,7 +124,7 @@
     };
     if (!type) out.missing.push("the kind of claim");
     if (!years) out.missing.push(type ? `the period (none on file for this kind of claim in ${out.jurisdiction})` : "the period");
-    if (!arose) out.missing.push("the date the claim arose");
+    if (!arose) { out.missing.push("the date the claim arose"); out.mentioned = datesIn(count); }
     if (years && arose) {
       out.lastDay = addYears(arose, years);
       out.daysLeft = daysBetween(dayOf(now), out.lastDay);
@@ -140,5 +162,5 @@
     }));
   }
 
-  return { TYPES: TYPES.map(({ id, label }) => ({ id, label })), LIMITS, FLAGS, guessType, periodFor, addYears, forCount, all, events, deadlineEntries };
+  return { TYPES: TYPES.map(({ id, label }) => ({ id, label })), LIMITS, FLAGS, guessType, periodFor, addYears, forCount, all, events, deadlineEntries, datesIn };
 });

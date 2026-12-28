@@ -59,6 +59,7 @@ window.renderLimitations = function renderLimitations({ first = false, focus = n
         </div>
         <div class="lim-result">
           ${r.missing.length ? `<p class="muted">Still needed: ${limEsc(r.missing.join(", "))}.</p>` : ""}
+          ${r.mentioned && r.mentioned.length ? `<p class="lim-mentioned">Dates in this claim's own words. Press one to use it as the date it arose, if that is when it happened: ${r.mentioned.map(d => `<button type="button" class="btn btn-small lim-use" data-date="${limEsc(d)}" data-no-translate>${limEsc(ClerkDates.formatDate(d))}</button>`).join(" ")}</p>` : ""}
           ${r.years ? `<p>The period ${r.typedYears ? "you entered" : "listed for this kind of claim"} is <strong>${r.years} year${r.years === 1 ? "" : "s"}</strong>${r.cite ? ` (${limEsc(r.cite)})` : ""}${r.checked ? "" : ' <span class="lim-unchecked">entered from memory: check the statute</span>'}.</p>` : ""}
           ${r.lastDay ? `<p class="lim-last">Last day to file, as counted here: <strong>${limEsc(DeadlineRules.pretty(r.lastDay))}</strong> · ${r.daysLeft < 0 ? `${-r.daysLeft} days ago` : `${r.daysLeft} day${r.daysLeft === 1 ? "" : "s"} left`}${LIM_LEVEL_TEXT[r.level] ? ` · <span class="lim-warn">${limEsc(LIM_LEVEL_TEXT[r.level])}</span>` : ""}</p>` : ""}
           <details class="lim-flags"><summary>Things that can move this date, to look into</summary><ul>${r.flags.map(f => `<li>${limEsc(f)}</li>`).join("")}</ul></details>
@@ -73,6 +74,13 @@ window.openLimitations = async function openLimitations(focus = null) {
   const wrap = document.createElement("div");
   wrap.className = "lim";
   limitationsBox = wrap;
+  wrap.addEventListener("click", ev => {
+    const use = ev.target.closest(".lim-use"), sec = use && use.closest(".lim-count");
+    if (!sec) return;
+    setCountLimitation(Number(sec.dataset.i), { arose: use.dataset.date });
+    renderLimitations();
+    if (typeof refreshCounts === "function") refreshCounts();
+  });
   wrap.addEventListener("change", ev => {
     const sec = ev.target.closest(".lim-count");
     if (!sec) return;

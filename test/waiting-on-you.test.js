@@ -36,7 +36,7 @@ test("a deadline today or passed is urgent and comes first", () => {
     { id: "C3", with: "Far off", promised: "x", followUp: "2026-05-01" }] };
   const s = W.summary(c, { now: NOW });
   const d = s.groups.find(g => g.id === "deadlines");
-  assert.deepStrictEqual(d.lines.map(l => l.detail), ["due today", "due in 4 days (2026-03-14)"]);
+  assert.deepStrictEqual(d.lines.map(l => l.detail), ["due today", "due in 4 days, 2026-03-14"]);
   assert.strictEqual(s.urgent, 1);
   assert.strictEqual(d.lines[0].open, "openDeadlines");
 });
