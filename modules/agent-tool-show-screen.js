@@ -20,8 +20,24 @@
       if (a.page) {
         const target = ExhibitRef.resolve(caseData, String(a.page));
         if (!target) return ctx.fail(`No page here is cited as "${a.page}". list_documents gives each document's name and page count.`);
-        openPageViewer(target.kind, target.index, target.page || 0);
-        return { result: { showing: String(a.page) }, step: { text: `Opened ${a.page} on the screen` } };
+        // Only a page that is there: the viewer would open another one, and the answer would say otherwise
+        const src = pageViewerSource(target.kind, target.index);
+        const count = src && src.pages ? src.pages.length : 0;
+        if (!count) return ctx.fail(`"${a.page}" has no pages to show.`);
+        // The number asked for, when the words end in one ("Pg 7", "page 7"): a page past the end resolves to the document alone
+        const asked = /(?:pg|page|p)\.?\s*(\d+)\s*$/i.exec(String(a.page));
+        const index = target.page != null ? target.page : (asked ? Number(asked[1]) - 1 : 0);
+        if (index < 0 || index >= count) return ctx.fail(`That document has ${count} page${count === 1 ? "" : "s"}; "${a.page}" isn't one of them.`);
+        // One page viewer at a time: the one already open gives way to the page asked for
+        const old = document.querySelector("dialog.page-viewer");
+        if (old) {
+          old.close();   // its "close" event takes the viewer away a moment later
+          for (let i = 0; i < 20 && document.querySelector("dialog.page-viewer"); i++) await new Promise(r => setTimeout(r, 10));
+        }
+        openPageViewer(target.kind, target.index, index);
+        const shown = ((document.querySelector("dialog.page-viewer .pv-label") || {}).textContent || "").replace(/\s+/g, " ").trim().replace(/ of \d+$/, "");
+        if (!document.querySelector("dialog.page-viewer")) return ctx.fail(`Couldn't open "${a.page}" on the screen.`);
+        return { result: { showing: shown || String(a.page) }, step: { text: `Opened ${shown || a.page} on the screen` } };
       }
       if (a.step) {
         const steps = ProSeGuide.nextSteps(caseData, { limit: 0 });
@@ -34,7 +50,9 @@
       }
       if (a.tab) {
         const want = String(a.tab).toLowerCase().trim();
-        const tab = workspaceTabList().find(t => t.label.toLowerCase() === want || t.id === want);
+        // by its name, its id, or what people call it ("timeline" is the Chronology)
+        const ALSO = { timeline: "chronology", facts: "chronology", claims: "claims", counts: "claims", court: "court", clerk: "court", docket: "court", everything: "all" };
+        const tab = workspaceTabList().find(t => t.label.toLowerCase() === want || t.id === want) || workspaceTabList().find(t => t.id === ALSO[want]);
         if (!tab) return ctx.fail(`The tabs are: ${workspaceTabList().map(t => t.label).join(", ")}.`);
         setWorkspaceTab(tab.id);
         return { result: { showing: `${tab.label} tab` }, step: { text: `Went to the ${tab.label} tab` } };

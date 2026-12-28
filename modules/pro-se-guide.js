@@ -167,12 +167,16 @@
         continue;
       }
       const admissions = g.kind === "timeline";
+      // A date already gone by is said as gone by ("by Nov 13" would read as still ahead)
+      const late = !!(due && due < today);
+      const lateNote = late ? " That date has passed. Ask for more time drafts a request to extend it, and your court's rules say what a late answer means." : "";
       steps.push({
         id: `respond-${g.kind}`, due, urgent: admissions || (due && due <= today),
-        title: `Answer their ${what}${due ? ` by ${fmt(due)}` : ""}`,
-        detail: admissions
+        ...(late ? { late: true } : {}),
+        title: `Answer their ${what}${due ? (late ? `: due ${fmt(due)}, now passed` : ` by ${fmt(due)}`) : ""}`,
+        detail: (admissions
           ? "Admit or deny each one in writing. Anything you don't answer in time can be deemed admitted, which can decide parts of the case against you."
-          : `Write an answer (or a specific objection) to each one, and serve it on the other side by the deadline.${g.kind === "documentRequests" ? " Link the evidence that answers each request, then produce it." : ""}`,
+          : `Write an answer (or a specific objection) to each one, and serve it on the other side by the deadline.${g.kind === "documentRequests" ? " Link the evidence that answers each request, then produce it." : ""}`) + lateNote,
         action: spec.draftKind ? { label: "Draft my responses", fn: "draftDiscoveryResponses", arg: spec.draftKind } : null
       });
     }

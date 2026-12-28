@@ -19,14 +19,14 @@ window.openSituation = function openSituation(id) {
   const content = document.createElement("div");
   content.className = "pro-se-checklist situation";
   content.innerHTML = `
-    <p class="situation-about">${ProSeGuide.annotate(w.about)}</p>
+    <p class="situation-about" data-lang-whole>${ProSeGuide.annotate(w.about)}</p>
     <ol class="situation-steps">${w.steps.map(s => `
       <li class="situation-step${s.done === true ? " is-done" : ""}${now && now.id === s.id ? " is-current" : ""}" data-situation-step="${esc(s.id)}">
         <div class="situation-head">
           <span class="situation-mark" aria-label="${s.done === true ? "Done" : s.done === false ? "Not done yet" : "Check yourself"}">${s.done === true ? "✓" : s.done === false ? "○" : "•"}</span>
           <strong>${esc(s.title)}</strong>${now && now.id === s.id ? ` <span class="situation-next">Next</span>` : ""}
         </div>
-        <p>${ProSeGuide.annotate(s.what)}</p>
+        <p data-lang-whole>${ProSeGuide.annotate(s.what)}</p>
         ${s.note ? `<p class="situation-note">${esc(s.note)}</p>` : ""}
         <div class="situation-actions">
           ${s.actions.map(a => guideActionHtml(a, "btn btn-small")).join("")}
