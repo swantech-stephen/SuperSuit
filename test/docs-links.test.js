@@ -56,3 +56,12 @@ test("every screenshot the README and the landing page show is in docs/screensho
   assert.deepEqual([...shown].filter(n => !have.has(n)), [], "shown but missing");
   assert.deepEqual([...have].filter(n => !shown.has(n)).sort(), [], "in the folder but shown nowhere");
 });
+
+// A version pinned in the Claude Code plugin's manifest stops people who installed it from getting later commits:
+// Claude Code fetches a new copy only when the version changes, and with none it goes by the commit.
+test("the Claude Code plugin pins no version, so each commit reaches people who installed it", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "claude-code-plugin", ".claude-plugin", "plugin.json"), "utf8"));
+  const market = JSON.parse(fs.readFileSync(path.join(root, ".claude-plugin", "marketplace.json"), "utf8"));
+  assert.ok(!("version" in manifest));
+  assert.ok(market.plugins.every(p => !("version" in p)));
+});
