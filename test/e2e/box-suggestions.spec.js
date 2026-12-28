@@ -81,7 +81,28 @@ test("suggested values wait under their boxes; Use fills the box and pins its pa
   await expect(letters).toBeVisible();
   const both = await call({ suggestions: [{ box: "To", value: "Harbor Storage LLC" }, { box: "To (2)", value: "March 9, 2026" }] });
   expect(both.offered).toEqual([{ box: "To", value: "Harbor Storage LLC" }, { box: "To (2)", value: "2026-03-09" }]);
+  // a date reads as a date in the suggestion; the box gets the date itself
+  await expect(letters.locator(".bx-sug", { hasText: "To (2)" }).locator("strong")).toHaveText("Mar 9, 2026");
   await letters.getByRole("button", { name: "Use 2026-03-09 for To (2)" }).click();
   await letters.getByRole("button", { name: "Use Harbor Storage LLC for To" }).click();
   expect(await page.evaluate(() => ShowScreen.boxes(screenBoxes()).boxes.filter(b => /^To/.test(b.label)).map(b => `${b.label}=${b.value}`))).toEqual(["To=Harbor Storage LLC", "To (2)=2026-03-09"]);
+});
+
+// In a records matter the page a suggestion came from is called what the Documents panel calls it
+test("a records matter's suggestions say Document, not Exhibit", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(async () => {
+    loadSampleMatter("farm");
+    await new Promise(r => setTimeout(r, 300));
+    openFarmLeases();
+  });
+  const win = page.locator("dialog.app-dialog", { hasText: "Farmland leases" });
+  await expect(win).toBeVisible();
+  const out = await page.evaluate(async () => {
+    const run = ChatAgent.createRun("chat");
+    return (await AgentTools.call("suggest_for_boxes", { suggestions: [{ box: "Rent amount", value: "900.00", from: "Exhibit 3, Pg 1" }] }, { run, caseData, subagent: null, inPool: false, claimEdit: () => ChatAgent.claimEdit(run), fail: error => ({ result: { error } }) })).result;
+  });
+  expect(out.offered).toEqual([{ box: "Rent amount", value: "900.00", from: "Exhibit 3, Pg 1" }]);   // the assistant's own name for it stays
+  await expect(win.locator(".bx-sug-from")).toHaveText("Document 3, Pg 1");
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 });

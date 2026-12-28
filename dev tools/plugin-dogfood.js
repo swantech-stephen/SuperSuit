@@ -9,6 +9,7 @@
 //   npm run dogfood -- call whats_next '{"all":true}'     one tool call, answered as Claude would see it
 //   npm run dogfood -- tools [words]                      the tools offered, or the ones whose name has the words
 //   npm run dogfood -- eval "caseData.timeline.length"    run something in the tab
+//   npm run dogfood -- shot screen.png                    a picture of the tab as it is now (what the person would see)
 //
 // Needs Playwright (npm install --no-save playwright @playwright/test). With E2E_LIB_DIR=<folder holding
 // node_modules> the page's libraries come from local copies, for a machine with no internet (as in the browser tests).
@@ -123,7 +124,9 @@ async function start() {
     const js = fs.readFileSync(cmd, "utf8");
     fs.unlinkSync(cmd);
     let answer;
-    try { answer = JSON.stringify(await page.evaluate(js), null, 1); } catch (e) { answer = `ERROR ${e.message}`; }
+    const shot = /^\/\/shot (.+)$/.exec(js.trim());
+    if (shot) { try { await page.screenshot({ path: shot[1] }); answer = `Saved ${shot[1]}`; } catch (e) { answer = `ERROR ${e.message}`; } }
+    else try { answer = JSON.stringify(await page.evaluate(js), null, 1); } catch (e) { answer = `ERROR ${e.message}`; }
     fs.writeFileSync(out, answer === undefined ? "undefined" : answer);
   }, 300);
   setTimeout(() => { console.log(`Stopping after ${hours} hours.`); stop(0); }, hours * 3600 * 1000);
@@ -149,11 +152,12 @@ async function start() {
       hits.slice(0, 80).forEach(t => console.log(`${t.name}  ${String(t.description || "").replace(/\s+/g, " ").slice(0, 110)}`));
       console.log(`${hits.length} of ${all.length} tools`);
     });
-  } else if (what === "eval") {
+  } else if (what === "eval" || what === "shot") {
     const state = readState();
     if (!state) { console.error("Nothing is running. Start it first: npm run dogfood"); process.exit(1); }
+    if (what === "shot" && !rest[0]) { console.error("Where to save it? npm run dogfood -- shot screen.png"); process.exit(1); }
     try { fs.unlinkSync(state.out); } catch {}
-    fs.writeFileSync(state.cmd, rest.join(" "));
+    fs.writeFileSync(state.cmd, what === "shot" ? `//shot ${path.resolve(rest[0])}` : rest.join(" "));
     for (let i = 0; i < 100 && !fs.existsSync(state.out); i++) await new Promise(r => setTimeout(r, 100));
     console.log(fs.existsSync(state.out) ? fs.readFileSync(state.out, "utf8") : "No answer: is it still running?");
   } else await start();
