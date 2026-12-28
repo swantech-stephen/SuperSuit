@@ -1632,6 +1632,7 @@
     "Tells you how many AI calls this month used, the tokens and the cost by feature, and estimates a big job before you start it.": "Le dice cuántas llamadas a la IA se usaron este mes, los tokens y el costo por función, y estima un trabajo grande antes de empezarlo.",
     // --- Remaining screen text (issue #353)
     "Saved in this browser · not in cloud yet": "Guardado en este navegador · aún no en la nube",
+    "Saved in this browser · backed up to a folder": "Guardado en este navegador · con copia en una carpeta",
     "Saved in this browser": "Guardado en este navegador",
     "Undo loading the sample \"{name}\" (Ctrl+Z)": "Deshacer la carga del ejemplo \"{name}\" (Ctrl+Z)",
     "The lawsuit has started. The": "La demanda ya empezó. El",

@@ -24,6 +24,17 @@ test("a folder gets the matter's backup when one is due, keeps the newest, and t
   expect(name).toMatch(/^Stone_v._Harbor_Storage-backup-\d{4}-\d{2}-\d{2}\.opencase\.zip$/);
   await expect(page.locator("#backupFolderDesc")).toHaveText(/Last backup of this matter: just now \(1 kept\)\./);
 
+  // the save chip stops warning, and its window counts the folder as a second place (#1498)
+  await expect(page.locator("#saveStatus")).toHaveText("Saved in this browser · backed up to a folder");
+  await expect(page.locator("#saveStatus")).toHaveClass(/is-ok/);
+  await page.locator("#saveStatus").click();
+  const room = page.locator("dialog.app-dialog[open]", { hasText: "Where this case is saved" });
+  await expect(room.locator('[data-br-place="folder"].is-ok')).toContainText("Last backup of this matter: just now.");
+  await expect(room.locator(".br-sum")).toHaveText("This matter is kept in 2 places.");
+  await expect(room.locator(".br-sum.is-only")).toHaveCount(0);
+  if (process.env.SHOT) await room.screenshot({ path: process.env.SHOT });
+  await room.getByRole("button", { name: "Close" }).click();
+
   // not due again today
   expect(await page.evaluate(() => checkBackupDue())).toBe(false);
 
