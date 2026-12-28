@@ -197,6 +197,8 @@ Select any legal text in SuperSuit, such as an order on an exhibit page, a rule,
 
 **Undo** (or Ctrl+Z outside a text field) takes back the last change to the case, and **File → History** lists the last 20 versions kept in this browser, each labelled with what changed it ("before deleting Exhibit 2", "before the agent's changes"), to restore any of them. An agent run, reading the answer or ingesting discovery is one step, and after an agent run the chat offers **Undo the agent's changes**. Restoring keeps the version you leave, and the chat thread stays as it is.
 
+**In how many places is it kept?** Press the save chip at any time. The window adds up the places this matter is kept (this browser, the cloud copy on this server, the backups folder), marks each as current, behind or not set up, and puts the button that fixes it beside it. A matter that is only in this browser says so in red: one cleared browser or lost computer away from gone.
+
 **If the browser runs out of room.** A case with many page images can fill the space a browser allows one site. The save chip at the top then reads **Not saved in this browser**; press it for **Where this case is saved**, which says how much room is used and offers a full backup file, a cloud copy, clearing the earlier versions kept for Undo, and trying the save again. Your work stays in the open tab meanwhile.
 
 <img src="screenshots/browser-room.png" alt="Where this case is saved: the browser is out of room, with buttons to download a full backup, save to cloud, clear earlier versions and try again" width="380">

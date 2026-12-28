@@ -93,10 +93,42 @@
     return `This browser is nearly out of room for the case (about ${size(s.left)} left of ${size(s.room)}). Download a full backup or save to the cloud, so nothing is lost if it fills up.`;
   }
 
+  /**
+   * The places this matter is kept, and what that adds up to (#1498).
+   *  facts: { hasContent, browser: { failed }, cloud: { can, inSync, at }, folder: { can, on, missing, last, overdue, lastSaid } }
+   *  → { count, only, summary, places: [{ id, name, state: "ok" | "behind" | "off" | "bad", line, fix }] }
+   *  state "ok" is a copy that has the matter as it is now (the folder's: made on schedule); fix names a button.
+   */
+  function copies(facts = {}) {
+    const f = facts, cloud = f.cloud || {}, folder = f.folder || {}, failed = !!(f.browser && f.browser.failed);
+    const places = [];
+    places.push(failed
+      ? { id: "browser", name: "This browser", state: "bad", line: "The last change was not saved here.", fix: "retry" }
+      : { id: "browser", name: "This browser", state: "ok", line: "Saved as you work. Clearing this browser's data, or losing this computer, would remove it." });
+    if (cloud.can) places.push(cloud.inSync
+      ? { id: "cloud", name: "Cloud copy on this server", state: "ok", line: `Matches what is on the screen${cloud.at ? ` (saved ${cloud.at})` : ""}.` }
+      : cloud.at ? { id: "cloud", name: "Cloud copy on this server", state: "behind", line: `Older than what is on the screen (saved ${cloud.at}).`, fix: "cloud" }
+        : { id: "cloud", name: "Cloud copy on this server", state: "off", line: "None yet.", fix: "cloud" });
+    if (folder.can) places.push(!folder.on
+      ? { id: "folder", name: "Backups folder", state: "off", line: "Off. A folder on this computer or a drive can get a full backup by itself.", fix: "folder-setup" }
+      : folder.missing ? { id: "folder", name: "Backups folder", state: "bad", line: "The folder can't be reached (a drive that isn't plugged in?).", fix: "folder-setup" }
+        : !folder.last ? { id: "folder", name: "Backups folder", state: "off", line: "On, with no backup of this matter yet.", fix: "folder-now" }
+          : { id: "folder", name: "Backups folder", state: folder.overdue ? "behind" : "ok", line: folder.lastSaid || "Has a backup of this matter.", fix: "folder-now" });
+    const good = places.filter(p => p.state === "ok" || p.state === "behind");
+    const current = places.filter(p => p.state === "ok").length;
+    const elsewhere = good.filter(p => p.id !== "browser").length;
+    const only = !!f.hasContent && !failed && !elsewhere;
+    const summary = !f.hasContent ? "There's nothing in this matter to keep yet."
+      : failed ? (elsewhere ? "This browser stopped saving. There is an earlier copy elsewhere, but not of the latest changes." : "This browser stopped saving, and there is no other copy. Keep one now with a button below.")
+      : only ? "This matter is only in this browser. If this browser's data is cleared or the computer is lost, the matter goes with it. Keep a second copy with a button below."
+      : `This matter is kept in ${good.length} places${current < good.length ? `; ${good.length - current} of them ${good.length - current === 1 ? "is" : "are"} behind` : ""}.`;
+    return { count: good.length, only, summary, places };
+  }
+
   /** The chip's hover text when all is well (the room itself is in its window) */
   function chipTitle() {
     return "Where this case is saved. Press for details.";
   }
 
-  return { MB, size, isFull, state, roomLine, keptLine, ways, failure, lowWarning, chipTitle };
+  return { MB, size, isFull, state, roomLine, keptLine, ways, failure, lowWarning, chipTitle, copies };
 });

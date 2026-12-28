@@ -17,3 +17,16 @@ button#saveStatus.status-chip:focus-visible { outline: 2px solid var(--accent); 
 .browser-room .br-ways .btn { width: 100%; min-height: 36px; }
 .browser-room .br-said { min-height: 1.2em; font-weight: 600; }
 @media (max-width: 560px) { .browser-room .br-ways li { grid-template-columns: 1fr; gap: 0.2rem; } }
+
+/* The places the matter is kept (#1498) */
+.browser-room .br-sum { font-weight: 600; margin-top: 0.8rem; }
+.browser-room .br-sum.is-only { color: var(--danger); }
+.browser-room .br-places { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.browser-room .br-place { display: grid; grid-template-columns: 0.7rem 1fr auto; gap: 0.6rem; align-items: center; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.browser-room .br-place-text { font-size: 0.9rem; color: var(--text-muted); }
+.browser-room .br-place-text strong { color: var(--text); display: block; }
+.browser-room .br-dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--border-strong); }
+.browser-room .br-place.is-ok .br-dot { background: var(--success, #2e7d32); }
+.browser-room .br-place.is-behind .br-dot { background: var(--warning); }
+.browser-room .br-place.is-bad .br-dot { background: var(--danger); }
+.browser-room .br-place .btn { min-height: 36px; }
