@@ -8,6 +8,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### New
 - The save chip no longer warns when the matter has a current backup in the backups folder: it reads **Saved in this browser · backed up to a folder** (#1498).
+- **More rows can be pinned to their page** (#1477): each charge on a medical bill, each bounced payment after an account freeze, and each lost or damaged shipment now has its own **Pin its page** chip, like bag items and payments.
 - **In how many places is this matter kept?** (#1498): the save chip's window now adds it up: this browser, the cloud copy and the backups folder, each marked current, behind or not set up, with the button that fixes it. A matter that is only in this browser says so plainly.
 - **Pin a row to its page** (#1477): in a list inside a window (bag items, losses after a crash, payments), each row's amount has its own **Pin its page** chip. The pin follows the row, shows in a draft made from the window, and goes when the row is removed. Pins also survive a window or box being reworded in a later version.
 - **Show it on the screen** (#1496): the assistant, or Claude connected through the plugin, can open the page it is citing, a window by name (as Ctrl+K does) or a tab, so you look at it instead of hunting for it. It can also see which page and window you have open and what you selected (`look_at_screen`), so "what does this page say?" works. It changes nothing, and can't open what replaces or sends the matter (demos, another case, import, export, undo).

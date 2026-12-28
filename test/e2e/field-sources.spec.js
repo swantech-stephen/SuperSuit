@@ -140,3 +140,26 @@ test("pin a row's amount, draft the window's letter, and the pinned page is list
   await rows.nth(0).getByRole("button", { name: "Remove Laptop" }).click();
   await expect.poll(() => page.evaluate(() => Object.keys(caseData.fieldSources).length)).toBe(0);
 });
+
+// The same chip in the other lists that opted in: a bounced payment after an account freeze
+test("a bounced payment's row can be pinned to the page that shows it", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(async () => {
+    startEmptyCase(); normalizeCaseData(); renderAll(); setPack("disputes", true);
+    await handleFiles([new File(["Statement\nReturned item: Rent $900.00, fee $35.00"], "statement.txt", { type: "text/plain" })], "exhibits");
+    saveCaseState(); openBankFreeze();
+  });
+  const win = page.locator("dialog.app-dialog[open]", { hasText: "Bank froze or closed my account" });
+  await win.locator('[data-new="payee"]').fill("Landlord");
+  await win.locator('[data-new="date"]').fill("2026-03-02");
+  await win.locator('[data-new="amount"]').fill("900");
+  await win.locator('[data-new="fee"]').fill("35");
+  await win.getByRole("button", { name: "Add bounced payment" }).click();
+  const row = win.locator(".bfz-list li").first();
+  await row.locator(".fs-chip.fs-row").click();
+  const pick = page.locator("dialog.app-dialog", { hasText: "Where this came from" });
+  await expect(pick).toContainText("Bounced payment: Landlord");
+  await pick.getByRole("button", { name: "Pin this page" }).click();
+  await expect(row.locator(".fs-chip.fs-pinned")).toHaveAttribute("data-words", "Exhibit 1, Pg 1");
+  expect(await page.evaluate(() => FieldSources.list(caseData)[0])).toMatchObject({ name: "Landlord", source: "Exhibit 1, Pg 1", value: "$900.00" });
+});
