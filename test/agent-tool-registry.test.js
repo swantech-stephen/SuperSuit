@@ -79,3 +79,12 @@ test("a date the calendar doesn't have is refused before the tool runs, wherever
   }
   assert.equal(ran, 5);
 });
+
+test("a step that counts one of something says it as one", () => {
+  const T = require("../modules/agent-tool-registry");
+  assert.strictEqual(T.oneOf("1 things waiting on you"), "1 thing waiting on you");
+  assert.strictEqual(T.oneOf("Found 1 entries in 21 pages"), "Found 1 entry in 21 pages");
+  assert.strictEqual(T.oneOf("Read Exhibit 1 pages 2 and 3"), "Read Exhibit 1 pages 2 and 3");
+  assert.strictEqual(T.oneOf("Added $1 items, 11 items, 0.1 items"), "Added $1 items, 11 items, 0.1 items");
+  assert.strictEqual(T.oneOf("Checked 1 people and 1 dates"), "Checked 1 person and 1 date");
+});

@@ -114,6 +114,13 @@
       ["title", "name", "label"]
     ];
 
+    // "1 things waiting on you": a step's count of one reads as one
+    const ONE = { things: "thing", items: "item", fields: "field", entries: "entry", records: "record", steps: "step", changes: "change", documents: "document", pages: "page", dates: "date", lines: "line", facts: "fact", events: "event", deadlines: "deadline", suggestions: "suggestion", requests: "request", exhibits: "exhibit", people: "person", values: "value", notes: "note", sales: "sale", matches: "match", results: "result", files: "file" };
+    function oneOf(text) {
+      return String(text).replace(new RegExp(`(^|[^\\w.,$#-])(\\w+ )?1 (${Object.keys(ONE).join("|")})\\b`, "g"), (m, lead, before, word) =>
+        (/^(Exhibit|Document|Pg|Page|No|Discovery|Answer|Count|Step|Request|Interrogatory|Line|Item|Day|Week|Rule|Part|Section|Tab) $/i.test(before || "") ? m : `${lead}${before || ""}1 ${ONE[word]}`));
+    }
+
     /** "Unknown action." names the action given and the ones the tool has */
     function nameActions(text, args, tool) {
       const action = tool && tool.parameters && tool.parameters.properties && tool.parameters.properties.action;
@@ -198,6 +205,7 @@
           shaped.result.error = nameActions(missingArg(shaped.result.error, tool), args, tool);
           if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = nameActions(missingArg(shaped.step.text), args, tool);
         }
+        if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = oneOf(shaped.step.text);
         noteArgs(shaped.result, args, tool.parameters);
         if (adopted.readAs.length && shaped.result && typeof shaped.result === "object" && !Array.isArray(shaped.result)) shaped.result.readAs = `${adopted.readAs.join("; ")}.`;
         return shaped;
@@ -206,9 +214,9 @@
       }
     }
 
-    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs, adoptArgs };
+    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs, adoptArgs, oneOf };
   }
 
   const shared = create();
-  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs, adoptArgs: shared.adoptArgs };
+  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs, adoptArgs: shared.adoptArgs, oneOf: shared.oneOf };
 });
