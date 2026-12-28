@@ -80,7 +80,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 
 ### Fixed
 - **The matter's name no longer vanishes from the top bar.** At a laptop's width the row of status chips squeezed the name to nothing and its tag sat on top of them. The name keeps its room now and the chips wrap; the language list isn't cut to "Eng" either.
-- **Dates on the records home read as dates** ("due Jan 21, 2027", not 2027-01-21), in Your records, the Records overview and under each date in Coming up.
+- **Dates on the records home read as dates** ("due Jan 21, 2027", not 2027-01-21), in Your records, the Records overview, under each date in Coming up, and on each Testify note.
 - **Fields and animals by name.** The assistant can log field work on "the kitchen garden" and a treatment for "Bessie" without first looking up ids, and "harvest", "spray" or "plant" are read as the work they mean. A name that matches nothing answers with the names there are.
 - **Equipment by name.** The assistant can log a service or mark something sold by the item's name ("the utility tractor") instead of its id, and work described in its own words ("250-hour service") is kept as written.
 - **A tool call that named the wrong arguments no longer looks like it worked.** What was left out is now the first thing in the answer, "Unknown action" names the action given and the ones there are, and the sales log takes a sale given flat (`item`, `quantity`, `price`, `date`) instead of answering with unchanged totals.

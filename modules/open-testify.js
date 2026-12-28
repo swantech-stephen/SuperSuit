@@ -115,7 +115,7 @@ window.openTestify = async function openTestify(opts = {}) {
           ${details(n)}
           <div class="tf-actions"><button type="button" class="btn btn-primary tf-save-edit">Save</button><button type="button" class="btn tf-cancel">Cancel</button></div></article>`
       : `<article class="tf-note${n.pinned ? " pinned" : ""}" data-id="${n.id}">
-          <header><span class="tf-when" title="${tfEsc(n.createdAt)}">${tfEsc(Testify.dayOf({ createdAt: n.createdAt }))} ${tfEsc(new Date(n.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}</span>
+          <header><span class="tf-when" title="${tfEsc(n.createdAt)}">${tfEsc(ClerkDates.readable(Testify.dayOf({ createdAt: n.createdAt })))} ${tfEsc(new Date(n.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }))}</span>
             <span class="tf-id">${n.id}</span>${n.journal ? `<span class="tf-id" title="${tr("Its number in the incident journal, before the journal became part of Testify")}">${tfEsc(n.journal)}</span>` : ""}${n.pinned ? `<span class="tf-pin-mark">${tr("Pinned")}</span>` : ""}${n.source !== "computer" ? `<span class="tf-src">${tfEsc(tr(Testify.SOURCES[n.source] || n.source))}</span>` : ""}
             ${(n.history || []).length ? `<span class="tf-edited" title="${tfEsc(n.history.map(h => `${h.editedAt}: ${h.before.text}`).join("\n\n").slice(0, 2000))}">${tr("Edited")}</span>` : ""}
             ${checks[i] === "ok" ? `<span class="tf-hash ok" title="SHA-256 ${n.sha256}">${tr("Fingerprint matches")}</span>` : checks[i] === "changed" ? `<span class="tf-hash bad">${tr("Changed since fingerprinted")}</span>` : ""}</header>
