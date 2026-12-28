@@ -25,6 +25,7 @@ AgentTools.register({
     }
   },
   edits: true,
+  cents: ["total", "cash", "card", "other"],   // answered in dollars (agent-tool-registry.js)
   subagents: true,
   guide: "sales_log reads what sold (today, this month, by day, by item); add: {item, qty, price, on, paid} records a sale; remove: id.",
   run: async (given = {}, ctx) => {

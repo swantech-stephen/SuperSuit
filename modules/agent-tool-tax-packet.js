@@ -9,6 +9,7 @@
       owner: { type: "string", description: "Name for the cover page" },
       draft: { type: "boolean", description: "Put the cover page in a draft" } } },
     edits: true,
+    cents: ["income", "expenses", "total", "cost", "upkeepTotal", "premium", "cash", "card", "other", "gross", "discounts", "deductions", "price", "amount", "net"],   // answered in dollars (agent-tool-registry.js)
     guide: "tax_packet totals a year's records from Money, Vehicle log, Hours and pay, Equipment, Farm programs, sales and insurance, and lists what's missing; records, not tax advice.",
     run: async (args, ctx) => {
       if (args.draft) { const blocked = ctx.claimEdit(); if (blocked) return ctx.fail(blocked); }

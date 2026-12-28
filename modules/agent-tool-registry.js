@@ -40,6 +40,7 @@
         reads: def.edits !== false && def.reads !== false && def.subagents !== false && (def.reads === true || /\bclaimEdit\b/.test(String(def.run))),
         guide: String(def.guide || "").trim(),
         rules: Array.isArray(def.rules) ? def.rules.map(String) : null,   // court systems whose rules it knows (#772)
+        cents: Array.isArray(def.cents) ? def.cents.map(String) : null,   // the names its amounts in cents are under: they go out as dollars
         run: def.run
       };
       tools.set(clean.name, clean);
@@ -113,6 +114,30 @@
       ["qty", "quantity", "count", "how_many"],
       ["title", "name", "label"]
     ];
+
+    /** A tool's answer with its money as money. The case keeps amounts in cents, and an answer that says
+     *  "expenses": 333415 gets read as $333,415. A tool lists the names its cents are under (cents: ["total", "rent",
+     *  "yearly.*"]; "x.*" is every number directly under x) and they go out as "$3,334.15". Makes a copy: the answer
+     *  can be the case's own record. */
+    function inDollars(value, names) {
+      const plain = new Set(names.filter(n => !n.endsWith(".*")));
+      const under = new Set(names.filter(n => n.endsWith(".*")).map(n => n.slice(0, -2)));
+      const money = n => `${n < 0 ? "-" : ""}$${(Math.abs(n) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+      const walk = (v, key, all) => {
+        if (typeof v === "number") return Number.isFinite(v) && (all || plain.has(key)) ? money(v) : v;
+        if (Array.isArray(v)) return v.map(x => walk(x, key, all));
+        if (v && typeof v === "object") { const o = {}; Object.keys(v).forEach(k => { o[k] = walk(v[k], k, under.has(key) && typeof v[k] === "number"); }); return o; }
+        return v;
+      };
+      return walk(value, "", false);
+    }
+
+    // "1 things waiting on you": a step's count of one reads as one
+    const ONE = { things: "thing", items: "item", fields: "field", entries: "entry", records: "record", steps: "step", changes: "change", documents: "document", pages: "page", dates: "date", lines: "line", facts: "fact", events: "event", deadlines: "deadline", suggestions: "suggestion", requests: "request", exhibits: "exhibit", people: "person", values: "value", notes: "note", sales: "sale", matches: "match", results: "result", files: "file" };
+    function oneOf(text) {
+      return String(text).replace(new RegExp(`(^|[^\\w.,$#-])(\\w+ )?1 (${Object.keys(ONE).join("|")})\\b`, "g"), (m, lead, before, word) =>
+        (/^(Exhibit|Document|Pg|Page|No|Discovery|Answer|Count|Step|Request|Interrogatory|Line|Item|Day|Week|Rule|Part|Section|Tab) $/i.test(before || "") ? m : `${lead}${before || ""}1 ${ONE[word]}`));
+    }
 
     /** "Unknown action." names the action given and the ones the tool has */
     function nameActions(text, args, tool) {
@@ -198,6 +223,8 @@
           shaped.result.error = nameActions(missingArg(shaped.result.error, tool), args, tool);
           if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = nameActions(missingArg(shaped.step.text), args, tool);
         }
+        if (shaped.step && typeof shaped.step.text === "string") shaped.step.text = oneOf(shaped.step.text);
+        if (Array.isArray(tool.cents) && tool.cents.length && shaped.result && typeof shaped.result === "object") shaped.result = inDollars(shaped.result, tool.cents);
         noteArgs(shaped.result, args, tool.parameters);
         if (adopted.readAs.length && shaped.result && typeof shaped.result === "object" && !Array.isArray(shaped.result)) shaped.result.readAs = `${adopted.readAs.join("; ")}.`;
         return shaped;
@@ -206,9 +233,9 @@
       }
     }
 
-    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs, adoptArgs };
+    return { unrealDate, register, unregister, get, has, all, schemas, guideLines, call, missingArg, noteArgs, adoptArgs, oneOf, inDollars };
   }
 
   const shared = create();
-  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs, adoptArgs: shared.adoptArgs };
+  return { create, unrealDate: shared.unrealDate, register: shared.register, unregister: shared.unregister, get: shared.get, has: shared.has, all: shared.all, schemas: shared.schemas, guideLines: shared.guideLines, call: shared.call, missingArg: shared.missingArg, noteArgs: shared.noteArgs, adoptArgs: shared.adoptArgs, oneOf: shared.oneOf, inDollars: shared.inDollars };
 });
