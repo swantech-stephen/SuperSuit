@@ -913,6 +913,11 @@
           { date: "2026-02-10", description: "Example Mutual, farm policy premium for the year", amount: 146000, kind: "payment" },
           { date: "2026-08-08", description: "Cash to a neighbor for 40 bales of hay", amount: 30000, kind: "payment" }
         ],
+        shifts: [
+          { daysAgo: 3, start: "06:30", end: "14:00", breakMinutes: 30, job: "Chores and the north fence" },
+          { daysAgo: 2, start: "06:30", end: "12:30", job: "Chores, feed run to Brown's" },
+          { daysAgo: 1, start: "07:00", end: "15:30", breakMinutes: 30, job: "Saturday market stand" }
+        ],
         renewals: [
           { title: "Farmers market stall permit", kind: "permit", inDays: 24, who: "Weserbrook County", number: "FM-2026-0417", notes: "Renew at the county office or by mail." },
           { title: "Truck registration", kind: "registration", inDays: 58, who: "County tag office", number: "" },
@@ -961,6 +966,8 @@
   const DEMO_CASES = { pigs, goldilocks: goldie, jack, hansel, piper, farm };
   // The case the demo opens on, and the first one listed: the one with its everyday records filled in
   const FEATURED = "piper";
+  // What the no-account demo opens on when the link names none: an ordinary year of records, not a lawsuit
+  const OPENS_ON = "farm";
 
   /** Key, name and one-line description of each case, for menus and the list endpoint */
   function list() {
@@ -1041,5 +1048,5 @@
     return copy;
   }
 
-  return { DEMO_CASES, FEATURED, list, fresh, FRESH_DAYS_AGO };
+  return { DEMO_CASES, FEATURED, OPENS_ON, list, fresh, FRESH_DAYS_AGO };
 });

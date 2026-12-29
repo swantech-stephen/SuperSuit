@@ -9,7 +9,7 @@
 })(typeof self !== "undefined" ? self : this, function (load, root) {
   const FILES = { People: "people", Damages: "damages", Testify: "testify", Payments: "payments",
     Correspondence: "correspondence", ServiceLog: "service-log", Settlement: "settlement", TimeCosts: "time-costs", CaseBoard: "case-board",
-    Renewals: "renewals", Equipment: "equipment", FarmLogs: "farm-logs", InsurancePolicies: "insurance-policies", FarmLeases: "farm-leases", Sales: "sales", ChannelBoard: "channel-board" };
+    Renewals: "renewals", Equipment: "equipment", FarmLogs: "farm-logs", InsurancePolicies: "insurance-policies", FarmLeases: "farm-leases", Sales: "sales", ChannelBoard: "channel-board", WorkClock: "work-clock" };
   const mod = name => (load ? load(FILES[name]) : root[name]);
   const DAY = 86400000;
 
@@ -53,6 +53,8 @@
     // A records matter's lists (the farm demo). Dates still to come are counted from today.
     const ahead = days => new Date(Math.floor(now / DAY) * DAY + days * DAY).toISOString().slice(0, 10);
     (extras.renewals || []).forEach(({ inDays, ...r }) => count("renewals", !mod("Renewals").add(caseData, { ...r, due: ahead(Number(inDays) || 30) }).error));
+    // Hours worked on the last few days, so the week on the records home has something in it
+    (extras.shifts || []).forEach(({ daysAgo, ...shift }) => count("shifts", !mod("WorkClock").addShift(caseData, { ...shift, day: ahead(-(Number(daysAgo) || 0)) }).error));
     (extras.equipment || []).forEach(({ log = [], ...item }) => {
       const out = mod("Equipment").add(caseData, item);
       count("equipment", !out.error);
