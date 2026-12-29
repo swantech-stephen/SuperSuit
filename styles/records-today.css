@@ -12,4 +12,18 @@
 #recordsToday .rt-state { margin: 0; font-size: 1.05rem; }
 #recordsToday .rt-state.is-on { color: var(--success, var(--accent)); font-weight: 600; }
 #recordsToday .rt-sum { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
-@media (max-width: 640px) { #recordsToday { grid-template-columns: minmax(0, 1fr); } }
+#recordsToday .rt-job { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
+#recordsToday .rt-week { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+#recordsToday .rt-day { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 58px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; min-width: 0; }
+#recordsToday .rt-day:hover, #recordsToday .rt-day:focus-visible { border-color: var(--border-strong); }
+#recordsToday .rt-day.is-today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#recordsToday .rt-day.is-ahead { color: var(--text-muted); background: transparent; }
+#recordsToday .rt-day-name { font-weight: 600; white-space: nowrap; }
+#recordsToday .rt-day-hours { font-variant-numeric: tabular-nums; }
+#recordsToday .rt-day-notes { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 640px) {
+  #recordsToday { grid-template-columns: minmax(0, 1fr); }
+  #recordsToday .rt-week { gap: 3px; }
+  #recordsToday .rt-day { padding: 4px; font-size: 0.72rem; }
+  #recordsToday .rt-day-notes { display: none; }
+}

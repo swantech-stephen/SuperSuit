@@ -71,3 +71,39 @@ test("Today: a note goes to Testify and the clock punches the Work hours log", a
   await expect.poll(() => page.evaluate(() => caseData.workClock.punches.length)).toBe(n - 1);
   if (process.env.SHOT) { await page.evaluate(() => { document.querySelectorAll(".toast").forEach(t => t.remove()); window.scrollTo(0, 0); }); await page.screenshot({ path: process.env.SHOT }); }
 });
+
+test("Today: this week, a day to a cell, and a clock-in can say what the work is", async ({ page }) => {
+  await openApp(page, { newMatter: "default" });
+  await page.evaluate(() => setWorkspaceTab("overview"));
+  await expect(page.locator("#recordsToday .rt-day")).toHaveCount(7);
+  await expect(page.locator("#recordsToday .rt-day.is-today")).toHaveCount(1);
+  // A shift and two notes earlier this week (or today, when today starts the week)
+  const day = await page.evaluate(async () => {
+    const today = todayStripNow().slice(0, 10), first = CompanionApps.CLOCK.weekOf(today, 0);
+    WorkClock.addShift(caseData, { day: first, start: "08:00", end: "15:30", breakMinutes: 30, job: "Fencing" });
+    await addTestifyNote({ text: "Set 40 posts on the north line", at: `${first}T15:40` });
+    await addTestifyNote({ text: "Ran out of staples", at: `${first}T16:00` });
+    const before = new Date(`${first}T12:00:00Z`); before.setUTCDate(before.getUTCDate() - 3);
+    await addTestifyNote({ text: "Ordered the wire", at: `${before.toISOString().slice(0, 10)}T09:00` });
+    renderRecordsHome();
+    return first;
+  });
+  const cell = page.locator("#recordsToday .rt-day").first();
+  await expect(cell.locator(".rt-day-hours")).toHaveText("7 h");
+  await expect(cell.locator(".rt-day-notes")).toHaveText("2 notes");
+  await cell.click();
+  const dlg = page.locator("dialog[open]");
+  await expect(dlg).toContainText("Set 40 posts on the north line");
+  await expect(dlg).not.toContainText("Ordered the wire");   // only that day's notes
+  expect(day).toMatch(/^\d{4}-\d\d-\d\d$/);
+  await dlg.getByRole("button", { name: "Close" }).last().click();
+
+  await page.fill("#recordsTodayJob", "Hay delivery");
+  await page.locator("#recordsToday").getByRole("button", { name: "Clock in" }).click();
+  await expect(page.locator("#recordsToday .rt-job")).toHaveText("Hay delivery");
+  expect(await page.evaluate(() => caseData.workClock.punches.filter(p => p.punch === "in").pop().job)).toBe("Hay delivery");
+  if (process.env.SHOT2) { await page.evaluate(() => { document.querySelectorAll(".toast").forEach(t => t.remove()); window.scrollTo(0, 0); }); await page.screenshot({ path: process.env.SHOT2 }); }
+  // On a phone the week still fits
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

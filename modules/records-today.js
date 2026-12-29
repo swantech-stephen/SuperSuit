@@ -20,7 +20,18 @@ window.renderTodayStrip = function renderTodayStrip() {
   const since = open ? open.start.slice(11, 16) : "";
   const state = sum.status === "in" ? `On the clock since ${since}` : sum.status === "break" ? `On a break (clocked in at ${since})` : "Off the clock";
   const buttons = sum.status === "in" ? [["break", "Break"], ["out", "Clock out"]] : sum.status === "break" ? [["back", "Back from break"], ["out", "Clock out"]] : [["in", "Clock in"]];
-  const notes = todayStripNotes().filter(n => !n.archived).slice(-3).reverse();
+  const when = n => String(n.at || n.createdAt || "");
+  const notes = todayStripNotes().filter(n => !n.archived).slice().sort((a, b) => when(b).localeCompare(when(a))).slice(0, 3);
+  // This week, a day to a cell: the hours worked and the notes written, so a gap shows
+  const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], today = now.slice(0, 10), first = C.weekOf(today, w.weekStart);
+  const shifts = C.shifts(w.punches, { now }).shifts, all = todayStripNotes().filter(n => !n.archived);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(`${first}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + i);
+    const day = d.toISOString().slice(0, 10);
+    return { day, name: DAY[d.getUTCDay()], num: Number(day.slice(8)), hours: C.hours(shifts.filter(s => s.day === day).reduce((n, s) => n + s.minutes, 0)), notes: all.filter(n => Testify.dayOf(n) === day).length };
+  });
+  const jobKeep = box.querySelector("#recordsTodayJob");
+  const job = jobKeep ? jobKeep.value : "";
   const keep = box.querySelector("#recordsTodayNote");
   const draft = keep ? keep.value : "", focused = keep && document.activeElement === keep;
   box.innerHTML = `
@@ -34,9 +45,14 @@ window.renderTodayStrip = function renderTodayStrip() {
     <div class="rt-card rt-clock">
       <span class="rt-label">Hours</span>
       <p class="rt-state${sum.status === "out" ? "" : " is-on"}">${e(state)}</p>
+      ${sum.status === "out" ? `<input id="recordsTodayJob" class="field-input" maxlength="120" placeholder="On what? (optional)" aria-label="What you are working on (optional)">` : open && open.punches[0].job ? `<p class="rt-job">${e(open.punches[0].job)}</p>` : ""}
       <div class="rt-row">${buttons.map(([p, label], i) => `<button type="button" class="btn${i === buttons.length - 1 && sum.status === "out" ? " btn-primary" : ""}" onclick="todayStripPunch('${p}')">${e(label)}</button>`).join("")}</div>
       <p class="rt-sum"><strong>${sum.today}</strong> hours today · <strong>${sum.week}</strong> this week <button type="button" class="btn-link" onclick="openWorkClock()">Time sheet</button></p>
-    </div>`;
+    </div>
+    <div class="rt-week" role="group" aria-label="This week">${week.map(d => `<button type="button" class="rt-day${d.day === today ? " is-today" : ""}${d.day > today ? " is-ahead" : ""}" onclick="openTestify({ day: '${d.day}' })" title="${e(ClerkDates.readable(d.day))}: ${d.hours} hours, ${d.notes} ${d.notes === 1 ? "note" : "notes"}. Press for that day's notes.">
+        <span class="rt-day-name">${d.name} ${d.num}</span><span class="rt-day-hours">${d.hours ? `${d.hours} h` : "–"}</span><span class="rt-day-notes">${d.notes ? `${d.notes} ${d.notes === 1 ? "note" : "notes"}` : ""}</span></button>`).join("")}</div>`;
+  const jobBox = box.querySelector("#recordsTodayJob");
+  if (jobBox) jobBox.value = job;
   const area = box.querySelector("#recordsTodayNote");
   area.value = draft;
   if (focused) area.focus();
@@ -60,7 +76,8 @@ window.todayStripSaveNote = async function todayStripSaveNote() {
 /** Punches the clock now: in, break, back or out. Returns the punch, or null when it was refused. */
 window.todayStripPunch = function todayStripPunch(punch) {
   checkpointCase("a clock punch");
-  const out = WorkClock.addPunch(caseData, { at: todayStripNow(), punch });
+  const job = punch === "in" ? (document.getElementById("recordsTodayJob")?.value || "").trim() : "";
+  const out = WorkClock.addPunch(caseData, { at: todayStripNow(), punch, job });
   if (out.error) { notify(out.error, "error"); return null; }
   saveCaseState();
   renderRecordsHome();
