@@ -38,6 +38,19 @@
     { selector: "#tourBtn", title: "Take the tour again", text: "Press Tour any time to see this again. It's also under Case → Tour of the screen." }
   ];
 
+  // The same for a matter that isn't a lawsuit: records, notes and hours, no court tools
+  const TOUR_RECORDS = [
+    { selector: "#sidebar-left", title: "Documents", text: "Everything you add lands here: receipts, contracts, letters, photos and scans. Each file keeps its original and its pages." },
+    { selector: "#recordsToday", title: "Today", text: "Jot down what happened and it is kept as a note with the time. Clock in and out, and see this week's hours and notes a day at a time." },
+    { selector: "#recordsHome", title: "Your records", text: "Each area keeps one kind of thing: dates and renewals, money, what you own, policies, contracts. An area with something to look at is flagged." },
+    { selector: "#workspaceTabs", title: "What happened, in order", text: "The chronology puts what happened in order, each line with the paper that shows it." },
+    { selector: "#toolbarSearchBtn", title: "Find anything", text: "Search for any tool or anything in your records. Ctrl K (⌘K on a Mac) opens it from anywhere." },
+    { selector: "#situationsBtn", title: "Tools for your situation", text: "A deposit, unpaid wages, a ticket, a divorce: each kind of problem has its own tool with its dates, notes and drafts. Situations lists them by topic, and you can search them." },
+    { selector: "#phoneAppsBtn", title: "From your phone", text: "Scan a receipt, jot a note or clock in from your phone. What you send waits for a signal and lands here." },
+    { selector: "#sidebar-right", title: "Chat", text: "Ask about what's in your records, or have the AI help with tasks like sorting papers. You review every change it suggests." },
+    { selector: "#tourBtn", title: "Take the tour again", text: "Press Tour any time to see this again." }
+  ];
+
   const str = v => (v == null ? "" : String(v)).trim();
 
   /** True for a case nothing has been entered in yet */
@@ -72,5 +85,5 @@
     return changed;
   }
 
-  return { NOTICE, SIDES, STEPS, TOUR, isNew, apply };
+  return { NOTICE, SIDES, STEPS, TOUR, TOUR_RECORDS, isNew, apply };
 });

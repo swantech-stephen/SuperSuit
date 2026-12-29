@@ -1,8 +1,9 @@
 // Function Module: startGuidedTour
 // A short tour of the screen: each stop outlines one part of the page and explains it in a bubble next to it,
-// with Back, Next and Done. Stops come from GuidedStart.TOUR; one whose part isn't on screen is skipped.
+// with Back, Next and Done. Stops come from GuidedStart.TOUR (TOUR_RECORDS on a matter that isn't a lawsuit); one whose
+// part isn't on screen is skipped.
 // Esc ends the tour.
-window.startGuidedTour = function startGuidedTour(stops = GuidedStart.TOUR) {
+window.startGuidedTour = function startGuidedTour(stops = window.screenDialect === "records" ? GuidedStart.TOUR_RECORDS : GuidedStart.TOUR) {
   endGuidedTour();
   const visible = el => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
   const list = stops.map(s => ({ ...s, el: document.querySelector(s.selector) })).filter(s => visible(s.el));

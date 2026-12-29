@@ -107,3 +107,26 @@ test("Today: this week, a day to a cell, and a clock-in can say what the work is
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("the tour of a records matter shows Today and the records, not the court tools", async ({ page }) => {
+  await openApp(page, { newMatter: "default" });
+  await page.evaluate(() => setWorkspaceTab("overview"));
+  await page.locator("#tourBtn").click();
+  const bubble = page.locator(".guided-tour-bubble");
+  const titles = [];
+  for (let i = 0; i < 12; i++) {
+    await expect(bubble).toBeVisible();
+    titles.push((await bubble.locator("strong, h3, h4").first().innerText()).trim());
+    const next = bubble.getByRole("button", { name: "Next" });
+    if (!(await next.count())) break;
+    await next.click();
+  }
+  expect(titles).toEqual(expect.arrayContaining(["Documents", "Today", "Your records", "Find anything", "From your phone"]));
+  expect(titles.join(" ")).not.toMatch(/Case board|Your case/);
+  await expect(bubble).not.toContainText(/complaint|discovery|court/i);
+  // A lawsuit keeps its own tour
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => setMatterType("lawsuit"));
+  await page.locator("#tourBtn").click();
+  await expect(bubble).toContainText("the complaint, the answer, discovery");
+});
