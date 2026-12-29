@@ -33,7 +33,7 @@ test("every piece of text in the page's toolbar and menus has Spanish", () => {
 
 test("the guided start's notice, sides, steps and tour have Spanish", () => {
   const all = [...GuidedStart.NOTICE, ...GuidedStart.SIDES.flatMap(s => [s.label, s.detail]), ...GuidedStart.STEPS.map(s => s.title),
-    ...GuidedStart.TOUR.flatMap(t => [t.title, t.text].filter(Boolean))];
+    ...GuidedStart.TOUR.flatMap(t => [t.title, t.text].filter(Boolean)), ...GuidedStart.TOUR_RECORDS.flatMap(t => [t.title, t.text].filter(Boolean))];
   assert.deepStrictEqual(all.filter(t => I18n.lookup(t, "es") == null), []);
 });
 
