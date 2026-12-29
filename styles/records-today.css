@@ -1,0 +1,15 @@
+/* Today, at the top of a records matter's Overview: jot a note, punch the clock */
+#recordsToday { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-bottom: 14px; }
+#recordsToday:empty { display: none; }
+#recordsToday .rt-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#recordsToday .rt-label { font-weight: 600; color: var(--text); }
+#recordsToday textarea { width: 100%; resize: vertical; min-height: 56px; }
+#recordsToday .rt-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#recordsToday .rt-row .btn { min-height: 36px; }
+#recordsToday .rt-recent { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; color: var(--text-muted); display: grid; gap: 2px; }
+#recordsToday .rt-recent li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#recordsToday .rt-when { font-variant-numeric: tabular-nums; color: var(--text); }
+#recordsToday .rt-state { margin: 0; font-size: 1.05rem; }
+#recordsToday .rt-state.is-on { color: var(--success, var(--accent)); font-weight: 600; }
+#recordsToday .rt-sum { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
+@media (max-width: 640px) { #recordsToday { grid-template-columns: minmax(0, 1fr); } }

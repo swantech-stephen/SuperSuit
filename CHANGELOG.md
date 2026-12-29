@@ -7,9 +7,12 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **Today, at the top of your records.** A household, business or farm matter opens with two things you do every day and no window to open: **Jot it down** (what happened, who said what, what you paid; it is saved as a Testify note with the time) and **Hours** (Clock in, Break, Clock out, with today's and this week's hours; the same log as the Work hours clock and its phone app).
 - **The assistant can fix a document's description and the case details.** *Describe this document* sets the short description (and the longer summary) of an exhibit, a discovery document or the answer; a description you wrote yourself is kept unless you ask for it to be replaced. *Set the case details* fills in the judge, case number, who to serve and your contact details from a filing or from what you tell it.
 
 ### Changed
+- **A new matter starts as plain records.** It used to open as a lawsuit, with a plaintiff, discovery and motions on screen before you had added a paper. Now it opens as Personal records; Business, Farm and **A lawsuit or court case** are one press away under "What are you keeping here?", and the court's tools appear when you pick the lawsuit. The kind you pick is what your next new matter starts as. Matters you already have are unchanged.
+- **The Case board button is with the court tools.** A records matter's toolbar no longer shows it; it is still in the search box.
 - **On a phone, the matter shows on the first screen.** The top bar and toolbar took most of a phone's screen before anything of yours appeared. The toolbar now keeps what is used every day (New document, the menus, Testify, Waiting on you, the search box) and folds the rest (Undo, save, share, File, Demos, the case board, the tour) under **More**; the status chips sit in one row that scrolls sideways. A wider screen is unchanged.
 - **The front page and the README point at the download.** With 1.2.0 published, "Download the app" goes straight to the newest installers.
 

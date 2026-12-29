@@ -36,6 +36,7 @@ window.openRecordsOverview = async function openRecordsOverview() {
 /** "Your records" on the Overview tab of a records matter (#1120): flagged areas with their warnings, then every area as a chip */
 window.renderRecordsHome = function renderRecordsHome() {
   const box = document.getElementById("recordsHome");
+  if (typeof renderTodayStrip === "function") renderTodayStrip();
   if (!box) return;
   if (MatterType.isCourt(caseData || {})) { box.innerHTML = ""; return; }
   const e = esc, list = RecordsOverview.overview(caseData, { farm: MatterType.of(caseData) === "farm" });
