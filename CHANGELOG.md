@@ -14,6 +14,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **The front page and the README point at the download.** With 1.2.0 published, "Download the app" goes straight to the newest installers.
 
 ### Fixed
+- **A household, business or farm matter's chat and search say "your records".** The chat's hint and its "The agent changed the case" line, the search box, the command list, People and the privacy window still said "the case" there.
 - **The description you typed is the document's title in the assistant's list.** The list read an old field name, so your own description was skipped and a stray line of capitals read off a photo became the title.
 - **Looking at an exhibit again describes that exhibit.** The request named "Magistrate Court" whatever the court, sent the other exhibits' full summaries along (the model sometimes described one of those instead), and treated text read off a photograph as the page's content.
 

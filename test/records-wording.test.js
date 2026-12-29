@@ -21,6 +21,12 @@ test("whole sentences and parts of paragraphs are swapped only when listed", () 
   assert.strictEqual(W.lookup("Earlier versions of this case in this browser."), "Earlier versions of these records in this browser.");
   assert.strictEqual(W.lookup("What your answers added. Nothing goes into the case until you add it."), "What your answers added. Nothing goes into your records until you add it.");
   assert.strictEqual(W.lookup("No comments yet. Use the comment button on an exhibit, chronology fact, claim or discovery request."), "No comments yet. Use the comment button on a document or a chronology fact.");
+  // The chat, the search box and the command list speak of records too
+  assert.strictEqual(W.lookup("Agent: works on the case for you, re-analyzing exhibits where needed. Each step shows here."), "Agent: works on your records for you, re-analyzing documents where needed. Each step shows here.");
+  assert.strictEqual(W.lookup("The agent changed the case."), "The agent changed your records.");
+  assert.strictEqual(W.lookup("Find any tool, tab or part of your case"), "Find any tool, tab or part of your records");
+  assert.strictEqual(W.lookup("Type a command, or search the case…"), "Type a command, or search your records…");
+  assert.strictEqual(W.lookup("Case interview"), "Interview");
   // The spotlight line has both a fragment and the word
   assert.match(W.lookup("A channel made from this case, for a spare monitor or a TV: an exhibit in the spotlight."), /^A channel made from these records, .* a document in the spotlight\.$/);
 });
