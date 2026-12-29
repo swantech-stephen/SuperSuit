@@ -94,7 +94,7 @@ window.testifySend = async function testifySend(id, to) {
 window.openTestify = async function openTestify(opts = {}) {
   const wrap = document.createElement("div");
   wrap.className = "tf";
-  const f = { query: "", tag: opts.tag || "", day: "", from: "", to: "", archived: false };
+  const f = { query: "", tag: opts.tag || "", day: opts.day || "", from: "", to: "", archived: false };
   let editing = null, pending = [], moreOpen = false;
   // When it happened, where and who was there: for a note that is a record of something (the journal's fields)
   const details = n => `<div class="tf-details">

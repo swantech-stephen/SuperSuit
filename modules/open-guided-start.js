@@ -22,7 +22,8 @@ window.openGuidedStart = async function openGuidedStart() {
       ${GuidedStart.NOTICE.map(p => `<p>${esc(p)}</p>`).join("")}
       <p class="muted">Everything you enter stays in your browser on this computer unless you choose to save it to an account.</p>
       <div class="guided-choices">
-        <button type="button" class="btn" data-sample="selfRepresented">Look at a sample case first</button>
+        ${MatterType.isCourt(caseData) ? `<button type="button" class="btn" data-sample="selfRepresented">Look at a sample case first</button>`
+          : `<button type="button" class="btn" data-sample="farm">Look at a sample first: a farm's year of records</button>`}
       </div>`;
     if (id === "case") {
       const J = Jurisdictions.list();
@@ -36,7 +37,7 @@ window.openGuidedStart = async function openGuidedStart() {
               <span><strong>${esc(t.label)}</strong><span class="muted">${esc(t.detail)}</span></span></label>`).join("")}
         </fieldset>`;
       if (answers.matter !== "lawsuit") return `${matter}
-        <p class="muted">The court tools are hidden for this matter. You can change this any time from Case → Kind of matter.</p>`;
+        <p class="muted">The court tools are hidden for this matter. You can change this any time from Matter → Kind of matter.</p>`;
       return `${matter}
         <fieldset class="guided-side">
           <legend>Which side are you on?</legend>
