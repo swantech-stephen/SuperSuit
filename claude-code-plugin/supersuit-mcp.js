@@ -535,7 +535,7 @@ const RESOURCE_TEMPLATES = [{
 const reply = (id, result) => ({ jsonrpc: "2.0", id, result });
 const fail = (id, code, message) => ({ jsonrpc: "2.0", id, error: { code, message } });
 
-const INSTRUCTIONS = "These tools work on the matter open in SuperSuit, a private records and case workspace, through the person's browser tab. Start with supersuit_status, then get_case_overview or list_documents. Cite the matter's own documents for facts (Exhibit 3, Pg 2). When the person tells you something that happened, in their own words, keep those words with add_note before you build on them. Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
+const INSTRUCTIONS = "These tools work on the matter open in SuperSuit, a private records and case workspace, through the person's browser tab. Start with supersuit_status, then get_case_overview or list_documents. Cite the matter's own documents for facts (Exhibit 3, Pg 2). When the person tells you something that happened, in their own words, keep those words with add_note before you build on them. The person can watch you work: say what you are about to check and what you found with working_note, a sentence at a time, before a run of calls and at each conclusion. Tools marked [Changes the case] edit it; each change goes into SuperSuit's History. Describe what the documents and rules say; don't present it as legal advice.";
 
 const main = create();
 const { handle, listTools, callTool, listResources, readResource, findTools, shortList, wantShort, asText } = main;

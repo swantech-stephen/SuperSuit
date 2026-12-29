@@ -278,7 +278,8 @@
     let status = statuses.find(s => s.toLowerCase() === str(r.status).toLowerCase());
     const read = ingest().responseStatusFor(kind, response);
     if (kind === "admissions" && statuses.includes(read)) status = read; // the words decide admitted or denied
-    if (!status) status = statuses.includes(read) ? read : statuses[0];
+    // A response that neither admits nor denies ("does not recall") stays undecided: never call it Admitted
+    if (!status) status = statuses.includes(read) ? read : (kind === "admissions" ? "Pending" : statuses[0]);
     return { found: true, response, status, page: label, reason };
   }
 

@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => { const sel = document.getEl
 // Enabled plugins load after the app's own modules (issue #314), and after the saved case: a plugin that writes
 // its data as it loads would otherwise have it replaced when the case arrives
 document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => loadPlugins()));
-document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => initClaudeCodeLink()));
+document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => { initClaudeCodeLink(); initAgentView(); }));
 // Connectors (#1450): the tools of the outside services the person added, offered to the assistant
 document.addEventListener("DOMContentLoaded", () => Promise.resolve(window.caseStateReady).then(() => loadConnectorTools()).catch(() => {}));
 document.addEventListener("DOMContentLoaded", () => addSectionHelp());
