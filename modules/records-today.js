@@ -7,6 +7,9 @@ window.todayStripNow = function todayStripNow() {
   return `${DiscoveryResponse.todayIso(d)}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
+/** The matter's notes, read without making the list (drawing must leave the matter as it was) */
+window.todayStripNotes = function todayStripNotes() { return Array.isArray(caseData && caseData.testify) ? caseData.testify : []; };
+
 window.renderTodayStrip = function renderTodayStrip() {
   const box = document.getElementById("recordsToday");
   if (!box) return;
@@ -17,7 +20,7 @@ window.renderTodayStrip = function renderTodayStrip() {
   const since = open ? open.start.slice(11, 16) : "";
   const state = sum.status === "in" ? `On the clock since ${since}` : sum.status === "break" ? `On a break (clocked in at ${since})` : "Off the clock";
   const buttons = sum.status === "in" ? [["break", "Break"], ["out", "Clock out"]] : sum.status === "break" ? [["back", "Back from break"], ["out", "Clock out"]] : [["in", "Clock in"]];
-  const notes = Testify.list(caseData).filter(n => !n.archived).slice(-3).reverse();
+  const notes = todayStripNotes().filter(n => !n.archived).slice(-3).reverse();
   const keep = box.querySelector("#recordsTodayNote");
   const draft = keep ? keep.value : "", focused = keep && document.activeElement === keep;
   box.innerHTML = `
@@ -25,7 +28,7 @@ window.renderTodayStrip = function renderTodayStrip() {
       <label for="recordsTodayNote" class="rt-label">Jot it down</label>
       <textarea id="recordsTodayNote" class="field-input" rows="2" placeholder="What happened, who said what, what you paid. It is kept with the time."></textarea>
       <div class="rt-row"><button type="button" class="btn btn-primary" onclick="todayStripSaveNote()">Save note</button>
-        <button type="button" class="btn-link" onclick="openTestify()">All notes (${Testify.list(caseData).length})</button></div>
+        <button type="button" class="btn-link" onclick="openTestify()">All notes (${todayStripNotes().length})</button></div>
       ${notes.length ? `<ul class="rt-recent">${notes.map(n => `<li><span class="rt-when">${e(ClerkDates.readable(String(n.at || n.createdAt).slice(0, 10)))}</span> ${e(String(n.text || "").split("\n")[0].slice(0, 90) || "(a picture or file)")}</li>`).join("")}</ul>` : ""}
     </div>
     <div class="rt-card rt-clock">

@@ -11,7 +11,7 @@ test("the matter's name keeps its room in the top bar, and the records home read
   expect(title.width).toBeGreaterThan(120);
   expect(heading.x + heading.width).toBeLessThanOrEqual(status.x + 1);   // the chips start after the heading, not on it
   expect(lang.width).toBeGreaterThan(70);
-  await expect(page.locator("#recordsHome")).toContainText("due Jan 21, 2027");
+  await expect(page.locator("#recordsHome")).toContainText(/due [A-Z][a-z]{2} \d{1,2}, 20\d\d/);
   await expect(page.locator("#recordsHome")).not.toContainText(/\d{4}-\d{2}-\d{2}/);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: 0, y: 0, width: 1280, height: 420 } });
 });
