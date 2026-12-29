@@ -58,8 +58,13 @@ test("the Pages demo opens a fictional case with no server", async ({ browser })
   await expect(page.locator("#demoBanner")).toBeVisible();
   await expect(page.locator("#demoBanner a")).toHaveAttribute("href", /github\.com\/swantech-stephen\/SuperSuit/);
   expect(await page.evaluate(() => [window.IS_DEMO, window.STATIC_DEMO, typeof caseData.caseInfo])).toEqual([true, true, "object"]);
-  // The first fictional case's chronology is on the page
-  const first = await page.evaluate(() => (DEMO_CASES[DemoCases.FEATURED].data.timeline[0].event || "").slice(0, 40));
+  // It opens on an ordinary year of records (Old MacDonald's farm), not a lawsuit: Today on top, no court menus
+  expect(await page.evaluate(() => [DemoCases.OPENS_ON, MatterType.of(caseData), document.getElementById("demoCasePick").value])).toEqual(["farm", "farm", "farm"]);
+  await expect(page.locator("#matterTitle")).toHaveText(/MacDonald Family Farm/);
+  await expect(page.locator("#recordsToday .rt-day")).toHaveCount(7);
+  await expect(page.locator("#caseBoardBtn")).toBeHidden();
+  // Its chronology is on the page
+  const first = await page.evaluate(() => (DEMO_CASES[DemoCases.OPENS_ON].data.timeline[0].event || "").slice(0, 40));
   expect(first).not.toBe("");
   await expect(page.getByText(first).first()).toBeAttached();
   if (process.env.PAGES_SHOT) await page.screenshot({ path: process.env.PAGES_SHOT });
@@ -78,13 +83,13 @@ test("the Pages demo is quick to load and every demo case opens current, with no
   collectErrors(page, errors);
   const own = [];
   page.on("request", r => { if (r.url().startsWith(base)) own.push(r.url()); });
-  await page.goto(`${base}/SuperSuit/demo/`);
+  await page.goto(`${base}/SuperSuit/demo/?case=piper`);
   await page.waitForFunction(() => window.caseStateLoaded === true);
   await expect(page.locator("#demoBanner")).toBeVisible();
   // One script and one stylesheet, not a file per module
   expect(own.filter(u => /\/modules\//.test(u))).toEqual([]);
   expect(own.length).toBeLessThan(25);
-  // It opens on the lived-in case: its people, notes, payments and letters are there, and a hearing is ahead
+  // The lived-in lawsuit: its people, notes, payments and letters are there, and a hearing is ahead
   expect(await page.evaluate(() => [DemoCases.FEATURED, caseData.caseInfo.defendant, People.list(caseData).length, Testify.list(caseData).length,
     Payments.state(caseData).lines.length, Correspondence.list(caseData).length, "demoExtras" in caseData]))
     .toEqual(["piper", "Hamelin Market Hall Association, Inc.", 4, 7, 4, 3, false]);   // 4 notes and 3 that say when, where and who
@@ -195,7 +200,7 @@ test("the Pages demo is quick to load and every demo case opens current, with no
     await expect(page.locator(".deadline-row, .deadlines-list li, #deadlinesPanel tr").first()).toBeAttached({ timeout: 10_000 }).catch(() => {});
     const seen = await page.evaluate(() => {
       const text = document.querySelector("main, #workspace, body").innerText;
-      const latest = Math.max(...[...JSON.stringify(caseData).matchAll(/(20\d\d)-(\d\d)-(\d\d)/g)].map(m => Date.UTC(+m[1], +m[2] - 1, +m[3])).filter(t => t <= Date.now()));   // a hearing ahead doesn't count
+      const latest = Math.max(...[...JSON.stringify({ ...caseData, workClock: null }).matchAll(/(20\d\d)-(\d\d)-(\d\d)/g)].map(m => Date.UTC(+m[1], +m[2] - 1, +m[3])).filter(t => t <= Date.now()));   // a hearing ahead doesn't count, nor this week's hours on the farm
       return {
         overdue: (text.match(/overdue/gi) || []).length,
         dueSoon: /due in \d+ days?/.test(text),

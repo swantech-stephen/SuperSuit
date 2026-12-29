@@ -1,6 +1,6 @@
 // Function Module: startDemoWorkspace
 // The no-account demo at /demo (issue #56), linked from the sales page. It opens one of the fictional demo
-// cases (?case=<key>, otherwise the first) and lets the visitor use the whole workspace on it, and switch
+// cases (?case=<key>, otherwise the farm's records, DemoCases.OPENS_ON) and lets the visitor use the whole workspace on it, and switch
 // between the demo cases from the Demos menu. Nothing is saved or uploaded: caseStorageKey stays empty, so
 // saveCaseState does nothing, storeOriginal skips the upload, and the account-only controls are hidden.
 window.startDemoWorkspace = function startDemoWorkspace() {
@@ -8,7 +8,7 @@ window.startDemoWorkspace = function startDemoWorkspace() {
 
   const requested = new URLSearchParams(window.location.search).get("case");
   const keys = Object.keys(DEMO_CASES);
-  const key = Object.prototype.hasOwnProperty.call(DEMO_CASES, requested) ? requested : DemoCases.FEATURED || keys[0];
+  const key = Object.prototype.hasOwnProperty.call(DEMO_CASES, requested) ? requested : DemoCases.OPENS_ON || DemoCases.FEATURED || keys[0];
   caseData = freshDemoCase(DEMO_CASES[key].data);
   editingState = null;
   normalizeCaseData();
@@ -22,11 +22,11 @@ window.startDemoWorkspace = function startDemoWorkspace() {
     banner.setAttribute("role", "note");
     const text = document.createElement("span");
     text.className = "demo-banner-text";
-    text.innerHTML = "<strong>Demo workspace:</strong> <span class=\"demo-banner-more\">every case here is fictional. Try anything; </span>nothing you change or upload is saved<span class=\"demo-banner-more\">, and it all resets when you reload</span>.";
+    text.innerHTML = "<strong>Demo workspace:</strong> <span class=\"demo-banner-more\">everything here is fictional. Try anything; </span>nothing you change or upload is saved<span class=\"demo-banner-more\">, and it all resets when you reload</span>.";
     // The demo cases, one click apart: each shows a different side, court and kind of filer
     const pick = document.createElement("label");
     pick.className = "demo-banner-pick";
-    pick.append("Case ");
+    pick.append("Sample ");
     const select = document.createElement("select");
     select.id = "demoCasePick";
     for (const entry of DemoCases.list()) {

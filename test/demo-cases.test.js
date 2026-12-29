@@ -286,10 +286,13 @@ test("the farm demo is a records matter, furnished through each records module w
   const now = Date.UTC(2027, 0, 12);
   const c = DemoFresh.fresh(DEMO_CASES.farm.data, now);
   const added = DemoLivedIn.furnish(c, { now });
-  assert.deepEqual(added, { people: 3, notes: 3, payments: 6, renewals: 3, equipment: 3, fields: 3, animals: 3, policies: 1, leases: 1, sales: 5, standPrices: 4, standPosts: 2 });
+  assert.deepEqual(added, { people: 3, notes: 3, payments: 6, shifts: 3, renewals: 3, equipment: 3, fields: 3, animals: 3, policies: 1, leases: 1, sales: 5, standPrices: 4, standPosts: 2 });
   assert.equal(c.demoExtras, undefined);
   const MatterType = require("../modules/matter-type");
   assert.equal(MatterType.of(c), "farm");
+  // Three days of hours, on the three days before today: 7 + 6 + 8
+  const log = require("../modules/work-clock").log(c);
+  assert.deepEqual([log.total, log.days.map(d => d.day)], [21, ["2027-01-09", "2027-01-10", "2027-01-11"]]);
   assert.equal(MatterType.emptyTitle(c), "MacDonald Family Farm");
   // Everything with a date still to come is after today, and nothing is flagged as late
   const today = new Date(now).toISOString().slice(0, 10);
