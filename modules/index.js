@@ -165,6 +165,7 @@ import "./case-has-content.js";
 import "./case-search.js";
 import "./case-search-widget.js";
 import "./command-palette.js";
+import "./toolbar-more.js";
 import "./recent-tools.js";
 import "./recent-tools-ui.js";
 import "./situation-library.js";

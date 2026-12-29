@@ -424,17 +424,18 @@
           <div class="toolbar-group toolbar-featured" role="group" aria-label="Featured tools">
           <button type="button" class="btn btn-featured" id="situationsBtn" onclick="openSituationLibrary()" title="Tools for a particular kind of problem: renting, work, debt, cars, family and more"><span class="btn-featured-icon" aria-hidden="true">☰</span>Situations</button>
           <button type="button" class="btn btn-featured" id="testifyBtn" onclick="openTestify()" title="Quick notes: jot what happened, #tag it, attach photos; each note is time-stamped"><span class="btn-featured-icon" aria-hidden="true">✎</span>Testify</button>
-          <button type="button" class="btn btn-featured" id="caseBoardBtn" onclick="openCaseBoard()" title="Connect evidence to claims; proof chart"><span class="btn-featured-icon" aria-hidden="true">◈</span>Case board</button>
-          <button type="button" class="btn btn-featured" data-court id="mockTrialBtn" onclick="openMockTrial()" title="Practice against an AI jury, judge and opposing counsel"><span class="btn-featured-icon" aria-hidden="true">⚖</span>Mock trial</button>
-          <button type="button" class="btn btn-featured account-only" id="phoneUploadBtn" onclick="openPhoneUpload()" title="Scan a QR code and send photos from your phone"><span class="btn-featured-icon" aria-hidden="true">▣</span>Phone upload</button>
-          <button type="button" class="btn btn-featured account-only" id="phoneAppsBtn" onclick="openPhoneApps()" title="Apps for your phone: Scanner and more. Install from a QR code; what they send waits here for you to add"><span class="btn-featured-icon" aria-hidden="true">▤</span>Phone apps <span class="phone-apps-count" hidden>0</span></button>
+          <button type="button" class="btn btn-featured toolbar-extra" id="caseBoardBtn" onclick="openCaseBoard()" title="Connect evidence to claims; proof chart"><span class="btn-featured-icon" aria-hidden="true">◈</span>Case board</button>
+          <button type="button" class="btn btn-featured toolbar-extra" data-court id="mockTrialBtn" onclick="openMockTrial()" title="Practice against an AI jury, judge and opposing counsel"><span class="btn-featured-icon" aria-hidden="true">⚖</span>Mock trial</button>
+          <button type="button" class="btn btn-featured account-only toolbar-extra" id="phoneUploadBtn" onclick="openPhoneUpload()" title="Scan a QR code and send photos from your phone"><span class="btn-featured-icon" aria-hidden="true">▣</span>Phone upload</button>
+          <button type="button" class="btn btn-featured account-only toolbar-extra" id="phoneAppsBtn" onclick="openPhoneApps()" title="Apps for your phone: Scanner and more. Install from a QR code; what they send waits here for you to add"><span class="btn-featured-icon" aria-hidden="true">▤</span>Phone apps <span class="phone-apps-count" hidden>0</span></button>
           </div>
           <div class="toolbar-group" role="group" aria-label="Help">
           <button type="button" class="btn" id="waitingBtn" onclick="openWaitingOnYou()" title="Everything that needs you">Waiting on you <span class="wy-count" hidden>0</span></button>
           <button type="button" class="btn uq-btn" id="userQuestionsBtn" onclick="openUserQuestions()" hidden title="Questions the AI asked you">Questions for you <span class="uq-count" hidden>0</span></button>
-          <button type="button" class="btn" id="tourBtn" onclick="startGuidedTour()" title="A short tour of where everything is"><span aria-hidden="true">?</span> Tour</button>
+          <button type="button" class="btn toolbar-extra" id="tourBtn" onclick="startGuidedTour()" title="A short tour of where everything is"><span aria-hidden="true">?</span> Tour</button>
           </div>
-          <div class="toolbar-group" role="group" aria-label="Save and share">
+          <button type="button" class="btn toolbar-more-btn" id="toolbarMoreBtn" aria-expanded="false" aria-controls="toolbarExtra" onclick="toggleToolbarMore()" title="Undo, save, share, files and the rest">More</button>
+          <div class="toolbar-group toolbar-extra" id="toolbarExtra" role="group" aria-label="Save and share">
           <button type="button" class="btn" id="undoBtn" onclick="undoCaseChange()" disabled title="Nothing to undo">Undo</button>
           <button id="cloudSaveBtn" type="button" class="btn account-only">Save to cloud</button>
           <button id="shareCaseBtn" type="button" class="btn account-only" onclick="openShareDialog()">Share</button>
