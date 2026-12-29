@@ -79,10 +79,10 @@ test("on a phone the matter's own content shows without scrolling, and every too
   expect((await home.boundingBox()).y, "Your records starts on the first screen").toBeLessThan(700);
   expect((await page.locator("#workspace .header-actions").boundingBox()).height, "the toolbar is three rows or fewer").toBeLessThan(150);
   // Folded: there, but under More
-  for (const id of ["undoBtn", "tourBtn", "caseBoardBtn", "phoneAppsBtn"]) await expect(page.locator(`#${id}`)).toBeHidden();
+  for (const id of ["undoBtn", "tourBtn", "phoneAppsBtn"]) await expect(page.locator(`#${id}`)).toBeHidden();
   for (const id of ["testifyBtn", "waitingBtn", "toolbarMoreBtn", "toolbarSearchBtn"]) await expect(page.locator(`#${id}`)).toBeVisible();
   await page.locator("#toolbarMoreBtn").click();
-  for (const id of ["undoBtn", "tourBtn", "caseBoardBtn"]) await expect(page.locator(`#${id}`)).toBeVisible();
+  for (const id of ["undoBtn", "tourBtn"]) await expect(page.locator(`#${id}`)).toBeVisible();
   await expect(page.locator("#toolbarMoreBtn")).toHaveText("Less");
   expect((await page.locator("#toolbarMoreBtn").boundingBox()).height).toBeGreaterThanOrEqual(32);
   // A wide screen has no More button and nothing folded

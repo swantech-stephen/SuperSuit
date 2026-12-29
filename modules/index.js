@@ -1494,6 +1494,7 @@ import "./open-insurance-dec.js";
 import "./agent-tool-insurance-policies.js";
 import "./records-overview.js";
 import "./open-records-overview.js";
+import "./records-today.js";
 import "./agent-tool-records-overview.js";
 import "./month-review.js";
 import "./year-review.js";

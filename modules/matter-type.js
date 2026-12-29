@@ -6,14 +6,14 @@
   else root.MatterType = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   const TYPES = [
-    { id: "lawsuit", label: "A lawsuit or court case", short: "Lawsuit",
-      detail: "Pleadings, discovery, motions, deadlines from court rules and trial.", court: true },
+    { id: "personal", label: "Personal records", short: "Personal",
+      detail: "Household papers, policies and bills, or a problem you're documenting: a landlord, an insurer, an employer, a purchase.", court: false },
     { id: "business", label: "Business records", short: "Business",
       detail: "Contracts, invoices, disputes with customers or vendors, permits and renewals.", court: false },
     { id: "farm", label: "Farm records", short: "Farm",
       detail: "Grants, loans, leases, equipment, inspections, crop and livestock records.", court: false },
-    { id: "personal", label: "Personal records", short: "Personal",
-      detail: "Household papers, policies and bills, or a problem you're documenting: a landlord, an insurer, an employer, a purchase.", court: false }
+    { id: "lawsuit", label: "A lawsuit or court case", short: "Lawsuit",
+      detail: "Everything above, plus the court's tools: pleadings, discovery, motions, deadlines from court rules and trial.", court: true }
   ];
   const IDS = TYPES.map(t => t.id);
 

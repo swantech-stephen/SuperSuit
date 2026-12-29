@@ -76,7 +76,7 @@ test("a first pile dropped on an empty records matter is shown sorted; one file,
   await expect(dlg).toHaveCount(0);
 
   // A lawsuit's first upload waits for the button
-  await page.evaluate(() => { startEmptyCase(); });
+  await page.evaluate(() => { startEmptyCase(); setMatterType("lawsuit"); });
   expect(await page.evaluate(() => MatterType.isCourt(caseData))).toBe(true);
   await page.setInputFiles("#fileInput", pile);
   await page.waitForFunction(() => CaseDocs.exhibits(caseData).length === 3);

@@ -424,7 +424,7 @@
           <div class="toolbar-group toolbar-featured" role="group" aria-label="Featured tools">
           <button type="button" class="btn btn-featured" id="situationsBtn" onclick="openSituationLibrary()" title="Tools for a particular kind of problem: renting, work, debt, cars, family and more"><span class="btn-featured-icon" aria-hidden="true">☰</span>Situations</button>
           <button type="button" class="btn btn-featured" id="testifyBtn" onclick="openTestify()" title="Quick notes: jot what happened, #tag it, attach photos; each note is time-stamped"><span class="btn-featured-icon" aria-hidden="true">✎</span>Testify</button>
-          <button type="button" class="btn btn-featured toolbar-extra" id="caseBoardBtn" onclick="openCaseBoard()" title="Connect evidence to claims; proof chart"><span class="btn-featured-icon" aria-hidden="true">◈</span>Case board</button>
+          <button type="button" class="btn btn-featured toolbar-extra" data-court id="caseBoardBtn" onclick="openCaseBoard()" title="Connect evidence to claims; proof chart"><span class="btn-featured-icon" aria-hidden="true">◈</span>Case board</button>
           <button type="button" class="btn btn-featured toolbar-extra" data-court id="mockTrialBtn" onclick="openMockTrial()" title="Practice against an AI jury, judge and opposing counsel"><span class="btn-featured-icon" aria-hidden="true">⚖</span>Mock trial</button>
           <button type="button" class="btn btn-featured account-only toolbar-extra" id="phoneUploadBtn" onclick="openPhoneUpload()" title="Scan a QR code and send photos from your phone"><span class="btn-featured-icon" aria-hidden="true">▣</span>Phone upload</button>
           <button type="button" class="btn btn-featured account-only toolbar-extra" id="phoneAppsBtn" onclick="openPhoneApps()" title="Apps for your phone: Scanner and more. Install from a QR code; what they send waits here for you to add"><span class="btn-featured-icon" aria-hidden="true">▤</span>Phone apps <span class="phone-apps-count" hidden>0</span></button>
@@ -487,6 +487,16 @@
       <div id="workspaceTabs" class="workspace-tabs" role="tablist" aria-label="Workspace sections"></div>
       <div id="deadlineBanner" class="deadline-banner hidden" role="status" aria-live="polite"></div>
 
+      <section data-workspace-tab="overview" data-records-only class="output-section" id="recordsHomeSection" aria-labelledby="recordsTodayTitle">
+        <h4 id="recordsTodayTitle" class="records-today-title">Today</h4>
+        <div id="recordsToday" class="records-today"></div>
+        <div class="records-home-head">
+          <h4 id="recordsHomeTitle">Your records</h4>
+          <button type="button" class="btn btn-small" onclick="openRecordsOverview()">Overview</button>
+        </div>
+        <div id="recordsHome"></div>
+      </section>
+
       <section id="gettingStarted" class="getting-started hidden" aria-labelledby="gettingStartedTitle">
         <strong id="gettingStartedKindsQ" class="getting-started-kinds-q">What are you keeping here?</strong>
         <div id="gettingStartedKinds" class="getting-started-kinds" role="group" aria-labelledby="gettingStartedKindsQ"></div>
@@ -520,13 +530,6 @@
         </div>
       </section>
 
-      <section data-workspace-tab="overview" data-records-only class="output-section" id="recordsHomeSection" aria-labelledby="recordsHomeTitle">
-        <div class="records-home-head">
-          <h4 id="recordsHomeTitle">Your records</h4>
-          <button type="button" class="btn btn-small" onclick="openRecordsOverview()">Overview</button>
-        </div>
-        <div id="recordsHome"></div>
-      </section>
 
       <section data-workspace-tab="overview" class="output-section" id="deadlinesSection" aria-labelledby="deadlinesTitle">
         <div class="deadlines-head">

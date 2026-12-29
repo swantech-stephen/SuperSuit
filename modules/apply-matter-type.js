@@ -50,6 +50,7 @@ window.setMatterType = function setMatterType(id) {
   if (!MatterType.set(probe, id)) return false;
   checkpointCase("changing what kind of matter this is");
   MatterType.set(caseData, id);
+  try { localStorage.setItem(NEW_MATTER_TYPE_KEY, id); } catch {}   // the next new matter starts as this kind
   saveCaseState();
   applyMatterType();
   if (!MatterType.tabAllowed(caseData, currentWorkspaceTab())) setWorkspaceTab("overview", { scroll: false });
