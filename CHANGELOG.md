@@ -7,6 +7,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 ## Unreleased
 
 ### New
+- **See what an assistant's call changed, and watch it work.** In the Claude Code window's Recent calls, press a call to see what it asked for, what came back, the pages it named, and each thing it changed with the value before and after; **Show** goes to that fact, request or document. **Watch in its own window** opens an agent view that shows each call as it happens, for a second screen. The assistant can also leave a short note saying what it is doing and why. Nothing leaves the computer.
 - **Today, at the top of your records.** A household, business or farm matter opens with two things you do every day and no window to open: **Jot it down** (what happened, who said what, what you paid; it is saved as a Testify note with the time) and **Hours** (Clock in, Break, Clock out, with today's and this week's hours; the same log as the Work hours clock and its phone app). You can say what the work is when you clock in. Under them, **this week** a day to a cell, with the hours worked and the notes written; press a day for its notes.
 - **The assistant can fix a document's description and the case details.** *Describe this document* sets the short description (and the longer summary) of an exhibit, a discovery document or the answer; a description you wrote yourself is kept unless you ask for it to be replaced. *Set the case details* fills in the judge, case number, who to serve and your contact details from a filing or from what you tell it.
 
@@ -19,6 +20,7 @@ A new entry starts from `npm run changelog`, which lists what was merged since t
 - **The front page and the README point at the download.** With 1.2.0 published, "Download the app" goes straight to the newest installers.
 
 ### Fixed
+- **"Does not recall" is not an admission.** A response to a request for admission that neither admits nor denies stays Pending, where it was marked Admitted.
 - **Guided start on a records matter** offers the farm's sample records, where it offered a sample lawsuit, and points at the Matter menu.
 - **A household, business or farm matter's chat and search say "your records".** The chat's hint and its "The agent changed the case" line, the search box, the command list, People and the privacy window still said "the case" there.
 - **The description you typed is the document's title in the assistant's list.** The list read an old field name, so your own description was skipped and a stray line of capitals read off a photo became the title.
