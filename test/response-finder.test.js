@@ -187,3 +187,11 @@ test("found: \"false\" as text is not a find", () => {
   assert.equal(RF.normalizeReply({ found: "false", response: "Denied.", status: "Denied", page: "Defendant's Responses, Pg 2" }, "admissions", pages).found, false);
   assert.equal(RF.normalizeReply({ found: "yes", response: "Denied.", status: "Denied", page: "Defendant's Responses, Pg 2" }, "admissions", pages).found, true);
 });
+
+test("a response that neither admits nor denies is left undecided, not Admitted", () => {
+  const pages = [{ label: "Defendant's Responses, Pg 2", text: "Response: Defendant does not recall whether the notice was mailed." }];
+  const r = RF.normalizeReply({ found: true, response: "Defendant does not recall whether the notice was mailed.", status: "Pending", page: "Defendant's Responses, Pg 2" }, "admissions", pages);
+  assert.equal(r.status, "Pending");
+  assert.equal(RF.normalizeReply({ found: true, response: "Admit.", status: "", page: "Defendant's Responses, Pg 2" }, "admissions", pages).status, "Admitted");
+  assert.equal(RF.normalizeReply({ found: true, response: "See attached.", status: "", page: "Defendant's Responses, Pg 2" }, "interrogatories", pages).status, "Answered");
+});

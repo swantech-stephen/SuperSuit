@@ -1673,4 +1673,6 @@ import "./claude-bridge.js";
 import "./mcp-setup.js";
 import "./mcp-connectors.js";
 import "./connectors.js";
+import "./agent-watch.js";
+import "./open-agent-view.js";
 import "./claude-code-link.js";

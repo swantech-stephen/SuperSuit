@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SuperSuit agent view</title>
+  <link rel="stylesheet" href="/styles/variables.css">
+  <link rel="stylesheet" href="/styles/agent-view.css">
+</head>
+<body class="agent-view-screen">
+  <header class="av-bar">
+    <span id="avLive" class="av-live" aria-hidden="true">●</span>
+    <span id="avMatter" class="av-matter">SuperSuit agent view</span>
+    <span id="avCount" class="av-count"></span>
+    <label class="av-opt"><input type="checkbox" id="avFollow" checked> Follow the newest</label>
+    <label class="av-opt"><input type="checkbox" id="avOpenAll"> Show everything</label>
+  </header>
+  <section id="avNow" class="av-now" aria-live="polite">
+    <p class="av-wait">Waiting for SuperSuit. Keep your matter open in this browser with the Claude Code link on; each thing the assistant does shows here as it happens.</p>
+  </section>
+  <ol id="avFeed" class="av-feed" aria-label="What the assistant did, newest first"></ol>
+  <script src="/modules/agent-watch.js"></script>
+  <script src="/modules/agent-view-screen.js"></script>
+</body>
+</html>

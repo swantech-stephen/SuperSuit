@@ -1,0 +1,68 @@
+/* Watching an assistant work: a call's details in the workspace (open-agent-view.js) and the agent view window
+   (/agent-view, agent-view-screen.js) */
+.agent-call { display: grid; gap: 8px; min-width: min(560px, 86vw); }
+.agent-call p { margin: 0; }
+.agent-call .agent-headline { font-weight: 600; overflow-wrap: anywhere; }
+.agent-call .agent-heading { font-size: 14px; margin: 6px 0 0; }
+.agent-call .agent-state, .av-state { font-size: 12px; font-weight: 600; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 8px; }
+.agent-call .agent-state.is-done, .av-state.is-done { color: var(--success); border-color: var(--success); }
+.agent-call .agent-state.is-error, .av-state.is-error { color: var(--danger); border-color: var(--danger); }
+.agent-call .agent-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.agent-call .agent-change { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 6px 10px; }
+.agent-call .agent-change.is-added { border-left-color: var(--success); }
+.agent-call .agent-change.is-removed { border-left-color: var(--danger); }
+.agent-call .agent-change-head { display: flex; align-items: center; gap: 8px; }
+.agent-call .agent-change-head .btn { margin-left: auto; }
+.agent-call .agent-what { font-size: 12px; color: var(--text-muted, var(--text)); }
+.agent-call .agent-words { font-size: 13px; color: var(--text-muted, var(--text)); }
+.agent-call .agent-field { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.agent-call .agent-field-name { font-family: ui-monospace, monospace; font-size: 12px; }
+.agent-call .agent-before { text-decoration: line-through; text-decoration-color: var(--danger); opacity: 0.8; }
+.agent-call .agent-tag, .av-tag { display: inline-block; min-width: 46px; font-size: 11px; font-weight: 600; text-decoration: none; opacity: 0.7; }
+.agent-call .agent-raw pre { max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; font-size: 12px; margin: 6px 0 0; }
+.agent-call .agent-raw summary { cursor: pointer; font-weight: 600; }
+#claudeCodeBox .cc-call-open { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font-size: inherit; }
+#claudeCodeBox .cc-watch { margin-left: 8px; }
+.log-entry.is-call { cursor: pointer; }
+.log-entry.is-call:hover, .log-entry.is-call:focus-visible { border-color: var(--accent); }
+
+/* The window */
+body.agent-view-screen { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--bg, var(--surface)); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+.av-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.av-live { color: var(--border-strong); }
+.av-live.is-busy { color: var(--success); }
+.av-matter { font-weight: 600; }
+.av-count { color: var(--text-muted, var(--text)); margin-right: auto; }
+.av-opt { display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }
+.av-now { flex: none; max-height: 52vh; overflow: auto; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.av-now-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.av-wait, .av-muted { color: var(--text-muted, var(--text)); }
+.av-muted { font-size: 12px; }
+.av-note { margin: 6px 0 0; }
+.av-pages { display: flex; gap: 10px; margin-top: 8px; }
+.av-page { flex: 1 1 0; min-width: 0; margin: 0; }
+.av-page figcaption { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.av-page img { display: block; max-width: 100%; max-height: 38vh; border: 1px solid var(--border); background: #fff; }
+.av-feed { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 8px 12px; display: grid; gap: 6px; align-content: start; }
+.av-call { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 4px 10px; background: var(--surface); }
+.av-call.is-done { border-left-color: var(--success); }
+.av-call.is-error { border-left-color: var(--danger); }
+.av-call.is-shown { border-color: var(--accent); }
+.av-call summary { cursor: pointer; overflow-wrap: anywhere; }
+.av-head { font-weight: 600; }
+.av-line { display: block; font-size: 13px; color: var(--text-muted, var(--text)); }
+.av-call h3 { font-size: 13px; margin: 10px 0 4px; }
+.agent-view-screen pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; font-size: 12px; margin: 0; }
+.av-changes, .av-logs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.av-change { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; }
+.av-change button, .av-cites button { margin-left: 6px; cursor: pointer; }
+.av-what { font-size: 12px; color: var(--text-muted, var(--text)); }
+.av-words { font-size: 13px; color: var(--text-muted, var(--text)); }
+.av-field { margin-top: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.av-field-name { font-family: ui-monospace, monospace; font-size: 12px; }
+.av-before { text-decoration: line-through; text-decoration-color: var(--danger); opacity: 0.8; }
+.av-logs li, .av-loose { font-size: 13px; overflow-wrap: anywhere; }
+.av-log-time { font-size: 11px; color: var(--text-muted, var(--text)); }
+.av-loose { border-left: 3px solid var(--border-strong); padding-left: 8px; }
+.av-call.av-said { border-left-color: var(--focus, var(--accent)); background: var(--accent-soft, var(--surface)); }
+.av-said-text { font-size: 15px; overflow-wrap: anywhere; }

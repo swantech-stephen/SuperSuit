@@ -1960,6 +1960,8 @@ app.get('/phone/:token', (req, res) => {
 });
 app.get('/present', (req, res) => res.sendFile(path.join(__dirname, 'present.html')));
 app.get('/channel', (req, res) => res.sendFile(path.join(__dirname, 'channel.html')));
+// The agent view: a window of its own that shows each call an assistant makes through the link, as it happens
+app.get('/agent-view', (req, res) => res.sendFile(path.join(__dirname, 'agent-view.html')));
 app.get('/phone-upload-page.js', (req, res) => res.sendFile(path.join(__dirname, 'modules', 'phone-upload-page.js')));
 app.post('/api/phone-upload/:token/send', express.raw({ type: () => true, limit: PHONE_MAX_FILE }), (req, res) => {
   const s = phoneSession(req.params.token);

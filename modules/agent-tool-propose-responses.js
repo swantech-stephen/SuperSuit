@@ -76,7 +76,7 @@
         if (!reply.found) { rejected.push({ number: r.number, why: "The response is empty." }); continue; }
         const page = ResponseFinder.locateQuote(pages, reply.response, reply.page || str(r.page));
         if (!page) { rejected.push({ number: r.number, why: `Not word for word on ${str(r.page) || "any page"}. Read the page and copy it exactly.` }); continue; }
-        const suggestion = { ...reply, page, status: statuses.includes(reply.status) ? reply.status : statuses[0] };
+        const suggestion = { ...reply, page, status: statuses.includes(reply.status) || (kind === "admissions" && reply.status === "Pending") ? reply.status : statuses[0] };
         if (args.accept && !item.filed) {
           ResponseFinder.apply(caseData, kind, idx, suggestion);
           responseFinderJobs.delete(item);

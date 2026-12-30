@@ -6,6 +6,7 @@
 var claudeCodeLink = {
   on: false, allowEdits: false, allowFiles: false, connected: false, error: "", calls: [], token: null, savedTo: null, url: "", loop: 0
 };
+window.claudeCodeLink = claudeCodeLink;   // read by open-agent-view.js (a call's details, the agent view window)
 const CLAUDE_LINK_KEY = "opencase:claudeCodeLink";
 const CLAUDE_MAX_RESULT = 60000;   // characters of one result sent to Claude Code
 const CLAUDE_SKIP = new Set(["run_subagents", "find_tools"]);
@@ -15,6 +16,9 @@ const CLAUDE_SKIP = new Set(["run_subagents", "find_tools"]);
 const CLAUDE_NO_MODEL = /no ai model|needs an ai model|connect (one|a model) in ai settings/i;
 const CLAUDE_FILE_TOOL = "receive_file";
 const CLAUDE_SEND_TOOL = "send_file";
+// A note from the assistant on what it is doing and why, for the person watching (the Activity panel, the agent view
+// window). Only the link offers it: SuperSuit's own chat shows its steps already. It changes nothing.
+const CLAUDE_NOTE_TOOL = "working_note";
 const CLAUDE_FILE_MODES = { evidence: "exhibits", discovery: "discovery", answer: "answer" };
 
 /** The tools Claude Code is offered: the chat agent's read tools, plus the actions when edits are allowed. As in
@@ -34,6 +38,11 @@ window.claudeCodeTools = function claudeCodeTools(allowEdits = claudeCodeLink.al
       seen.add(f.name);
       out.push({ name: f.name, description: f.description || "", inputSchema: f.parameters || { type: "object", properties: {} }, edits, core: ToolRouter.CORE.includes(f.name) });
     }
+  }
+  if (!seen.has(CLAUDE_NOTE_TOOL)) {
+    out.push({ name: CLAUDE_NOTE_TOOL, edits: false, core: true,
+      description: "Tell the person watching SuperSuit what you are doing and why, in a sentence or two: what you are about to check, what you found, why you are changing something. It shows in their Activity panel and agent view as you work and changes nothing in the matter. Use it before a run of calls and when you reach a conclusion, so they can follow your reasoning.",
+      inputSchema: { type: "object", properties: { note: { type: "string", description: "What you are doing or found, in plain words" }, about: { type: "string", description: "Optional: the page or item it is about, as cited (\"Discovery 3, Pg 4\")" } }, required: ["note"] } });
   }
   if (allowEdits && claudeCodeLink.allowFiles && !seen.has(CLAUDE_FILE_TOOL)) {
     out.push({ name: CLAUDE_FILE_TOOL, description: "A file read by the SuperSuit plugin on this computer, handed to the case's upload.", edits: true, internal: true,
@@ -151,7 +160,11 @@ window.runClaudeCodeCall = async function runClaudeCodeCall(name, args, app = ""
   const had = new Set(Object.keys(caseData));
   claudeRunning++;
   try {
-    if (name === CLAUDE_SEND_TOOL) {
+    if (name === CLAUDE_NOTE_TOOL) {
+      const note = String((args && (args.note || args.text || args.message)) || "").trim().slice(0, 1200);
+      if (!note) result = { error: "note is empty: say in a sentence what you are doing or found." };
+      else { logAI(`${who}: note`, args.about ? `${note} (${String(args.about).slice(0, 120)})` : note); result = { ok: true, shown: "In the person's Activity panel and agent view." }; step = note; }
+    } else if (name === CLAUDE_SEND_TOOL) {
       result = claudeSendFile(args || {});
     } else if (name === CLAUDE_FILE_TOOL) {
       result = await claudeReceiveFile(args || {});
@@ -223,11 +236,17 @@ async function claudeHello() {
 }
 
 async function claudeAnswer(call) {
-  const entry = { id: call.id, name: call.name, app: call.app || "", at: new Date().toISOString(), state: "running" };
+  const entry = { id: call.id, name: call.name, app: call.app || "", at: new Date().toISOString(), state: "running",
+    args: call.arguments || {}, headline: AgentWatch.headline(call.name, call.arguments), pages: AgentWatch.pagesOf(call.arguments) };
   if (call.app) claudeCodeLink.app = call.app;
   claudeCodeLink.calls.unshift(entry);
-  claudeCodeLink.calls.length = Math.min(claudeCodeLink.calls.length, 30);
+  claudeCodeLink.calls.length = Math.min(claudeCodeLink.calls.length, 60);
   renderClaudeCodeLink();
+  // What the call changes is shown beside it and in the agent view: a light copy of the case to compare with after
+  const was = claudeIsEdit(call.name) ? AgentWatch.snapshot(caseData) : null;
+  const began = Date.now();
+  window.claudeCallNow = entry.id;
+  if (typeof agentViewSend === "function") agentViewSend(entry);
   // The History entry this call leaves, if it changes the case: Undo beside the call puts that version back (#1445)
   const newest = () => { const e = (window.caseHistory && caseHistory.entries || []).filter(x => x.kind !== "undo"); return e.length ? e[e.length - 1].at : 0; };
   const before = newest();
@@ -235,7 +254,12 @@ async function claudeAnswer(call) {
   if (newest() > before) entry.undoAt = newest();
   entry.state = result && result.error ? "error" : "done";
   entry.note = result && result.error ? String(result.error).slice(0, 160) : (result && result.step) || "";
+  entry.ms = Date.now() - began;
+  entry.result = AgentWatch.asText(result);
+  if (was) { entry.changes = AgentWatch.diff(was, AgentWatch.snapshot(caseData)); entry.moreChanges = entry.changes.more || 0; }
+  if (window.claudeCallNow === entry.id) window.claudeCallNow = "";
   renderClaudeCodeLink();
+  if (typeof agentViewSend === "function") agentViewSend(entry);
   let body;
   try { body = JSON.stringify({ id: call.id, result }); } catch { body = JSON.stringify({ id: call.id, result: { error: "The result couldn't be sent." } }); }
   await fetch("/api/bridge/result", { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => {});
@@ -355,7 +379,7 @@ window.renderClaudeCodeLink = function renderClaudeCodeLink() {
         <button type="button" class="btn btn-small" onclick="removeClaudeLink('${esc(l.id)}')" aria-label="Remove the link ${esc(l.name)}">Remove</button></li>`).join("") : `<li class="muted">None yet: every app uses the one token above.</li>`;
   }
   const list = box.querySelector(".cc-calls");
-  list.innerHTML = claudeCodeLink.calls.length ? claudeCodeLink.calls.map(c => `<li class="cc-call is-${c.state}"><span class="cc-call-name">${esc(c.name)}</span> <span class="muted">${c.app ? `${esc(claudeAppLabel(c.app))} · ` : ""}${esc(new Date(c.at).toLocaleTimeString())}${c.state === "running" ? " · running" : ""}${c.undone ? " · undone" : ""}</span>${c.undoAt && !c.undone ? ` <button type="button" class="btn btn-small cc-call-undo" onclick="undoClaudeCall(${Number(c.undoAt)})" title="Puts the case back as it was before this change. Anything changed after it goes back too; the version you leave is kept in History.">Undo</button>` : ""}${c.note ? `<div class="cc-call-note">${esc(c.note)}</div>` : ""}</li>`).join("")
+  list.innerHTML = claudeCodeLink.calls.length ? claudeCodeLink.calls.map(c => `<li class="cc-call is-${c.state}"><button type="button" class="cc-call-name cc-call-open" onclick="showClaudeCall('${esc(c.id)}')" title="See what this call asked for, what came back and what it changed">${esc(c.name)}</button> <span class="muted">${c.app ? `${esc(claudeAppLabel(c.app))} · ` : ""}${esc(new Date(c.at).toLocaleTimeString())}${c.state === "running" ? " · running" : ""}${c.undone ? " · undone" : ""}</span>${c.undoAt && !c.undone ? ` <button type="button" class="btn btn-small cc-call-undo" onclick="undoClaudeCall(${Number(c.undoAt)})" title="Puts the case back as it was before this change. Anything changed after it goes back too; the version you leave is kept in History.">Undo</button>` : ""}${c.note ? `<div class="cc-call-note">${esc(c.note)}</div>` : ""}${c.changes && c.changes.length ? `<div class="cc-call-note cc-call-changes">${esc(c.changes.slice(0, 3).map(AgentWatch.changeLine).join("; "))}${c.changes.length > 3 || c.moreChanges ? ` and ${c.changes.length - 3 + (c.moreChanges || 0)} more` : ""}</div>` : ""}</li>`).join("")
     : `<li class="muted">No calls yet.</li>`;
 };
 
@@ -398,7 +422,8 @@ window.openClaudeCodeLink = function openClaudeCodeLink() {
       </div>
       <p class="cc-link-error" role="alert"></p>
     </details>
-    <h3 class="cc-heading">Recent calls</h3>
+    <h3 class="cc-heading">Recent calls <button type="button" class="btn btn-small cc-watch" onclick="openAgentView()" title="Opens a window of its own that shows each call as it happens: what was asked, the pages it looked at, what came back and what changed">Watch in its own window</button></h3>
+    <p class="muted cc-history">Press a call's name to see what it asked for, what came back and what it changed.</p>
     <p class="muted cc-history">Each change is its own entry in History, named for the app that made it. <button type="button" class="btn btn-small" onclick="openCaseHistory()">Open History</button></p>
     <ul class="cc-calls"></ul>`;
   openDialog({ title: "Claude Code", content: box, actions: [{ label: "Close", value: "close" }] });
