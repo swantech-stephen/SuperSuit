@@ -20,6 +20,11 @@ Object.assign(process.env, {
   OPENCASE_MAX_CASE_MB: "30",
   // "Make a link token" saves the token for Claude Code in ~/.supersuit: a test must not replace the real one
   SUPERSUIT_LINK_DIR: path.join(dir, "link"),
+  // Every test opens the app in a new browser, and the app is about 2,100 files: the tests ask the server to join
+  // them into one script and one stylesheet (modules/app-bundle.js), which more than halves the suite's time.
+  // The same modules run in the same order. E2E_UNBUNDLED=1 loads them one by one, as a developer's server does;
+  // CI runs a few broad tests that way too (the e2e-unbundled job).
+  OPENCASE_BUNDLE: process.env.E2E_UNBUNDLED === "1" ? "0" : "1",
 });
 fs.cpSync(path.join(__dirname, "..", "..", "plugins"), process.env.OPENCASE_PLUGINS_DIR, { recursive: true });
 // A tiny SMTP sink for the reminder emails (#180): it accepts every message and writes it to mail.log in the data

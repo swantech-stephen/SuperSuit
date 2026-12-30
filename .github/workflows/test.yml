@@ -10,9 +10,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Twice, side by side: on UTC, and on a US clock, where a date cut from a UTC timestamp is tomorrow's all
+  # evening (#1415)
   unit:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: [UTC, America/Los_Angeles]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,10 +26,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
-      # Again on a US clock: a date cut from a UTC timestamp is tomorrow's all evening there (#1415)
-      - run: npm test
         env:
-          TZ: America/Los_Angeles
+          TZ: ${{ matrix.tz }}
   # Update in place (#1484) starts the server again by exit code, and Windows treats processes and signals
   # differently: the restart test runs there too (#1489). Only that file, so the job stays short.
   restart-windows:
@@ -38,6 +42,8 @@ jobs:
       - run: node --test test/app-update.test.js
   # The browser tests run one file at a time (workers: 1), so they are split across parallel jobs to keep
   # each one well under its time limit as the suite grows. Add a shard here if a job gets near 30 minutes.
+  # They load the app joined into one script and one stylesheet (test/e2e/start-server.js), which more than halves
+  # their time; the e2e-unbundled job below runs the broad ones against the files one by one.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -66,6 +72,12 @@ jobs:
           node-version: 22
       - if: steps.scope.outputs.docs_only != 'true'
         run: npm ci
+      # The browser is about 170 MB and the same until Playwright's version changes: keep it between runs
+      - if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - if: steps.scope.outputs.docs_only != 'true'
         run: npx playwright install --with-deps chromium
       - if: steps.scope.outputs.docs_only != 'true'
@@ -79,6 +91,46 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ matrix.shard }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+  # The app as a developer's server serves it, each module its own file: the tests that open every window and
+  # walk the main screen, so a module that only works joined (or only loads in the joined order) is caught.
+  e2e-unbundled:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+          node "dev tools/ci-docs-only.js" "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm ci
+      - if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: npm run test:e2e -- app-bundle.spec.js menu-windows.spec.js language-coverage.spec.js new-matter.spec.js accessibility.spec.js workspace-tabs.spec.js
+        env:
+          CI: "1"
+          E2E_UNBUNDLED: "1"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-unbundled
           path: |
             playwright-report
             test-results

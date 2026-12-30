@@ -52,7 +52,7 @@ Then run `docker compose up -d --build`. Accounts, saved cases and the original 
 | `DOCTOR_URL` | none (`http://doctor:5050` in Docker) | Free Law Project Doctor, for the redaction check and `.doc`/`.wpd`/`.rtf` text. See below. |
 | `CITATIONS_URL` | none (`http://citations:8000` in Docker) | The eyecite service in `freelaw/citations`, for Find legal citations. |
 | `OPENCASE_NO_AUTO_INSTALL` | off | When a package `package.json` lists is missing (after an update), the server installs it with `npm install` before starting. `1` makes it stop and say what to run instead. |
-| `OPENCASE_BUNDLE` | off | `1` serves `main.js` and `style.css` joined into one file each (two requests instead of about 2,100). The GitHub Pages demo is built this way; development loads each module as its own file. |
+| `OPENCASE_BUNDLE` | off | `1` serves `main.js` and `style.css` joined into one file each (two requests instead of about 2,100). The GitHub Pages demo is built this way; development loads each module as its own file. The browser tests turn it on for their own server, since each test loads the app afresh; `E2E_UNBUNDLED=1 npm run test:e2e` runs them against the files one by one. |
 
 ### Transcription
 
