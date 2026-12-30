@@ -104,6 +104,10 @@ jobs:
   e2e-unbundled:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - id: scope
@@ -131,14 +135,14 @@ jobs:
           npx playwright install chromium
           node -e "require('playwright').chromium.launch().then(b => b.close())" || npx playwright install --with-deps chromium
       - if: steps.scope.outputs.docs_only != 'true'
-        run: npm run test:e2e -- app-bundle.spec.js menu-windows.spec.js language-coverage.spec.js new-matter.spec.js accessibility.spec.js workspace-tabs.spec.js
+        run: npm run test:e2e -- app-bundle.spec.js menu-windows.spec.js language-coverage.spec.js new-matter.spec.js accessibility.spec.js workspace-tabs.spec.js --shard=${{ matrix.shard }}/2
         env:
           CI: "1"
           E2E_UNBUNDLED: "1"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-unbundled
+          name: playwright-report-unbundled-${{ matrix.shard }}
           path: |
             playwright-report
             test-results
