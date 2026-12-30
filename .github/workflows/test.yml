@@ -41,7 +41,7 @@ jobs:
       - run: npm ci
       - run: node --test test/app-update.test.js
   # The browser tests run one file at a time (workers: 1), so they are split across parallel jobs to keep
-  # each one well under its time limit as the suite grows. Add a shard here if a job gets near 30 minutes.
+  # each one well under its time limit as the suite grows. Add a shard here (and in --shard below) if a job gets near 15 minutes.
   # They load the app joined into one script and one stylesheet (test/e2e/start-server.js), which more than halves
   # their time; the e2e-unbundled job below runs the broad ones against the files one by one.
   e2e:
@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       # A pull request that changes only documents and pictures skips the browser tests (#1357): the job still
@@ -88,7 +88,7 @@ jobs:
         run: |
           specs=""
           if [ -f "$RUNNER_TEMP/specs.txt" ] && [ "$(head -n 1 "$RUNNER_TEMP/specs.txt")" != "all" ]; then specs=$(tr '\n' ' ' < "$RUNNER_TEMP/specs.txt"); fi
-          npm run test:e2e -- $specs --shard=${{ matrix.shard }}/6 --pass-with-no-tests
+          npm run test:e2e -- $specs --shard=${{ matrix.shard }}/8 --pass-with-no-tests
         env:
           CI: "1"
       - if: failure()
