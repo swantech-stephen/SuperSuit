@@ -79,7 +79,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - if: steps.scope.outputs.docs_only != 'true'
-        run: npx playwright install --with-deps chromium
+        # The runner already has the system libraries Chromium needs; installing them again goes through apt, which
+        # has taken from 20 seconds to 16 minutes. So: the browser alone, a check that it starts, and apt only if not.
+        run: |
+          npx playwright install chromium
+          node -e "require('playwright').chromium.launch().then(b => b.close())" || npx playwright install --with-deps chromium
       - if: steps.scope.outputs.docs_only != 'true'
         run: |
           specs=""
@@ -121,7 +125,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - if: steps.scope.outputs.docs_only != 'true'
-        run: npx playwright install --with-deps chromium
+        # The runner already has the system libraries Chromium needs; installing them again goes through apt, which
+        # has taken from 20 seconds to 16 minutes. So: the browser alone, a check that it starts, and apt only if not.
+        run: |
+          npx playwright install chromium
+          node -e "require('playwright').chromium.launch().then(b => b.close())" || npx playwright install --with-deps chromium
       - if: steps.scope.outputs.docs_only != 'true'
         run: npm run test:e2e -- app-bundle.spec.js menu-windows.spec.js language-coverage.spec.js new-matter.spec.js accessibility.spec.js workspace-tabs.spec.js
         env:
