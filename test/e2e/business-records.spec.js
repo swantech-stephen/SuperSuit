@@ -12,7 +12,9 @@ test("business records: business, owners, report, decision, license, agent tool"
   await dialog.locator("[data-bef=state]").blur();
   await dialog.locator("[data-bef=reportDue]").fill("01-02");
   await dialog.locator("[data-bef=reportDue]").blur();
-  await expect(dialog.locator(".be-summary")).toContainText("report was due");
+  // January 2 has passed on every day of the year but the first two
+  const passed = await page.evaluate(() => DiscoveryResponse.todayIso().slice(5) > "01-02");
+  await expect(dialog.locator(".be-summary")).toContainText(passed ? "report was due" : "report due");
   await dialog.locator("[data-bef=agent]").fill("Ann Hill");
   await dialog.locator("[data-bef=agent]").blur();
   await dialog.getByLabel("Owner name").fill("Ann Hill");
