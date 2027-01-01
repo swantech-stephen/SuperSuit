@@ -33,6 +33,8 @@
   {"text": "print an if something happens to me packet with my insurance and papers", "tools": ["emergency_binder"]},
   {"text": "what is waiting on me, what do i need to do today", "tools": ["waiting_on_you"]},
   {"text": "what needs my attention right now", "tools": ["waiting_on_you"]},
+  {"text": "turn on the heads-up display so i can see if i am clocked in", "tools": ["heads_up"]},
+  {"text": "show the HUD", "tools": ["heads_up"]},
   {"text": "give me an overview of all my records and what needs attention", "tools": ["records_overview"]},
   {"text": "put my case on the tv like a channel that plays my records", "tools": ["case_channel"]},
   {"text": "show me a records overview, what do i have on file", "tools": ["records_overview"]},

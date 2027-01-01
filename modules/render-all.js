@@ -25,6 +25,7 @@ window.renderAllNow = function renderAllNow() {
   if (window.renderCaseChat) renderCaseChat();
   if (window.renderUserQuestionsBadge) renderUserQuestionsBadge();
   if (window.renderWaitingBadge) renderWaitingBadge();
+  if (window.renderHud) renderHud();
   applyAiAvailability();
   updateCaseHash();
   saveCaseState();

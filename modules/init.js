@@ -134,6 +134,14 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault();
   undoCaseChange();
 });
+// Alt+H turns the HUD (heads-up display) on or off
+document.addEventListener("keydown", (e) => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.key.toLowerCase() !== "h") return;
+  e.preventDefault();
+  toggleHud();
+});
+// The HUD's clock and dates move on their own: redraw it each half minute while it shows
+setInterval(() => { if (window.hudIsOn && hudIsOn()) renderHud(); }, 30000);
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   document.querySelectorAll("details.menu[open]").forEach(menu => {
